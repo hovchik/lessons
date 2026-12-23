@@ -7,6 +7,7 @@ import { StaticMarkdown } from "@/components/site/static-markdown";
 import { LessonChecks } from "@/components/site/lesson-checks";
 import { LessonProgressCard } from "@/components/site/lesson-progress";
 import { Quiz } from "@/components/site/quiz";
+import { ReadAloud } from "@/components/site/read-aloud";
 import { RecallPrompt } from "@/components/site/recall-prompt";
 import { Warmup } from "@/components/site/warmup";
 import { buttonClasses } from "@/components/ui/button";
@@ -101,6 +102,8 @@ export default async function LessonPage({ params }: { params: Params }) {
       )}
 
       {ready && warmup.length > 0 && <Warmup items={warmup} signedIn={!!user} />}
+
+      {ready && <ReadAloud bodyId="lesson-body" lang={fallbackToArmenian ? "hy" : l} />}
 
       {ready ? (
         <div id="lesson-body" className="clay p-4 sm:p-10" lang={fallbackToArmenian ? "hy" : undefined}>

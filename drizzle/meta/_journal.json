@@ -134,6 +134,13 @@
       "when": 1798057448361,
       "tag": "0018_duel_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798058400255,
+      "tag": "0019_character",
+      "breakpoints": true
     }
   ]
 }
