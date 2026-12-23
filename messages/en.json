@@ -1146,5 +1146,52 @@
     "solved": "Case solved!",
     "more": "Other stories",
     "again": "Read again"
+  },
+  "armenia": {
+    "title": "Map of Armenia",
+    "tile": "Travel to 20 places and find the lessons they come up in.",
+    "intro": "Choose a place on the map or in the list. Each one leads to lessons where you meet it.",
+    "outline": "The border is simplified.",
+    "lessons": "Meet it in these lessons",
+    "places": "20 places",
+    "visited": "You have finished a lesson about {n} of {total}.",
+    "done": "Done"
+  },
+  "character": {
+    "title": "Your character",
+    "tile": "Make your own character. New parts open as you earn points.",
+    "intro": "Put together your own character. Right answers earn points and points open new parts. You never spend them, so nothing is lost.",
+    "yours": "Your character",
+    "drawing": "Drawing of your character",
+    "points": "{n, plural, one {# point} other {# points}}",
+    "next": "{n, plural, one {# more point opens the next part} other {# more points open the next part}}",
+    "allOpen": "You have opened everything!",
+    "save": "Save",
+    "shuffle": "Surprise me",
+    "saved": "Saved",
+    "error": "It could not be saved. Try again.",
+    "needs": "{n} points",
+    "slot": {
+      "skin": "Skin",
+      "hair": "Hair",
+      "hairColor": "Hair colour",
+      "outfit": "Clothes",
+      "color": "Colour of the clothes",
+      "hat": "On the head",
+      "extra": "Extra",
+      "scene": "Background"
+    }
+  },
+  "aloud": {
+    "read": "Read aloud",
+    "pause": "Pause",
+    "resume": "Go on",
+    "stop": "Stop",
+    "formula": "the formula in the text"
+  },
+  "careers": {
+    "title": "Where this can lead",
+    "intro": "Jobs that use what you learn in this subject.",
+    "also": "Also needs:"
   }
 }

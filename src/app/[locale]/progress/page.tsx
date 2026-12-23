@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, BookOpenCheck, CalendarCheck, CalendarDays, History, ShieldCheck, Sparkles, Trophy, Users } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
+import { Character } from "@/components/fun/character";
 import { LogoutLink } from "@/components/site/logout-link";
 import { levelSwatch } from "@/components/site/mastery-badge";
 import { BadgesSection, MotivationCard } from "@/components/site/motivation-card";
@@ -9,6 +10,7 @@ import { ReviewCard } from "@/components/site/review-card";
 import { SubjectIcon } from "@/components/ui/subject-icon";
 import { buttonClasses } from "@/components/ui/button";
 import { cn, pick } from "@/lib/utils";
+import { getCharacter } from "@/server/character";
 import { listPlans } from "@/server/exam-plan";
 import { getMotivation } from "@/server/motivation";
 import { getUserMastery } from "@/server/mastery";
@@ -30,7 +32,7 @@ export default async function ProgressPage({ params }: { params: Promise<{ local
   const user = await getCurrentUser();
   if (!user) redirect({ href: "/login?next=/progress", locale });
   const u = user!;
-  const [t, l, totals, courses, recent, review, mastery, plans, motivation] = await Promise.all([
+  const [t, l, totals, courses, recent, review, mastery, plans, motivation, { look }] = await Promise.all([
     getTranslations(),
     getLocale(),
     getUserTotals(u.id),
@@ -40,6 +42,7 @@ export default async function ProgressPage({ params }: { params: Promise<{ local
     getUserMastery(u.id),
     listPlans(u.id),
     getMotivation(u.id),
+    getCharacter(u.id),
   ]);
   await touchLastSeen(u.id);
 
@@ -54,9 +57,9 @@ export default async function ProgressPage({ params }: { params: Promise<{ local
         <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-[20px] bg-accent text-accent-foreground shadow-clay-sm sm:size-16">
-              <Trophy className="size-8" aria-hidden="true" />
-            </span>
+            <Link href="/character" aria-label={t("character.title")} title={t("character.title")} className="clay-press grid size-14 shrink-0 place-items-center overflow-hidden rounded-[20px] bg-accent text-accent-foreground shadow-clay-sm sm:size-16">
+              {look ? <Character look={look} className="w-full" /> : <Trophy className="size-8" aria-hidden="true" />}
+            </Link>
             <div>
               <p className="text-sm font-bold uppercase tracking-wide text-primary">{t("progress.title")}</p>
               <h1 className="mt-1 text-2xl font-black text-balance sm:text-4xl">{t("progress.hello", { name: u.displayName })}</h1>

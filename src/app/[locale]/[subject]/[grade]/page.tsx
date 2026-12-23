@@ -10,6 +10,7 @@ import { cn, pick } from "@/lib/utils";
 import { ExamCard } from "@/components/site/exam-card";
 import { MasteryBadge } from "@/components/site/mastery-badge";
 import { TipsSection } from "@/components/site/tips-section";
+import { Careers } from "@/components/site/careers";
 import { WhyThis } from "@/components/fun/why-this";
 import { CourseMap } from "@/components/fun/course-map";
 import { relevanceFor } from "@/content/relevance";
@@ -223,6 +224,8 @@ export default async function CoursePage({ params }: { params: Params }) {
           </ul>
         </section>
       )}
+
+      <Careers subject={subject} grade={grade} />
 
       {siblings.length > 1 && (
         <section aria-labelledby="other-grades">

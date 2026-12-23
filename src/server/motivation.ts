@@ -45,8 +45,9 @@ export const getStreakCached = cache(async (userId: string) => streakOf(learning
  * Points per day: each question answered right on the first try counts once a
  * day (more in Daily Review, where it was recalled after a gap), and the first
  * pass of each unit check adds a bonus. The placement test gives none.
+ * Computed once per request.
  */
-export async function pointsByDay(userId: string) {
+export const pointsByDay = cache(async (userId: string) => {
   const db = await getDb();
   const ae = schema.answerEvents;
   const perItem = db
@@ -66,7 +67,7 @@ export async function pointsByDay(userId: string) {
   const out = new Map(answers.map((r) => [r.day, Number(r.points)]));
   for (const p of passes) out.set(p.first, (out.get(p.first) ?? 0) + POINTS.unitPassed);
   return out;
-}
+});
 
 export type SubjectBadge = { subjectId: string; name: I18nText; icon: string; color: string; mastered: number; tier: Tier; next: number | null };
 
