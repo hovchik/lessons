@@ -14,6 +14,13 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  /** Closes the menu and gives the keyboard back to its button. */
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -21,7 +28,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
     const onDoc = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -33,8 +40,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <div ref={ref} className={cn("relative", className)}>
       <button
+        ref={trigger}
         type="button"
-        aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("language")}
         onClick={() => setOpen((o) => !o)}
@@ -45,18 +52,18 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       </button>
       {open && (
         <ul
-          role="listbox"
           aria-label={t("language")}
           className="fx-menu clay absolute right-0 z-50 mt-2 min-w-48 overflow-hidden p-1.5"
         >
           {routing.locales.map((l) => (
-            <li key={l} role="option" aria-selected={l === locale}>
+            <li key={l}>
               <button
                 type="button"
                 lang={l}
+                aria-current={l === locale || undefined}
                 onClick={() => {
-                  setOpen(false);
-                  router.replace(pathname, { locale: l });
+                  close();
+                  router.replace(pathname + window.location.search, { locale: l });
                 }}
                 className={cn(
                   "flex h-12 w-full items-center justify-between rounded-[12px] px-3.5 text-base font-semibold transition-colors hover:bg-muted",

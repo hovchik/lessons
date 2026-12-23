@@ -4,10 +4,12 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import { cn } from "@/lib/utils";
 import type { SimProps } from "../sim-block";
-import { Beaker, Burette, chemText, Flask } from "../chem-draw";
-import { Choice, Graph, Note, Readouts, Slider, Stage, fmt } from "../kit";
+import { chemText } from "../chem-draw";
+import { Choice, Graph, Note, Readouts, Slider, Stage, fmt, useClock } from "../kit";
 import type { Tr } from "@/lib/art/spec";
 import { L, t, un } from "../labels";
+import { Block, Shadow } from "../mech/draw";
+import { Beaker, Bench, Burette, Drip, Flask } from "./flame";
 
 const W = {
   scale: t("Experiment: acid or alkali?", "Փորձ․ թթու՞ է, թե՞ հիմք", "Опыт: кислота или щёлочь?"),
@@ -131,9 +133,10 @@ function Scale({ spec, lang }: SimProps) {
             {UNIVERSAL.map(([p, c]) => <stop key={p} offset={p / 14} stopColor={c} />)}
           </linearGradient>
         </defs>
-        <Beaker x={120} y={10} w={80} h={84} level={0.7} color={indicatorColor(ind, s.ph)} opacity={0.85} />
-        <text x={160} y={108} textAnchor="middle" className="sim-tag">{L(s.name, lang)}</text>
-        <rect x={X(0)} y={124} width={280} height={14} rx="7" fill="url(#ph-grad)" />
+        <Bench y={90} h={8} />
+        <Beaker x={118} y={9} w={84} h={84} level={0.72} color={indicatorColor(ind, s.ph)} opacity={0.85} />
+        <text x={160} y={110} textAnchor="middle" className="sim-tag">{L(s.name, lang)}</text>
+        <rect x={X(0)} y={124} width={280} height={14} rx="7" fill="url(#ph-grad)" /><rect x={X(0)} y={124} width={280} height={14} rx="7" fill="url(#lit-bar)" opacity="0.6" />
         {Array.from({ length: 15 }, (_, i) => <text key={i} x={X(i)} y={152} textAnchor="middle" className="sim-axis">{i}</text>)}
         <text x={X(3)} y={166} textAnchor="middle" className="sim-small">{L(W.acidic, lang)}</text>
         <text x={X(7)} y={166} textAnchor="middle" className="sim-small">{L(W.neutral, lang)}</text>
@@ -167,25 +170,28 @@ function Titration({ spec, lang }: SimProps) {
   const [v, setV] = useState(0);
   const [ind, setInd] = useState<Ind>((["universal", "litmus", "phph", "mo"] as Ind[]).find((x) => x === spec.opts.ind) ?? "phph");
   const ph = titrationPH(v);
+  const drop = useClock({ until: 0.9 }), falling = drop.t > 0 && drop.t < 0.9, level = 0.35 + (v / 50) * 0.3;
   const curve = Array.from({ length: 201 }, (_, i) => [i * 0.25, titrationPH(i * 0.25)] as [number, number]);
   return (
     <ArtFrame kind="experiment" title={L(W.titr, lang)} body={spec.body || L(W.titrHint, lang)}>
       <div className="sim-layout is-split">
         <Stage w={200} h={220} label={L(W.titr, lang)}>
-          <rect x="40" y="4" width="4" height="200" fill="#cbd5e1" />
-          <rect x="20" y="204" width="160" height="8" rx="3" fill="#cbd5e1" />
-          <rect x="44" y="40" width="50" height="4" fill="#cbd5e1" />
-          <Burette x={94} y={10} h={110} level={1 - v / 50} color="#e0e7ff" open={v > 0 && v < 50} />
-          <text x={112} y={30} className="sim-small">NaOH</text>
-          <Flask x={60} y={140} w={92} h={64} level={0.35 + (v / 50) * 0.3} color={indicatorColor(ind, ph)} />
-          <text x={106} y={196} textAnchor="middle" className="sim-small">HCl</text>
+          <Bench y={202} h={18} w={200} />
+          <Shadow x={52} y={204} r={44} /><Block x={14} y={199} w={76} h={6} color="#475569" rx={2} /><Block x={26} y={6} w={5} h={194} color="#a8b3c2" lit="rod" />
+          <Block x={30} y={44} w={62} h={4} color="#64748b" lit="bar" /><Block x={23} y={40} w={11} h={12} color="#475569" rx={2} />
+          <Burette x={94} y={10} h={110} level={1 - v / 50} color="#dbe7ff" open={falling} />
+          <Block x={90} y={41} w={6} h={10} color="#475569" rx={2} />
+          <text x={114} y={30} className="sim-tag">NaOH</text>
+          <Flask x={54} y={146} w={92} h={60} level={level} color={indicatorColor(ind, ph)} />
+          {falling ? <Drip x={100} y0={138} y1={206 - 43 * level} p={drop.t / 0.9} n={1} color="#93b4f8" /> : null}
+          <text x={100} y={200} textAnchor="middle" className="sim-tag">HCl</text>
         </Stage>
         <div>
           <Graph x={[0, 50]} y={[0, 14]} series={[{ pts: curve, color: "#4f46e5" }]} cursor={v} dots={[[v, ph, indicatorColor(ind, ph)]]} xLabel={un("mL", lang)} yLabel="pH" />
           <Readouts items={[[L(W.added, lang), `${fmt(v, 1, lang)} ${un("mL", lang)}`], ["pH", fmt(ph, 1, lang), "#1e1b4b"], [L(W.medium, lang), L(medium(ph), lang)]]} />
         </div>
       </div>
-      <Slider label={L(W.added, lang)} value={v} min={0} max={50} step={0.5} unit={un("mL", lang)} lang={lang} onChange={setV} />
+      <Slider label={L(W.added, lang)} value={v} min={0} max={50} step={0.5} unit={un("mL", lang)} lang={lang} onChange={(n) => { if (n > v) { drop.reset(); drop.setPlaying(true); } setV(n); }} />
       {Math.abs(v - V0) < 0.01 ? <Note tone="good">{L(W.equiv, lang)}</Note> : null}
       <IndicatorChoice ind={ind} setInd={setInd} lang={lang} />
     </ArtFrame>

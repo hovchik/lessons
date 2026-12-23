@@ -348,10 +348,11 @@ export async function getAdminUsers(query = "") {
       bestTotal: sql<number>`(select coalesce(sum(best_total), 0) from lesson_progress p where p.user_id = ${u.id})`,
     })
     .from(u)
-    .where(q ? sql`(lower(${u.username}) like ${"%" + q + "%"} or lower(${u.displayName}) like ${"%" + q + "%"})` : undefined)
     .orderBy(desc(u.createdAt))
     .all();
-  return rows.map((r) => ({
+  // Matched here: SQLite only lower-cases Latin letters.
+  const found = rows.filter((r) => `${r.user.username}\n${r.user.displayName}`.toLowerCase().includes(q));
+  return found.map((r) => ({
     ...r.user,
     completed: Number(r.completed),
     attempts: Number(r.attempts),

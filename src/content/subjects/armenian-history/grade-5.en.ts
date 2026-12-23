@@ -35,7 +35,7 @@ We count years from the **birth of Christ**.
 
 A **century** is 100 years. The 1st century is the years 1–100, the 5th century is 401–500, the 20th century is 1901–2000.
 
-**Example.** Erebuni was founded in 782 BC. How many years passed until 2018? 782 + 2018 = **2,800 years** (Yerevan celebrated its 2,800th anniversary).
+**Example.** Erebuni was founded in 782 BC. How many years passed until 2018? There is no year 0, so 782 + 2018 − 1 = **2,799 years**. Yerevan counts the founding year itself as the first, so in 2018 it celebrated its **2,800th** anniversary: 782 + 2018 = 2,800.
 
 ## Exercises
 

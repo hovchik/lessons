@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, fmt, Note, Readouts, Slider, Stage } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Note, Readouts, reducedMotion, Slider, Stage, useFrames } from "../kit";
 import { L, t } from "../labels";
+import { Ball, Block } from "../mech/draw";
+import { useSettle } from "../physics-kit";
 
 const W = {
   buoy: t("Experiment: sink or float?", "Փորձ․ կսուզվի՞, թե՞ կլողա", "Опыт: утонет или всплывёт?"),
@@ -98,6 +100,9 @@ export default function Fluids({ spec, lang }: SimProps) {
   return <Buoyancy spec={spec} lang={lang} />;
 }
 
+/** Paint of a solid block by its material. */
+const LOOK: Record<string, "face" | "bar"> = { alu: "bar", iron: "bar", gold: "bar" };
+
 function Buoyancy({ spec, lang }: SimProps) {
   const [mat, setMat] = useState<keyof typeof SOLIDS>((spec.opts.material as keyof typeof SOLIDS) ?? "wood");
   const [liq, setLiq] = useState<keyof typeof LIQUIDS>("water");
@@ -107,27 +112,51 @@ function Buoyancy({ spec, lang }: SimProps) {
   const g = 10;
   const V = vol / 1e6;
   const P = rb * V * g;
-  const Fmax = rl * V * g;
   const floats = rb < rl;
   const frac = floats ? rb / rl : 1;
-  const FA = floats ? P : Fmax;
-  const side = Math.cbrt(vol) * 3.2; // px
-  const surface = 80;
-  const tankTop = 40, tankBottom = 190;
-  // block top y
-  const top = floats ? surface - side * (1 - frac) : tankBottom - side;
-  const rise = (frac * side * side) / 220; // the level rises a little
+  const side = Math.cbrt(vol) * 4; // px, 4 px to a cm
+  const bottom = 176, wide = 220, rest = 84; // the tank and the level without the block
+  // the block pushes the level up by what it has under water: level = rest − sub·side²/wide
+  const topAt = (sub: number) => rest - (sub * side * side) / wide - side * (1 - sub);
+  const aim = floats ? topAt(frac) : bottom - side;
+  const [s, setS] = useState({ y: aim, v: 0 });
+  const still = reducedMotion();
+  useFrames(!still && (s.y !== aim || s.v !== 0), (dt) => setS(({ y, v }) => {
+    for (let k = 0; k < 8; k++) {
+      const sub = clamp((y + side - rest) / (side - (side * side) / wide), 0, 1);
+      // weight, Archimedes force and drag; the block also drags some liquid along with it
+      const heavy = rb + 0.5 * rl * sub;
+      v += ((700 * (rb - rl * sub)) / heavy - (4 * rl * sub * v) / heavy) * (dt / 8);
+      y += v * (dt / 8);
+      if (y > bottom - side) { y = bottom - side; v = 0; }
+    }
+    return Math.abs(y - aim) < 0.1 && Math.abs(v) < 1 ? { y: aim, v: 0 } : { y, v };
+  }));
+  const top = still ? aim : s.y;
+  const sub = clamp((top + side - rest) / (side - (side * side) / wide), 0, 1);
+  const level = rest - (sub * side * side) / wide;
+  const FA = rl * V * g * sub;
+  const k = Math.min(5, 44 / Math.max(P, rl * V * g * frac)); // px per newton, the same for both arrows
+  const mid = top + side / 2;
   const N = L(U.N, lang);
   return (
     <ArtFrame kind="experiment" title={L(W.buoy, lang)} body={spec.body || L(W.buoyHint, lang)}>
-      <Stage w={320} h={200} label={L(W.buoy, lang)}>
-        <rect x="50" y={surface - rise} width="220" height={tankBottom - surface + rise} fill={cl} opacity="0.75" style={{ transition: "all 600ms ease" }} />
-        <polyline points={`50,${tankTop} 50,${tankBottom} 270,${tankBottom} 270,${tankTop}`} fill="none" stroke="#475569" strokeWidth="3" />
-        <g style={{ transition: "transform 900ms cubic-bezier(.3,1.4,.5,1)", transform: `translate(0px, ${top}px)` }}>
-          <rect x={160 - side / 2} y={0} width={side} height={side} rx="3" fill={cb} stroke="#1e1b4b" strokeWidth="1.5" />
-        </g>
-        <Arrow x1={160} y1={top + side / 2} x2={160} y2={top + side / 2 + P * 4} color="#1e1b4b" label={`P ${fmt(P, 1, lang)} ${N}`} />
-        <Arrow x1={160 + side / 2 + 14} y1={top + side} x2={160 + side / 2 + 14} y2={top + side - FA * 4} color="#0284c7" label={`F_A ${fmt(FA, 1, lang)}`} />
+      <Stage w={320} h={216} label={L(W.buoy, lang)}>
+        <Block x={0} y={182} w={320} h={34} color="#d9b98a" />
+        <rect x="42" y="182" width="236" height="10" fill="url(#lit-shadow)" />
+        <rect x="50" y="30" width="220" height="148" fill="#eff6ff" />
+        <Block x={160 - side / 2} y={top} w={side} h={side} rx={2} lit={LOOK[mat] ?? "face"} color={cb} stroke="#1e1b4b" />
+        {mat === "wood" ? [0.25, 0.5, 0.75].map((q) => <path key={q} d={`M${160 - side / 2} ${top + side * q}q${side / 4} -3 ${side / 2} 0t${side / 2} 0`} fill="none" stroke="#a8743a" strokeWidth="1" />) : null}
+        {mat === "cork" ? [0, 1, 2, 3, 4, 5].map((q) => <circle key={q} cx={160 + side * (((q * 37) % 80) / 100 - 0.4)} cy={top + side * (0.12 + ((q * 53) % 78) / 100)} r="1.2" fill="#8a5a2b" />) : null}
+        <rect x="50" y={level} width="220" height={178 - level} fill={cl} opacity="0.5" />
+        <rect x="50" y={level} width="220" height={178 - level} fill="url(#lit-face)" opacity="0.5" />
+        <line x1="50" x2="270" y1={level} y2={level} stroke="#fff" strokeWidth="1.6" opacity="0.85" />
+        <rect x="50" y="30" width="220" height="148" fill="url(#mat-glass)" />
+        <path d="M48.5 28V180H271.5V28" fill="none" stroke="#64748b" strokeWidth="3" strokeLinejoin="round" />
+        <Arrow x1={160 - side / 2 - 12} y1={mid} x2={160 - side / 2 - 12} y2={mid + P * k} color="#1e1b4b" />
+        <text x={160 - side / 2 - 20} y={mid + (P * k) / 2 + 3} textAnchor="end" className="sim-tag" fill="#1e1b4b">P {fmt(P, 1, lang)} {N}</text>
+        <Arrow x1={160 + side / 2 + 12} y1={mid} x2={160 + side / 2 + 12} y2={mid - FA * k} color="#0369a1" />
+        <text x={160 + side / 2 + 20} y={mid - (FA * k) / 2 + 3} className="sim-tag" fill="#0369a1">F<tspan dy="3" fontSize="7">A</tspan><tspan dy="-3"> {fmt(FA, 1, lang)} {N}</tspan></text>
       </Stage>
       <Note tone={floats ? "good" : "bad"}>{floats ? `${L(W.floats, lang)} ${fmt(frac * 100, 0, lang)} %` : L(W.sinks, lang)}</Note>
       <Readouts
@@ -140,7 +169,7 @@ function Buoyancy({ spec, lang }: SimProps) {
       />
       <Controls>
         <p className="art-ctrl-label">{L(W.material, lang)}</p>
-        <Choice value={mat} options={(Object.keys(SOLIDS) as Array<keyof typeof SOLIDS>).map((k) => [k, L(W[k], lang)])} onChange={setMat} />
+        <Choice value={mat} options={(Object.keys(SOLIDS) as Array<keyof typeof SOLIDS>).map((k) => [k, L(W[k], lang)])} onChange={(k) => { setMat(k); setS({ y: 34 - side / 2, v: 0 }); }} />
         <p className="art-ctrl-label">{L(W.liquid, lang)}</p>
         <Choice value={liq} options={(Object.keys(LIQUIDS) as Array<keyof typeof LIQUIDS>).map((k) => [k, L(W[k], lang)])} onChange={setLiq} />
         <Slider label={L(W.volume, lang)} value={vol} min={100} max={1000} step={100} unit={L(U.cm3, lang)} digits={0} lang={lang} onChange={setVol} />
@@ -154,28 +183,46 @@ function Depth({ spec, lang }: SimProps) {
   const [liq, setLiq] = useState<keyof typeof LIQUIDS>("water");
   const [rl, cl] = LIQUIDS[liq];
   const p = rl * 10 * h;
-  const top = 30, bottom = 190, depthPx = (bottom - top) / 1; // 1 m tank
-  const y = top + h * depthPx;
-  const dh = Math.min(60, p / 400); // manometer level difference, px
-  const holes = [0.3, 0.6, 0.9];
+  const S = 100, top = 30, bottom = top + S, ground = 216; // the tank is 1 m deep and stands on a table
+  const dive = useSettle(h, 8);
+  const y = top + dive * S;
+  const dh = (rl / 1000) * dive * S; // the manometer is filled with water, same scale
   return (
     <ArtFrame kind="experiment" title={L(W.depth, lang)} body={spec.body || L(W.depthHint, lang)}>
-      <Stage w={320} h={200} label={L(W.depth, lang)}>
-        <rect x="40" y={top} width="120" height={bottom - top} fill={cl} opacity="0.75" />
-        <polyline points={`40,20 40,${bottom} 160,${bottom} 160,20`} fill="none" stroke="#475569" strokeWidth="3" />
-        {holes.map((d) => {
-          const hy = top + d * depthPx;
-          const reach = Math.sqrt(d) * 70;
-          return <path key={d} d={`M160 ${hy} Q ${160 + reach * 0.6} ${hy - 4} ${160 + reach} ${bottom + 4}`} fill="none" stroke={cl} strokeWidth="3.5" className="sim-flow" strokeDasharray="6 4" />;
+      <Stage w={320} h={232} label={L(W.depth, lang)}>
+        <Block x={0} y={ground} w={320} h={16} color="#cbd5e1" />
+        <Block x={14} y={bottom + 2} w={92} h={8} rx={1} color="#b97f42" />
+        <Block x={20} y={bottom + 10} w={8} h={ground - bottom - 10} lit="rod" color="#a56f38" />
+        <Block x={92} y={bottom + 10} w={8} h={ground - bottom - 10} lit="rod" color="#a56f38" />
+        {[0.3, 0.6, 0.9].map((d) => {
+          // Torricelli: v = √(2gd), then the jet is a thrown body: x = 2√(d·y)
+          const drop = (ground - top) / S - d;
+          const pts = Array.from({ length: 15 }, (_, k) => { const f = (drop * k * k) / 196; return `${(102 + 2 * Math.sqrt(d * f) * S).toFixed(1)},${(top + (d + f) * S).toFixed(1)}`; }).join(" ");
+          return (
+            <g key={d} fill="none" strokeLinecap="round">
+              <ellipse cx={102 + 2 * Math.sqrt(d * drop) * S} cy={ground + 3} rx="11" ry="2.8" fill={cl} stroke="#fff" strokeWidth="0.6" />
+              <polyline points={pts} stroke={cl} strokeWidth="3.6" />
+              <polyline points={pts} stroke="#fff" strokeWidth="1.2" strokeDasharray="6 4" className="sim-flow" opacity="0.8" />
+            </g>
+          );
         })}
-        <line x1="100" y1="10" x2="100" y2={y} stroke="#475569" strokeWidth="2" />
-        <rect x="88" y={y - 3} width="24" height="6" rx="2" fill="#e11d48" />
-        <line x1="40" x2="160" y1={y} y2={y} stroke="#e11d48" strokeDasharray="3 3" />
-        <text x="44" y={y - 4} className="sim-tag" fill="#e11d48">h = {fmt(h, 2, lang)} {L(U.m, lang)}</text>
-        <path d={`M100 10 L 250 10 L 250 40`} fill="none" stroke="#475569" strokeWidth="2" />
-        <path d="M250 40 L 250 160 Q 250 176 266 176 Q 282 176 282 160 L 282 60" fill="none" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
-        <path d={`M250 ${110 + dh / 2} L 250 160 Q 250 176 266 176 Q 282 176 282 160 L 282 ${110 - dh / 2}`} fill="none" stroke="#e11d48" strokeWidth="4" />
-        <text x="292" y={112} className="sim-tag" fill="#e11d48">Δh</text>
+        <rect x="20" y={top} width="80" height={S} fill={cl} opacity="0.75" />
+        <rect x="20" y={top} width="80" height={S} fill="url(#lit-face)" opacity="0.6" />
+        <rect x="20" y="16" width="80" height={bottom - 16} fill="url(#mat-glass)" />
+        <path d={`M18.5 16V${bottom + 1.5}H101.5V16`} fill="none" stroke="#64748b" strokeWidth="3" />
+        {[0.3, 0.6, 0.9].map((d) => <rect key={d} x="99" y={top + d * S - 2} width="5" height="4" fill={cl} />)}
+        <path d={`M60 ${y - 4}V8H236V24`} fill="none" stroke="#475569" strokeWidth="3" strokeLinejoin="round" />
+        <path d={`M60 ${y - 4}V8H236V24`} fill="none" stroke="#cbd5e1" strokeWidth="1.2" strokeLinejoin="round" />
+        <Block x={48} y={y - 5} w={24} h={6} rx={2} lit="bar" color="#e11d48" />
+        <line x1="20" x2="100" y1={y} y2={y} stroke="#e11d48" strokeDasharray="3 3" />
+        <text x="106" y="26" className="sim-tag" fill="#e11d48">h = {fmt(h, 2, lang)} {L(U.m, lang)}</text>
+        <Block x={222} y={18} w={76} h={134} rx={5} color="#f8fafc" stroke="#94a3b8" />
+        <path d="M236 24V130A11 11 0 0 0 258 130V24" fill="none" stroke="#64748b" strokeWidth="9" />
+        <path d="M236 24V130A11 11 0 0 0 258 130V24" fill="none" stroke="#fff" strokeWidth="6.5" />
+        <path d={`M236 ${78 + dh / 2}V130A11 11 0 0 0 258 130V${78 - dh / 2}`} fill="none" stroke="#e11d48" strokeWidth="6.5" />
+        <path d={`M242 ${78 + dh / 2}H276M264 ${78 - dh / 2}H276`} stroke="#9f1239" strokeWidth="0.8" strokeDasharray="2 2" />
+        <Arrow x1={272} y1={78 + dh / 2} x2={272} y2={78 - dh / 2} color="#9f1239" width={1.6} head={5} />
+        <text x="278" y="81" className="sim-tag" fill="#e11d48">Δh</text>
       </Stage>
       <Readouts items={[[L(W.pressure, lang), `${fmt(p / 1000, 2, lang)} ${L(U.kPa, lang)}`, "#e11d48"], ["ρ", `${rl} ${L(U.kgm3, lang)}`]]} />
       <Controls>
@@ -189,28 +236,34 @@ function Depth({ spec, lang }: SimProps) {
 function Vessels({ spec, lang }: SimProps) {
   const [w, setW] = useState(60);
   const [oil, setOil] = useState(false);
-  const level = 170 - w * 1.4;
-  const oilH = 40; // px of oil on the right arm
-  // with oil on the right (ρ 900), water on the right is lower by 0.9·oilH relative to the left level
-  const lw = oil ? level - oilH * 0.9 * 0.5 : level;
-  const rw = oil ? level + oilH * 0.9 * 0.5 : level;
+  const base = useSettle(170 - w * 1.4, 6, 0.35); // level without oil
+  const oilH = Math.max(0, useSettle(oil ? 24 : 0, 5, 0.35));
+  // ρ(oil)·h(oil) = ρ(water)·h(water); what leaves the right arm (20 of about 142 px of width) raises the others
+  const diff = oilH * 0.9;
+  const lw = base - (diff * 20) / 142, rw = lw + diff;
+  // four vessels of different shapes and the narrow arm on the right, one body of water
+  const glass = "M30 18V172Q30 180 38 180H282Q290 180 290 172V18M46 18V160H60V18M96 18V160H124L140 18M180 18L196 160H222V18M236 18V160H270V18";
+  const inside = "M30 18V172Q30 180 38 180H282Q290 180 290 172V18H270V160H236V18H222V160H196L180 18H140L124 160H96V18H60V160H46V18Z";
   return (
     <ArtFrame kind="experiment" title={L(W.vessels, lang)} body={spec.body || L(W.vesselsHint, lang)}>
       <Stage w={320} h={200} label={L(W.vessels, lang)}>
-        <defs>
-          <clipPath id="vessels-clip">
-            <path d="M30 20 L 30 180 L 290 180 L 290 20 L 270 20 L 270 160 L 236 160 L 236 20 L 222 20 L 222 160 L 196 160 L 180 20 L 140 20 L 124 160 L 96 160 L 96 20 L 60 20 L 60 160 L 46 160 L 46 20 Z" />
-          </clipPath>
-        </defs>
+        <defs><clipPath id="vessels-clip"><path d={inside} /></clipPath></defs>
+        <Block x={0} y={184} w={320} h={16} color="#d9b98a" />
+        <path d={inside} fill="#f1f7fd" />
         <g clipPath="url(#vessels-clip)">
-          <rect x="0" y={oil ? lw : level} width="220" height="200" fill="#7dd3fc" style={{ transition: "y 600ms ease" }} />
-          <rect x="220" y={oil ? rw : level} width="100" height="200" fill="#7dd3fc" style={{ transition: "y 600ms ease" }} />
-          {oil ? <rect x="236" y={rw - oilH} width="40" height={oilH} fill="#fde047" /> : null}
+          <rect x="0" y={lw} width="251" height="200" fill="#5bb5ee" />
+          <rect x="250" y={rw} width="70" height="200" fill="#5bb5ee" />
+          <rect x="250" y={rw - oilH} width="70" height={oilH} fill="#facc15" />
+          <rect x="0" y={Math.min(lw, rw - oilH)} width="320" height="200" fill="url(#lit-face)" opacity="0.6" />
+          <path d={`M0 ${lw}H250M250 ${rw - oilH}H320`} stroke="#fff" strokeWidth="2.4" opacity="0.8" />
         </g>
-        <path d="M30 20 L 30 180 L 290 180 L 290 20 M46 20 L 46 160 L 60 160 L 60 20 M96 20 L 96 160 L 124 160 L 140 20 M180 20 L 196 160 L 222 160 L 222 20 M236 20 L 236 160 L 270 160 L 270 20" fill="none" stroke="#475569" strokeWidth="2.5" />
-        <line x1="20" x2="300" y1={oil ? lw : level} y2={oil ? lw : level} stroke="#0284c7" strokeDasharray="4 3" />
+        {[[30, 16], [60, 36], [222, 14], [270, 20]].map(([x, wd]) => <rect key={x} x={x} y="18" width={wd} height="154" fill="url(#mat-glass)" />)}
+        <path d="M124 160L140 18H180L196 160Z" fill="url(#mat-glass)" />
+        <path d={glass} fill="none" stroke="#64748b" strokeWidth="2.4" strokeLinejoin="round" />
+        <line x1="14" x2="306" y1={lw} y2={lw} stroke="#0369a1" strokeWidth="1.2" strokeDasharray="4 3" />
+        {oil ? <line x1="250" x2="306" y1={rw} y2={rw} stroke="#a16207" strokeWidth="1.2" strokeDasharray="4 3" /> : null}
       </Stage>
-      {oil ? <Note>h(oil) · 900 = h(water) · 1000</Note> : null}
+      {oil ? <Note>h({L(W.oil, lang)}) · 900 = h({L(W.water, lang)}) · 1000</Note> : null}
       <Controls>
         <Slider label={L(W.water2, lang)} value={w} min={20} max={90} step={5} unit="%" digits={0} lang={lang} onChange={setW} />
         <div className="art-chips"><button type="button" className={`art-chip${oil ? " is-active" : ""}`} onClick={() => setOil(!oil)}>{L(W.addOil, lang)}</button></div>
@@ -225,21 +278,29 @@ function Press({ spec, lang }: SimProps) {
   const [f1, setF1] = useState(100);
   const f2 = (f1 * a2) / a1;
   const p = f1 / (a1 / 1e4);
-  const d1 = Math.min(40, f1 / 6); // small piston travel, px
-  const d2 = (d1 * a1) / a2;
-  const w1 = 8 + a1 * 3, w2 = 30 + a2 * 1.6;
+  const d1 = useSettle(Math.min(40, f1 / 6), 8); // small piston travel, px
+  const d2 = (d1 * a1) / a2; // the same volume of oil
+  const w1 = 14 * Math.sqrt(a1), w2 = 14 * Math.sqrt(a2); // round pistons: width ~ √area
   const N = L(U.N, lang);
+  const l1 = 70 - w1 / 2, r1 = 70 + w1 / 2, l2 = 222 - w2 / 2, r2 = 222 + w2 / 2;
+  const y1 = 84 + d1, y2 = 108 - d2; // under sides of the pistons
+  const pot = `M${l1} 64V170Q${l1} 178 ${l1 + 8} 178H${r2 - 8}Q${r2} 178 ${r2} 170V74M${r1} 64V154H${l2}V74`;
+  const fluid = `M${l1} ${y1}V170Q${l1} 178 ${l1 + 8} 178H${r2 - 8}Q${r2} 178 ${r2} 170V${y2}H${l2}V154H${r1}V${y1}Z`;
   return (
     <ArtFrame kind="experiment" title={L(W.press, lang)} body={spec.body || L(W.pressHint, lang)}>
       <Stage w={320} h={200} label={L(W.press, lang)}>
-        <path d={`M ${70 - w1 / 2} 60 L ${70 - w1 / 2} 170 L ${220 + w2 / 2} 170 L ${220 + w2 / 2} 70 M ${70 + w1 / 2} 60 L ${70 + w1 / 2} 150 L ${220 - w2 / 2} 150 L ${220 - w2 / 2} 70`} fill="none" stroke="#475569" strokeWidth="3" />
-        <rect x={70 - w1 / 2 + 1.5} y={80 + d1} width={w1 - 3} height={90 - d1} fill="#fde68a" />
-        <rect x={70 + w1 / 2} y="150" width={150 - w1 / 2 - w2 / 2} height="20" fill="#fde68a" />
-        <rect x={220 - w2 / 2 + 1.5} y={100 - d2} width={w2 - 3} height={70 + d2} fill="#fde68a" />
-        <rect x={70 - w1 / 2 + 1.5} y={72 + d1} width={w1 - 3} height="8" fill="#475569" />
-        <rect x={220 - w2 / 2 + 1.5} y={92 - d2} width={w2 - 3} height="8" fill="#475569" />
-        <Arrow x1={70} y1={30 + d1} x2={70} y2={70 + d1} color="#e11d48" label={`F₁ ${f1} ${N}`} />
-        <Arrow x1={220} y1={90 - d2} x2={220} y2={90 - d2 - Math.min(70, f2 / 30)} color="#059669" label={`F₂ ${fmt(f2, 0, lang)} ${N}`} />
+        <Block x={0} y={184} w={320} h={16} color="#cbd5e1" />
+        <path d={fluid} fill="#f2c14e" /><path d={fluid} fill="url(#lit-face)" />
+        <Block x={65} y={46 + d1} w={10} h={y1 - 52 - d1} lit="rod" color="#94a3b8" />
+        <Block x={56} y={42 + d1} w={28} h={6} rx={2} lit="bar" color="#64748b" />
+        <Block x={l1 + 1.5} y={y1 - 10} w={w1 - 3} h={10} rx={1.5} lit="rod" color="#64748b" />
+        <Block x={l2 + 1.5} y={y2 - 12} w={w2 - 3} h={12} rx={1.5} lit="rod" color="#64748b" />
+        <path d={pot} fill="none" stroke="#475569" strokeWidth="5" strokeLinejoin="round" />
+        <path d={pot} fill="none" stroke="#cbd5e1" strokeWidth="1.4" strokeLinejoin="round" />
+        <Arrow x1={70} y1={42 + d1 - 6 - f1 / 6.5} x2={70} y2={42 + d1} color="#e11d48" />
+        <text x="82" y="32" className="sim-tag" fill="#e11d48">F₁ {f1} {N}</text>
+        <Arrow x1={222} y1={y2 - 14} x2={222} y2={y2 - 14 - Math.min(66, f2 / 30)} color="#059669" />
+        <text x="222" y="18" textAnchor="middle" className="sim-tag" fill="#059669">F₂ {fmt(f2, 0, lang)} {N}</text>
       </Stage>
       <Readouts items={[[L(W.pressure, lang), `${fmt(p / 1000, 0, lang)} ${L(U.kPa, lang)}`], [L(W.f2, lang), `${fmt(f2, 0, lang)} ${N}`, "#059669"], [L(W.gain, lang), `× ${fmt(a2 / a1, 1, lang)}`, "#7c3aed"]]} />
       <Controls>
@@ -259,16 +320,43 @@ function SolidP({ spec, lang }: SimProps) {
   const area = w * d;
   const p = P / (area / 1e4);
   const dent = Math.min(26, p / 400);
+  const S = 4.4; // px per cm
+  // the brick is put down from a little height, then the sand stops it exactly at its dent
+  const [z, setZ] = useState({ y: dent, v: 0 });
+  useFrames(z.y < dent && !reducedMotion(), (dt) => setZ(({ y, v }) => {
+    for (let k = 0; k < 8 && y < dent; k++) {
+      v += (y < 0 ? 900 : -(900 * 24) / dent) * (dt / 8);
+      y += Math.max(20, v) * (dt / 8);
+    }
+    return { y: Math.min(y, dent), v };
+  }));
+  const y = reducedMotion() ? dent : z.y;
+  const fw = w * S, fh = h * S, dx = d * S * 0.42, dy = d * S * 0.26;
+  const x = 160 - (fw + dx) / 2, base = 140 + y, sink = Math.max(0, y);
   return (
     <ArtFrame kind="experiment" title={L(W.solid, lang)} body={spec.body || L(W.solidHint, lang)}>
       <Stage w={320} h={190} label={L(W.solid, lang)}>
-        <rect y="130" width="320" height="60" fill="#e7cf9b" />
-        <rect x={160 - w * 3} y={130 + dent - h * 3} width={w * 6} height={h * 3} fill="#c2410c" stroke="#7c2d12" strokeWidth="2" style={{ transition: "all 600ms ease" }} />
-        <path d={`M ${160 - w * 3 - 6} 130 Q ${160 - w * 3} ${130 + dent} ${160 - w * 3 + 4} ${130 + dent} L ${160 + w * 3 - 4} ${130 + dent} Q ${160 + w * 3} ${130 + dent} ${160 + w * 3 + 6} 130`} fill="none" stroke="#a16207" strokeWidth="2" />
+        <rect width="320" height="120" fill="url(#mat-sky)" />
+        <rect y="112" width="320" height="78" fill="#e7cf9b" />
+        <rect y="112" width="320" height="78" fill="url(#lit-face)" opacity="0.7" />
+        {Array.from({ length: 70 }, (_, i) => <circle key={i} cx={(i * 47) % 320} cy={116 + ((i * 29) % 72)} r="0.8" fill={i % 2 ? "#b08d4f" : "#fff7e0"} />)}
+        <path d={`M${x - 14} 142L${x + fw + 12} 142L${x + fw + dx + 30} ${138 - dy}L${x + dx} ${138 - dy}Z`} fill="#7c5a1e" opacity={0.28 / (1 + Math.max(0, -y) / 20)} />
+        <g stroke="#7c2d12" strokeWidth="0.8" strokeLinejoin="round">
+          <path d={`M${x + fw} ${base - fh}l${dx} ${-dy}v${fh}l${-dx} ${dy}z`} fill="#8f2f0c" />
+          <path d={`M${x} ${base - fh}l${dx} ${-dy}h${fw}l${-dx} ${dy}z`} fill="#e0713f" />
+        </g>
+        <Block x={x} y={base - fh} w={fw} h={fh} rx={1} color="#c2501f" stroke="#7c2d12" />
+        {[0.2, 0.45, 0.7, 0.88].map((q, i) => <ellipse key={q} cx={x + fw * q} cy={base - fh * (0.3 + 0.17 * ((i * 2) % 3))} rx="2.4" ry="1.2" fill="#7c2d12" opacity="0.35" />)}
+        {sink ? (
+          <>
+            <path d={`M${x - 5} 140Q${x} ${140 - sink * 0.35} ${x + 4} 140H${x + fw}l${dx} ${-dy}q6 ${-sink * 0.3} 9 ${2}l${-dx + 2} ${dy + 6}V${142 + sink}H${x - 8}Z`} fill="#e3c88e" />
+            <path d={`M${x - 5} 140Q${x} ${140 - sink * 0.35} ${x + 4} 140H${x + fw}l${dx} ${-dy}`} fill="none" stroke="#a16207" strokeWidth="1.4" />
+          </>
+        ) : null}
       </Stage>
       <Readouts items={[[L(W.weight, lang), `${P} ${L(U.N, lang)}`], [L(W.area, lang), `${fmt(area, 0, lang)} ${L(U.cm2, lang)}`], [L(W.pressure, lang), `${fmt(p, 0, lang)} ${L(U.Pa, lang)}`, "#e11d48"]]} />
       <Controls>
-        <Choice value={face} options={[["flat", L(W.flat, lang)], ["edge", L(W.edge, lang)], ["end", L(W.end, lang)]]} onChange={setFace} />
+        <Choice value={face} options={[["flat", L(W.flat, lang)], ["edge", L(W.edge, lang)], ["end", L(W.end, lang)]]} onChange={(f) => { setFace(f); setZ({ y: -24, v: 0 }); }} />
       </Controls>
     </ArtFrame>
   );
@@ -278,18 +366,30 @@ function Atm({ spec, lang }: SimProps) {
   const [alt, setAlt] = useState(0);
   const mm = 760 * Math.exp(-alt / 8400);
   const boil = 100 - alt / 300;
-  const colTop = 190 - mm * 0.2;
   const presets: Array<[number, string]> = [[0, L(W.sea, lang)], [990, L(W.yerevan, lang)], [4090, L(W.aragats, lang)], [8849, L(W.everest, lang)]];
+  const dish = 176, mmNow = useSettle(mm, 6), col = dish - mmNow * 0.19; // the column is measured from the mercury in the dish
+  const Y = (m: number) => 186 - m / 60; // a mountain 9 km high
+  const now = useSettle(alt, 6);
+  const px = 176 + (now / 9000) * 68; // the climber goes up the left slope
   return (
     <ArtFrame kind="experiment" title={L(W.atm, lang)} body={spec.body || L(W.atmHint, lang)}>
       <Stage w={320} h={200} label={L(W.atm, lang)}>
-        <rect x="30" y="170" width="100" height="24" rx="4" fill="#cbd5e1" stroke="#475569" />
-        <rect x="70" y="20" width="20" height="170" rx="4" fill="#fff" stroke="#475569" strokeWidth="2" />
-        <rect x="72" y={colTop} width="16" height={190 - colTop} fill="#94a3b8" style={{ transition: "all 500ms ease" }} />
-        <text x="96" y={colTop + 4} className="sim-tag" fill="#1e1b4b">{fmt(mm, 0, lang)} {L(U.mm, lang)}</text>
-        {Array.from({ length: 6 }, (_, i) => <Arrow key={i} x1={36 + i * 18} y1={140} x2={36 + i * 18} y2={166} color="#0284c7" width={2} head={6} />)}
-        <path d={`M170 190 L 230 ${190 - alt / 70} L 300 190 Z`} fill="#a3a3a3" />
-        <circle cx={230} cy={186 - alt / 70} r="4" fill="#e11d48" />
+        <rect width="320" height="200" fill="url(#mat-sky)" />
+        <path d={`M160 186L176 186L189 156L206 121L221 85L233 62L246 34L256 60L268 84L276 118L292 146L304 176L320 186Z`} fill="#8b93a3" />
+        <path d={`M246 34L256 60L268 84L276 118L292 146L304 176L320 186H262L250 120Z`} fill="#0f172a" opacity="0.22" />
+        <path d="M246 34L233 62L237 68L242 82L248 72L255 80L262 72Z" fill="#fff" />
+        {[0, 2, 4, 6, 8].map((k) => <text key={k} x="316" y={Y(k * 1000) + (k ? 3 : 0)} textAnchor="end" className="sim-axis" style={{ fill: "#334155" }}>{k ? k * 1000 : `0 ${L(U.m, lang)}`}</text>)}
+        <Block x={0} y={186} w={320} h={14} color="#7fae68" />
+        <line x1={px} x2="292" y1={Y(now)} y2={Y(now)} stroke="#e11d48" strokeDasharray="3 3" />
+        <Ball x={px} y={Y(now)} r={4.5} color="#e11d48" />
+        <path d={`M24 166V184Q24 190 30 190H118Q124 190 124 184V166`} fill="#fff" fillOpacity="0.5" stroke="#64748b" strokeWidth="2" />
+        <Block x={25} y={dish} w={98} h={13} rx={3} lit="bar" color="#aab4c3" />
+        <Block x={67} y={col} w={14} h={186 - col} rx={2} lit="rod" color="#aab4c3" />
+        <ellipse cx="74" cy={col} rx="7" ry="1.8" fill="#e2e8f0" />
+        <path d="M65 186V20Q65 12 74 12T83 20V186" fill="url(#mat-glass)" stroke="#64748b" strokeWidth="1.8" />
+        <path d={`M92 ${dish}V${col}M88 ${dish}h8M88 ${col}h8`} stroke="#1e1b4b" strokeWidth="1.2" />
+        <text x="97" y={(dish + col) / 2 + 3} className="sim-tag" fill="#1e1b4b">{fmt(mm, 0, lang)} {L(U.mm, lang)}</text>
+        {[32, 45, 58, 104, 116].map((x) => <Arrow key={x} x1={x} y1={dish - 3 - mmNow * 0.042} x2={x} y2={dish - 2} color="#0284c7" width={2} head={6} />)}
       </Stage>
       <Readouts items={[[L(W.column, lang), `${fmt(mm, 0, lang)} ${L(U.mm, lang)}`], [L(W.pressure, lang), `${fmt((mm * 133.3) / 1000, 1, lang)} ${L(U.kPa, lang)}`, "#0284c7"], [L(W.boil, lang), `${fmt(boil, 0, lang)} °C`, "#e11d48"]]} />
       <Controls>

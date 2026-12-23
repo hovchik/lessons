@@ -7,7 +7,9 @@ import type { ExamQuestion, ExamScale } from "@/server/db/schema";
 import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
 import { cn, pick } from "@/lib/utils";
+import { NotSaved } from "@/components/site/not-saved";
 import { notifyChanged } from "@/lib/live";
+import { postOrQueue } from "@/lib/outbox";
 import { examTotal, marksFor, scoreExam } from "@/lib/exam-score";
 import { LookBack, type LookData } from "@/components/site/look-back";
 
@@ -41,12 +43,13 @@ export function ExamRunner({
   const [phase, setPhase] = useState<Phase>("intro");
   const [answers, setAnswers] = useState<Record<number, number | undefined>>({});
   const [left, setLeft] = useState(durationMin * 60);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<false | "now" | "later" | "failed">(false);
+  const endsAt = useRef(0);
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (phase !== "running") return;
-    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    const id = setInterval(() => setLeft(Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000))), 1000);
     return () => clearInterval(id);
   }, [phase]);
 
@@ -57,23 +60,26 @@ export function ExamRunner({
   const start = () => {
     setAnswers({});
     setLeft(durationMin * 60);
+    endsAt.current = Date.now() + durationMin * 60_000; // a clock, not a tick count: hidden tabs slow their timers
     setSaved(false);
     setPhase("running");
+  };
+  const saveResult = () => {
+    if (!save) return;
+    setSaved(false);
+    postOrQueue("/api/progress/exam", { examId: save.examId, answers: questions.map((_, i) => answers[i] ?? null) })
+      .then((r) => {
+        if (r === "queued") return setSaved("later");
+        setSaved(r.ok ? "now" : "failed");
+        if (r.ok) notifyChanged();
+      })
+      .catch(() => setSaved("failed"));
   };
   const finish = () => {
     if (answered < questions.length && !confirm(t("unansweredConfirm", { n: questions.length - answered }))) return;
     setPhase("done");
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (save) {
-      const payload = { examId: save.examId, answers: questions.map((_, i) => answers[i] ?? null) };
-      fetch("/api/progress/exam", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
-        .then((r) => {
-          if (!r.ok) return;
-          setSaved(true);
-          notifyChanged();
-        })
-        .catch(() => {});
-    }
+    saveResult();
   };
 
   return (
@@ -119,10 +125,11 @@ export function ExamRunner({
             </dl>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">{t("scaleNote")}</p>
-          {saved && (
+          {saved === "failed" && <NotSaved text={t("notSaved")} retry={t("saveAgain")} onRetry={saveResult} />}
+          {(saved === "now" || saved === "later") && (
             <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-success">
               <Save className="size-4" aria-hidden="true" />
-              {t("saved")}
+              {saved === "later" ? t("savedLater") : t("saved")}
             </p>
           )}
           <Button variant="secondary" size="sm" onClick={start} className="mt-4 w-full sm:w-auto">

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 import { GRADES } from "@/lib/utils";
 
@@ -19,13 +20,13 @@ export function UserActions({ user }: { user: U }) {
   async function patch(body: Record<string, unknown>, ok: string) {
     setBusy(true);
     setMsg(null);
-    const res = await fetch(`/api/admin/users/${user.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await send(`/api/admin/users/${user.id}`, "PATCH", body);
     setBusy(false);
-    if (res.ok) {
+    if (r.ok) {
       setMsg(ok);
       router.refresh();
     } else {
-      setMsg((await res.json().catch(() => ({}))).error ?? "Request failed");
+      setMsg(r.data.error ?? "Request failed");
     }
   }
 
@@ -81,9 +82,9 @@ export function UserActions({ user }: { user: U }) {
           onClick={async () => {
             if (!confirm(`Delete ${user.displayName} and all their progress? This cannot be undone.`)) return;
             setBusy(true);
-            const res = await fetch(`/api/admin/users/${user.id}`, { method: "DELETE" });
+            const r = await send(`/api/admin/users/${user.id}`, "DELETE");
             setBusy(false);
-            if (res.ok) {
+            if (r.ok) {
               router.push("/admin/users");
               router.refresh();
             } else setMsg("Delete failed");

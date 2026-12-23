@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import {
   answerText,
   displayForm,
@@ -174,7 +175,7 @@ before(async () => {
   await db.insert(schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a quiz of every kind is scored on the server and each answer kept", async () => {
   const answers = rightAnswers();

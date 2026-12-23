@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { quizPick, shownAt } from "./shown";
 import { eloUpdate, pickNext, predict, priorAbility, priorDifficulty, stretchOf } from "../src/lib/elo";
 
@@ -60,7 +61,7 @@ before(async () => {
   ]).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("the rating model", () => {
   assert.equal(predict(0, 0), 0.5);

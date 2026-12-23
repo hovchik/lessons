@@ -3,6 +3,7 @@
 import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 
 export function LoginForm({ configured }: { configured: boolean }) {
@@ -18,13 +19,13 @@ export function LoginForm({ configured }: { configured: boolean }) {
         e.preventDefault();
         setBusy(true);
         setError(null);
-        const res = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
+        const { ok, data } = await send("/api/admin/login", "POST", { password });
         setBusy(false);
-        if (res.ok) {
+        if (ok) {
           router.push("/admin");
           router.refresh();
         } else {
-          setError((await res.json().catch(() => ({}))).error ?? "Login failed");
+          setError(data.error ?? "Login failed");
         }
       }}
     >

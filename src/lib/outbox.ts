@@ -42,40 +42,36 @@ export async function postOrQueue(url: string, body: unknown): Promise<Response 
 
 export const pendingCount = () => read().length;
 
-/**
- * On log-out: what is waiting belongs to the account that is leaving, so it is sent
- * now if it can be, and otherwise dropped rather than saved to the next account.
- */
-export async function settleOutbox() {
-  await flushOutbox();
-  write([]);
-}
-
-/** Forgets what is waiting without sending it: it belongs to an account that is no longer signed in here. */
+/** Forgets what is waiting: it belongs to an account that is no longer signed in here. */
 export function dropOutbox() {
   write([]);
 }
 
-let flushing = false;
-/** Sends what is waiting, oldest first; stops at the first network failure. Returns how many went. */
-export async function flushOutbox(): Promise<number> {
-  if (flushing) return 0;
-  flushing = true;
+/** Replies that say "not now": the entry waits for the next flush. Any other error would come back the same, so it is dropped. */
+const notNow = (status: number) => status === 401 || status === 408 || status === 429 || status >= 500;
+
+async function sendAll(): Promise<number> {
   let sent = 0;
-  try {
-    let list = read();
-    while (list.length) {
-      try {
-        await post(list[0].url, list[0].body);
-      } catch {
-        break;
-      }
-      sent++;
-      list = list.slice(1);
-      write(list);
+  for (let first = read()[0]; first; first = read()[0]) {
+    try {
+      if (notNow((await post(first.url, first.body)).status)) break;
+    } catch {
+      break;
     }
-  } finally {
-    flushing = false;
+    sent++;
+    // Read again: another answer may have joined the queue while this one was on its way.
+    const key = JSON.stringify(first);
+    write(read().filter((e) => JSON.stringify(e) !== key));
   }
   return sent;
+}
+
+let running: Promise<number> | null = null;
+/** Sends what is waiting, oldest first; stops when the server can't take it now. One flush at a time, over all tabs. Returns how many went. */
+export function flushOutbox(): Promise<number> {
+  // shortcut: without Web Locks (plain http on a local network) two tabs may both send; serve over https to avoid it
+  running ??= Promise.resolve(globalThis.navigator?.locks ? navigator.locks.request(KEY, sendAll) : sendAll()).finally(() => {
+    running = null;
+  });
+  return running;
 }

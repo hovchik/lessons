@@ -135,7 +135,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
 
       <p className="text-center text-sm text-muted-foreground">
         {t(isSignup ? "haveAccount" : "noAccount")}{" "}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-bold text-primary hover:underline">
+        <Link href={`${isSignup ? "/login" : "/signup"}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-primary hover:underline">
           {t(isSignup ? "submitLogin" : "submitSignup")}
         </Link>
       </p>

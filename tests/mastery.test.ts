@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { quizPick, shownAt } from "./shown";
 import { masteryLevel } from "../src/lib/mastery";
 
@@ -58,7 +59,7 @@ before(async () => {
   ]).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("levels follow coverage, accuracy and the unit check", () => {
   const e = { lessons: 3, lessonsTried: 0, cards: 0, correct: 0, lastCheck: null };

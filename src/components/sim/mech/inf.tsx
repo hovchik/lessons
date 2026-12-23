@@ -1,31 +1,59 @@
 "use client";
 
-import type { ArtLang } from "@/lib/art/spec";
-import { L, t } from "../labels";
-import { ease, Tag } from "./draw";
+import type { ReactNode } from "react";
+import { t } from "../labels";
+import { Ball, Block, ease, Shadow, Tag } from "./draw";
+import { along, curve, dOf, lerp, Lit, seg, T } from "./shape";
 import type { Mech } from "./types";
 
 /* Step-by-step informatics: loading a website, packets, the processor's cycle, HTTPS, a stack and a queue. */
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const T = (lang: ArtLang, en: string, hy: string, ru: string) => L(t(en, hy, ru), lang);
+const MONO = { fontFamily: "monospace", fontWeight: 700, textAnchor: "middle" } as const;
+
+/** Dropping under gravity onto something hard: 0 at the top, 1 on the ground, with one small bounce. */
+const drop = (s: number) => {
+  if (s < 0.6) return (Math.max(0, s) / 0.6) ** 2;
+  const u = Math.min(1, (s - 0.6) / 0.4);
+  return 1 - 0.32 * u * (1 - u);
+};
 
 /** A small envelope (a message on its way) centred at x, y. */
 function Env({ x, y, color = "#f59e0b", label }: { x: number; y: number; color?: string; label?: string }) {
   return (
     <g>
-      <rect x={x - 13} y={y - 9} width="26" height="18" rx="2" fill="#fff" stroke={color} strokeWidth="1.8" />
-      <path d={`M${x - 13},${y - 9} L${x},${y + 2} L${x + 13},${y - 9}`} fill="none" stroke={color} strokeWidth="1.5" />
-      {label ? <text x={x} y={y + 20} textAnchor="middle" fontSize="7.5" fontWeight="900" fill={color}>{label}</text> : null}
+      <rect x={x - 12} y={y - 6} width="26" height="18" rx="2" fill="#0f172a" opacity="0.15" />
+      <rect x={x - 13} y={y - 9} width="26" height="18" rx="2" fill="#fff" /><rect x={x - 13} y={y - 9} width="26" height="18" rx="2" fill="url(#lit-face)" stroke={color} strokeWidth="1.6" />
+      <path d={`M${x - 13},${y - 9} L${x},${y + 2} L${x + 13},${y - 9} M${x - 13},${y + 9} L${x - 4},${y - 1} M${x + 13},${y + 9} L${x + 4},${y - 1}`} fill="none" stroke={color} strokeWidth="1.4" strokeLinejoin="round" />
+      {label ? <Tag x={x} y={y + 22} color={color}>{label}</Tag> : null}
+    </g>
+  );
+}
+
+/** A cable: dark sleeve with a light line along it. */
+const Cable = ({ d, on }: { d: string; on?: string }) => <g fill="none" strokeLinecap="round"><path d={d} stroke="#64748b" strokeWidth="4.4" /><path d={d} stroke={on ?? "#cbd5e1"} strokeWidth="1.8" /></g>;
+
+/** A cabinet of servers with blinking lights. */
+function Rack({ x, y, w, n, p, on, color }: { x: number; y: number; w: number; n: number; p: number; on: boolean; color: string }) {
+  return (
+    <g>
+      <Shadow x={x} y={y + n * 15 + 7} r={w * 0.52} />
+      <Block x={x - w / 2} y={y} w={w} h={n * 15 + 7} color="#27324a" lit="rod" rx={3} stroke={on ? color : "#0f172a"} />
+      {Array.from({ length: n }, (_, j) => (
+        <g key={j}>
+          <Block x={x - w / 2 + 5} y={y + 4 + j * 15} w={w - 10} h={12} color="#55657f" rx={1.5} />
+          <path d={Array.from({ length: 6 }, (_, m) => `M${x + 2 + m * (w / 2 - 14) / 6},${y + 7.5 + j * 15} v5`).join("")} stroke="#1e293b" strokeWidth="1.6" />
+          {[0, 1].map((m) => <circle key={m} cx={x - w / 2 + 12 + m * 7} cy={y + 10 + j * 15} r="2" fill={on && Math.floor(p * 12 + j * 1.7 + m) % 2 ? "#4ade80" : m ? "#b45309" : "#15803d"} />)}
+        </g>
+      ))}
     </g>
   );
 }
 
 /* ---------------- how a website loads ---------------- */
 
-const BR = { x: 14, y: 56, w: 120, h: 108 };
-const DNS = [250, 40] as const;
-const SRV = [262, 168] as const;
+const BR = { x: 14, y: 40, w: 128, h: 100 };
+const TO_DNS = curve([[150, 150], [172, 138], [168, 92], [184, 62], [208, 56]]);
+const TO_SRV = curve([[150, 156], [176, 172], [196, 158], [218, 160]]);
 
 const website: Mech = {
   title: t("What happens when you open a website", "Ինչ է կատարվում, երբ բացում ես կայքը", "Что происходит, когда ты открываешь сайт"),
@@ -37,49 +65,51 @@ const website: Mech = {
     t("The browser reads the HTML, asks for the pictures and styles it mentions with more requests, and draws the page. All of this usually takes less than a second.", "Դիտարկիչը կարդում է HTML-ը, լրացուցիչ հարցումներով խնդրում է դրանում նշված նկարներն ու ոճերը և գծում էջը։ Այս ամենը սովորաբար տևում է վայրկյանից պակաս։", "Браузер читает HTML, дополнительными запросами просит упомянутые в нём картинки и стили и рисует страницу. Обычно всё это занимает меньше секунды."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(Math.min(1, p * 1.4));
-    const back = ease(Math.min(1, Math.max(0, p * 1.4 - 0.5) * 2));
-    const bx = BR.x + BR.w, by = BR.y + 54;
+    const k = ease(p), get = seg(p, 0.3, 0.85);
+    const go = seg(p, 0.02, 0.4), back = seg(p, 0.48, 0.88);
+    const ask = along(i === 1 ? TO_DNS : TO_SRV, i === 1 ? (back > 0 ? 1 - back : go) : seg(p, 0.02, 0.8));
+    const typed = "example.com".slice(0, Math.min(11, Math.floor(p * 18)));
     return (
       <g>
-        {/* browser window */}
-        <rect x={BR.x} y={BR.y} width={BR.w} height={BR.h} rx="6" fill="#fff" stroke="#64748b" strokeWidth="1.5" />
-        <rect x={BR.x} y={BR.y} width={BR.w} height="24" rx="6" fill="#e2e8f0" />
-        <rect x={BR.x + 6} y={BR.y + 6} width={BR.w - 12} height="13" rx="6" fill="#fff" stroke={i === 0 ? "#4f46e5" : "#cbd5e1"} strokeWidth={i === 0 ? 2 : 1} />
-        <text x={BR.x + 12} y={BR.y + 16} fontSize="8" fontFamily="monospace" fill="#334155">{i === 0 ? "example.com" + (p % 0.5 < 0.25 ? "|" : "") : "https://example.com"}</text>
+        <rect width="320" height="220" fill="#eef4fb" /><rect y="176" width="320" height="44" fill="#dbe4ef" />
+        <Cable d={dOf(TO_DNS)} on={i === 1 ? "#a78bfa" : undefined} /><Cable d={dOf(TO_SRV)} on={i > 1 ? "#fbbf24" : undefined} />
+        {/* laptop with the browser on its screen */}
+        <Shadow x={78} y={166} r={76} />
+        <Block x={BR.x - 6} y={BR.y - 6} w={BR.w + 12} h={BR.h + 12} color="#2b3547" rx={6} stroke="#0f172a" />
+        <rect x={BR.x} y={BR.y} width={BR.w} height={BR.h} fill="#fff" />
+        <Lit d={`M${BR.x - 6},${BR.y + BR.h + 6} H${BR.x + BR.w + 6} L${BR.x + BR.w + 16},${BR.y + BR.h + 20} H${BR.x - 14} Z`} c="#b8c3d1" stroke="#64748b" /><path d={`M${BR.x + 6},${BR.y + BR.h + 10} H${BR.x + BR.w - 6} M${BR.x + 3},${BR.y + BR.h + 13.5} H${BR.x + BR.w - 3}`} stroke="#475569" strokeWidth="2" strokeDasharray="5 1.6" />
+        <rect x={BR.x - 14} y={BR.y + BR.h + 20} width={BR.w + 30} height="4" rx="2" fill="#7b8aa0" />
+        <rect x={BR.x} y={BR.y} width={BR.w} height="22" fill="#e2e8f0" />
+        {["#ef4444", "#f59e0b", "#22c55e"].map((c, j) => <circle key={c} cx={BR.x + 7 + j * 7} cy={BR.y + 11} r="2.4" fill={c} />)}
+        <rect x={BR.x + 26} y={BR.y + 4} width={BR.w - 31} height="14" rx="7" fill="#fff" stroke={i === 0 ? "#4f46e5" : "#cbd5e1"} strokeWidth={i === 0 ? 2 : 1} />
+        <text x={BR.x + 32} y={BR.y + 14} fontSize="7.6" fontFamily="monospace" fill="#334155">{i === 0 ? typed + (p % 0.25 < 0.125 ? "|" : "") : "https://example.com"}</text>
         {i === 4 ? (
-          <g opacity={k}>
-            <rect x={BR.x + 8} y={BR.y + 32} width={BR.w - 16} height="12" rx="2" fill="#4f46e5" />
-            <rect x={BR.x + 8} y={BR.y + 50} width="46" height="40" rx="3" fill="#bbf7d0" />
-            <path d={`M${BR.x + 10},${BR.y + 86} l14,-18 l10,10 l8,-8 l10,16 Z`} fill="#16a34a" opacity={back} />
-            {[0, 1, 2, 3].map((j) => <rect key={j} x={BR.x + 60} y={BR.y + 52 + j * 10} width={44 - (j % 2) * 12} height="5" rx="2" fill="#cbd5e1" />)}
+          <g>
+            <Block x={BR.x + 6} y={BR.y + 28} w={BR.w - 12} h={14} color="#4f46e5" rx={2} />
+            {[0, 1, 2].map((j) => <rect key={j} x={BR.x + 12 + j * 22} y={BR.y + 33} width="16" height="4" rx="2" fill="#fff" opacity="0.8" />)}
+            <rect x={BR.x + 6} y={BR.y + 48} width="54" height="44" rx="3" fill="#e2e8f0" />
+            <svg x={BR.x + 6} y={BR.y + 48} width="54" height={44 * get} viewBox={`0 0 54 ${44 * get || 1}`}><rect width="54" height="44" fill="url(#mat-sky)" /><circle cx="42" cy="10" r="5" fill="#fbbf24" /><path d="M0,38 L16,16 L27,30 L36,20 L54,38 V44 H0 Z" fill="#6a8f8a" /><path d="M12,22 L16,16 L20.5,22 Z" fill="#fff" /><rect y="36" width="54" height="8" fill="#5da84f" /></svg>
+            {[0, 1, 2, 3, 4].map((j) => <rect key={j} x={BR.x + 66} y={BR.y + 50 + j * 9} width={(56 - (j % 3) * 9) * seg(p, 0.05 + j * 0.05, 0.25 + j * 0.05)} height="5" rx="2" fill="#a9b6c8" />)}
           </g>
         ) : i === 3 ? (
-          <g>{[0, 1, 2, 3].map((j) => <rect key={j} x={BR.x + 10} y={BR.y + 34 + j * 14} width={(BR.w - 20) * Math.max(0, Math.min(1, back * 4 - j))} height="8" rx="2" fill="#e0e7ff" />)}</g>
+          <g>{["<html>", "<h1>Hi</h1>", "<img …>", "</html>"].map((s, j) => <text key={s} x={BR.x + 12 + (j % 3 ? 8 : 0)} y={BR.y + 38 + j * 15} fontSize="9" fontFamily="monospace" fontWeight="700" fill="#4f46e5" opacity={seg(p, 0.42 + j * 0.12, 0.47 + j * 0.12)}>{s}</text>)}</g>
         ) : (
-          <Tag x={BR.x + BR.w / 2} y={BR.y + 70} color="#94a3b8" plain>{i === 0 ? T(lang, "press Enter", "սեղմիր Enter", "нажми Enter") : T(lang, "loading…", "բեռնվում է…", "загрузка…")}</Tag>
-        )}
-        <Tag x={BR.x + BR.w / 2} y={BR.y + BR.h + 16} color="#475569" plain>{T(lang, "Your browser (client)", "Քո դիտարկիչը (կլիենտ)", "Твой браузер (клиент)")}</Tag>
-        {/* DNS server */}
-        <rect x={DNS[0] - 34} y={DNS[1] - 18} width="68" height="36" rx="6" fill={i === 1 ? "#ede9fe" : "#f5f3ff"} stroke="#7c3aed" strokeWidth={i === 1 ? 2 : 1} />
-        <text x={DNS[0]} y={DNS[1] - 3} textAnchor="middle" fontSize="11" fontWeight="900" fill="#5b21b6">DNS</text>
-        <text x={DNS[0]} y={DNS[1] + 10} textAnchor="middle" fontSize="7" fontFamily="monospace" fill="#5b21b6">example.com → 203.0.113.5</text>
-        {/* web server */}
-        <rect x={SRV[0] - 40} y={SRV[1] - 30} width="80" height="56" rx="4" fill="#1e293b" stroke={i >= 2 && i <= 3 ? "#f59e0b" : "#1e293b"} strokeWidth="2" />
-        {[0, 1, 2].map((j) => <g key={j}><rect x={SRV[0] - 34} y={SRV[1] - 24 + j * 16} width="68" height="11" rx="1" fill="#334155" /><circle cx={SRV[0] - 28} cy={SRV[1] - 18.5 + j * 16} r="2" fill={i >= 2 && (p * 6 + j) % 2 < 1 ? "#4ade80" : "#166534"} /></g>)}
-        <text x={SRV[0]} y={SRV[1] + 40} textAnchor="middle" fontSize="8" fontWeight="900" fill="#475569">{T(lang, "server", "սերվեր", "сервер")} 203.0.113.5</text>
-        {/* the moving messages */}
-        {i === 1 ? (
           <g>
-            {back < 0.02 ? <Env x={lerp(bx, DNS[0] - 34, k)} y={lerp(by, DNS[1], k)} color="#7c3aed" label="example.com?" /> : <Env x={lerp(DNS[0] - 34, bx, back)} y={lerp(DNS[1], by, back)} color="#7c3aed" label="203.0.113.5" />}
+            <Tag x={BR.x + BR.w / 2} y={BR.y + 82} color="#64748b" plain>{i === 0 ? T(lang, "press Enter", "սեղմիր Enter", "нажми Enter") : T(lang, "loading…", "բեռնվում է…", "загрузка…")}</Tag>
+            {i === 0 ? <g transform={`translate(${BR.x + BR.w / 2},${BR.y + 50 + 3 * Math.sin(Math.PI * seg(p, 0.72, 0.92))})`}><Block x={-17} y={-11} w={34} h={23} color="#cbd5e1" rx={4} stroke="#64748b" /><path d="M8,-6 V2 H-8 m4,-4 l-4,4 l4,4" fill="none" stroke="#334155" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></g>
+              : <g transform={`translate(${BR.x + BR.w / 2},${BR.y + 50}) rotate(${360 * p})`}><circle r="11" fill="none" stroke="#dbe4ef" strokeWidth="4" /><path d="M0,-11 A11,11 0 0 1 11,0" fill="none" stroke="#4f46e5" strokeWidth="4" strokeLinecap="round" /></g>}
           </g>
-        ) : null}
-        {i === 2 ? <Env x={lerp(bx, SRV[0] - 40, k)} y={lerp(by, SRV[1], k)} color="#e11d48" label="GET /" /> : null}
-        {i === 3 ? [0, 1, 2, 3].map((j) => {
-          const q = Math.min(1, Math.max(0, k * 1.6 - j * 0.2));
-          return q > 0 && q < 1 ? <Env key={j} x={lerp(SRV[0] - 40, bx, q)} y={lerp(SRV[1], by, q) + (j % 2) * 8} color="#16a34a" label={j === 0 ? "200 OK" : undefined} /> : null;
-        }) : null}
-        {i === 4 ? <Tag x={200} y={110} color="#16a34a">{T(lang, "less than a second", "վայրկյանից պակաս", "меньше секунды")}</Tag> : null}
+        )}
+        <Tag x={78} y={186} color="#334155">{T(lang, "Your browser (client)", "Քո դիտարկիչը (կլիենտ)", "Твой браузер (клиент)")}</Tag>
+        <Rack x={256} y={36} w={92} n={2} p={p} on={i === 1} color="#7c3aed" />
+        <Tag x={256} y={28} color="#5b21b6">DNS</Tag>
+        <text x="250" y="90" fontSize="7.6" fill="#5b21b6" {...MONO}>example.com → 203.0.113.5</text>
+        <Rack x={262} y={122} w={88} n={4} p={p} on={i > 1} color="#f59e0b" />
+        <Tag x={258} y={208} color="#334155">{T(lang, "server", "սերվեր", "сервер")} 203.0.113.5</Tag>
+        {i === 1 && p < 0.93 ? <Env x={ask.x} y={ask.y} color="#6d28d9" label={back > 0 ? "203.0.113.5" : "example.com?"} /> : null}
+        {i === 2 && p < 0.86 ? <Env x={ask.x} y={ask.y} color="#e11d48" label="GET /" /> : null}
+        {i === 3 ? [3, 2, 1, 0].map((j) => { const s = seg(p, 0.02 + j * 0.12, 0.44 + j * 0.12), q = along(TO_SRV, 1 - s); return s > 0 && s < 1 ? <Env key={j} x={q.x} y={q.y} color="#15803d" label={j === 0 ? "200 OK" : undefined} /> : null; }) : null}
+        {i === 4 ? <g>{[0, 1].map((j) => { const s = seg(p, 0.02 + j * 0.16, 0.36 + j * 0.16), q = along(TO_SRV, 1 - s); return s > 0 && s < 1 ? <Env key={j} x={q.x} y={q.y} color="#15803d" /> : null; })}<g opacity={k}><Tag x={226} y={108} color="#15803d">{T(lang, "less than a second", "վայրկյանից պակաս", "меньше секунды")}</Tag></g></g> : null}
       </g>
     );
   },
@@ -87,30 +117,35 @@ const website: Mech = {
 
 /* ---------------- packets ---------------- */
 
-const NODES: Array<[number, number]> = [[30, 110], [100, 50], [100, 170], [180, 90], [180, 190], [250, 40], [290, 120]];
+const NODES: Array<[number, number]> = [[34, 104], [100, 52], [100, 150], [172, 92], [188, 160], [230, 44], [284, 104]];
 const LINKS = [[0, 1], [0, 2], [1, 3], [1, 5], [2, 3], [2, 4], [3, 6], [4, 6], [5, 6], [3, 5]];
 const ROUTES = [[0, 1, 5, 6], [0, 2, 4, 6], [0, 1, 3, 6], [0, 2, 3, 6]];
-const PCOL = ["#4f46e5", "#e11d48", "#10b981", "#f59e0b"];
+const PCOL = ["#4f46e5", "#e11d48", "#0f9f6e", "#d97706"];
 const WORD = ["HEL", "LO ", "ARM", "ENIA"];
+/** The packets in the order in which they arrive. */
 const ARRIVE = [2, 0, 3, 1];
+const TRAY = 200;
+const slotX = (j: number) => 100 + j * 40;
+const onRoute = (r: number, s: number) => along(ROUTES[r].map((n) => NODES[n]), s);
 
-function along(route: number[], q: number): [number, number] {
-  const seg = Math.min(route.length - 2, Math.floor(q * (route.length - 1)));
-  const f = q * (route.length - 1) - seg;
-  const [a, b] = [NODES[route[seg]], NODES[route[seg + 1]]];
-  return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];
-}
-
-function Packet({ x, y, n, c, s }: { x: number; y: number; n: number; c: string; s: string }) {
+function Packet({ x, y, n, a = 0 }: { x: number; y: number; n: number; a?: number }) {
+  const box = { x: -18, y: -10, width: 36, height: 20, rx: 3 };
   return (
-    <g>
-      <rect x={x - 17} y={y - 10} width="34" height="20" rx="3" fill={c} />
-      <rect x={x - 17} y={y - 10} width="10" height="20" rx="3" fill="#0f172a" opacity="0.35" />
-      <text x={x - 12} y={y + 3.5} textAnchor="middle" fontSize="8" fontWeight="900" fill="#fff">{n}</text>
-      <text x={x + 5} y={y + 3.5} textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#fff">{s.trim() || "␣"}</text>
+    <g transform={`translate(${x},${y}) rotate(${a})`}>
+      <rect {...box} y={-8} fill="#0f172a" opacity="0.2" /><rect {...box} fill={PCOL[n]} /><rect {...box} width="11" fill="#0f172a" opacity="0.4" /><rect {...box} fill="url(#lit-face)" stroke="#0f172a" strokeOpacity="0.4" strokeWidth="0.8" />
+      <text x="-12.5" y="3.5" textAnchor="middle" fontSize="9" fontWeight="900" fill="#fff">{n + 1}</text>
+      <text x="5.5" y="3.3" fontSize="9" fill="#fff" {...MONO}>{WORD[n].trim() + (n === 1 ? "␣" : "")}</text>
     </g>
   );
 }
+
+const Computer = ({ x, y }: { x: number; y: number }) => (
+  <g>
+    <Shadow x={x} y={y + 24} r={20} />
+    <path d={`M${x - 4},${y + 12} h8 l2,10 h-12 Z`} fill="#94a3b8" /><rect x={x - 12} y={y + 21} width="24" height="3.5" rx="1.5" fill="#64748b" />
+    <Block x={x - 23} y={y - 18} w={46} h={32} color="#2b3547" rx={4} stroke="#0f172a" /><rect x={x - 19.5} y={y - 14.5} width="39" height="25" fill="#bfe0fb" /><path d={`M${x - 19.5},${y - 14.5} h22 l-14,25 h-8 Z`} fill="#fff" opacity="0.4" />
+  </g>
+);
 
 const packets: Mech = {
   title: t("How data travels in packets", "Ինչպես են տվյալները ճամփորդում փաթեթներով", "Как данные путешествуют пакетами"),
@@ -122,48 +157,55 @@ const packets: Mech = {
     t("When all the numbers are there, the packets are put back together and the message is whole again. If one route breaks, the others keep working: the internet was designed this way.", "Երբ բոլոր համարները տեղում են, փաթեթները նորից միացվում են, և հաղորդագրությունը կրկին ամբողջական է։ Եթե մի ճանապարհը խափանվում է, մյուսները շարունակում են աշխատել․ ինտերնետը հենց այդպես է նախագծված։", "Когда все номера на месте, пакеты снова собираются, и сообщение становится целым. Если один маршрут сломается, другие продолжат работать: интернет так и задуман."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(Math.min(1, p * 1.3));
-    const lost = i === 3 ? 3 : -1;
+    const at = (j: number): { x: number; y: number } | null => {
+      const slot = ARRIVE.indexOf(j);
+      if (i === 1) {
+        const lift = seg(p, 0.02 + j * 0.05, 0.22 + j * 0.05), run = seg(p, 0.24 + j * 0.05, 0.8 + j * 0.05) * 0.6, q = onRoute(j, run);
+        return run > 0 ? q : { x: lerp(slotX(j), NODES[0][0], lift), y: lerp(TRAY, NODES[0][1], lift) };
+      }
+      if (i === 2) {
+        const t0 = slot * 0.13, run = lerp(0.6, 1, seg(p, t0, t0 + 0.28)), fall = seg(p, t0 + 0.28, t0 + 0.45), q = onRoute(j, run);
+        return fall > 0 ? { x: lerp(q.x, slotX(slot), fall), y: lerp(q.y, TRAY, fall * fall) } : q;
+      }
+      if (i === 3 && j === 3) {
+        const run = seg(p, 0.3, 0.72), fall = seg(p, 0.74, 0.92), q = onRoute(1, run);
+        return run > 0 ? { x: lerp(q.x, slotX(slot), fall), y: lerp(q.y, TRAY, fall * fall) } : null;
+      }
+      if (i === 4) { const s = seg(p, 0.04, 0.5); return { x: lerp(slotX(slot), slotX(j), s), y: TRAY - Math.abs(j - slot) * 11 * Math.sin(s * Math.PI) }; }
+      return { x: slotX(slot), y: TRAY };
+    };
+    const strip = (c: string, e: string, s: string) => <g><rect x="66" y="6" width="188" height="24" rx="4" fill={c} /><rect x="66" y="6" width="188" height="24" rx="4" fill="url(#lit-face)" stroke={e} /><text x="160" y="22" fontSize="12" fill="#1e1b4b" {...MONO}>{s}</text></g>;
+    // the request for the lost packet runs back to the sender first
+    const plea = i === 3 ? onRoute(1, 1 - seg(p, 0.05, 0.3)) : null;
     return (
       <g>
-        {LINKS.map(([a, b], j) => <line key={j} x1={NODES[a][0]} y1={NODES[a][1]} x2={NODES[b][0]} y2={NODES[b][1]} stroke="#cbd5e1" strokeWidth="3" />)}
-        {i >= 1 && i <= 2 ? ROUTES.map((r, j) => <polyline key={j} points={r.map((n) => NODES[n].join(",")).join(" ")} fill="none" stroke={PCOL[j]} strokeWidth="1.5" strokeDasharray="4 3" opacity="0.6" />) : null}
-        {NODES.slice(1, -1).map(([x, y], j) => <g key={j}><circle cx={x} cy={y} r="11" fill="#e0e7ff" stroke="#4f46e5" strokeWidth="1.5" /><path d={`M${x - 5},${y} h10 M${x},${y - 5} v10`} stroke="#4f46e5" strokeWidth="1.5" /></g>)}
-        <rect x={NODES[0][0] - 22} y={NODES[0][1] - 16} width="44" height="32" rx="4" fill="#1e293b" />
-        <rect x={NODES[6][0] - 22} y={NODES[6][1] - 16} width="44" height="32" rx="4" fill="#1e293b" />
-        <Tag x={NODES[0][0]} y={NODES[0][1] + 30} color="#475569" plain>{T(lang, "sender", "ուղարկող", "отправитель")}</Tag>
-        <Tag x={NODES[6][0] - 6} y={NODES[6][1] + 30} color="#475569" plain>{T(lang, "receiver", "ստացող", "получатель")}</Tag>
+        <rect width="320" height="220" fill="#f1f6fc" />
+        {LINKS.map(([a, b], j) => <Cable key={j} d={dOf([NODES[a], NODES[b]])} />)}
+        {i === 1 || i === 2 ? ROUTES.map((r, j) => <path key={j} d={dOf(r.map((n) => [NODES[n][0], NODES[n][1] + (j - 1.5) * 1.6]))} fill="none" stroke={PCOL[j]} strokeWidth="1.6" strokeDasharray="4 3" />) : null}
+        {NODES.slice(1, -1).map(([x, y], j) => (
+          <g key={j}>
+            <Shadow x={x} y={y + 9} r={17} />
+            <path d={`M${x - 10},${y - 4} V${y - 19} M${x + 10},${y - 4} V${y - 19}`} stroke="#334155" strokeWidth="2.4" strokeLinecap="round" />
+            <Block x={x - 17} y={y - 7} w={34} h={15} color="#5b6b86" rx={3} stroke="#27324a" />
+            {[0, 1, 2].map((m) => <circle key={m} cx={x - 9 + m * 6} cy={y + 1} r="1.7" fill={i > 0 && i < 4 && Math.floor(p * 10 + m + j) % 3 === 0 ? "#4ade80" : "#1e293b"} />)}
+          </g>
+        ))}
+        <Computer x={NODES[0][0]} y={NODES[0][1]} /><Computer x={NODES[6][0]} y={NODES[6][1]} />
+        <Tag x={6} y={NODES[0][1] + 40} anchor="start" color="#334155">{T(lang, "sender", "ուղարկող", "отправитель")}</Tag>
+        <Tag x={314} y={NODES[6][1] + 40} anchor="end" color="#334155">{T(lang, "receiver", "ստացող", "получатель")}</Tag>
+        <Block x={74} y={TRAY + 11} w={172} h={6} color="#9aa8ba" lit="bar" rx={2} />
         {i === 0 ? (
           <g>
-            <rect x="60" y="4" width="200" height="22" rx="4" fill="#f1f5f9" stroke="#94a3b8" />
-            <text x="160" y="19" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="#1e1b4b">HELLO ARMENIA</text>
-            {WORD.map((s, j) => <Packet key={j} x={lerp(100 + j * 40, 81 + j * 40, k)} y={lerp(15, 209, k)} n={j + 1} c={PCOL[j]} s={s} />)}
+            {p < 0.25 ? strip("#fff", "#94a3b8", "HELLO ARMENIA") : null}
+            {p >= 0.25 ? [0, 1, 2, 3].map((j) => { const s = Math.min(1, Math.max(0, (p - 0.36 - j * 0.07) / 0.32)); return <Packet key={j} n={j} x={lerp(89 + j * 47, slotX(j), Math.min(1, s * 1.6))} y={lerp(18, TRAY, drop(s))} />; }) : null}
+            {p > 0.08 && p < 0.25 ? <path d="M113,2 V34 M160,2 V34 M207,2 V34" stroke="#e11d48" strokeWidth="1.8" strokeDasharray="3 2" /> : null}
           </g>
         ) : null}
-        {i === 1 ? ROUTES.map((r, j) => {
-          const [x, y] = along(r, Math.min(0.62, Math.max(0, k * 0.8 - j * 0.04)));
-          return <Packet key={j} x={x} y={y} n={j + 1} c={PCOL[j]} s={WORD[j]} />;
-        }) : null}
-        {i >= 2 ? (
-          <g>
-            {ARRIVE.map((j, slot) => {
-              if (j === lost) return <rect key={j} x={64 + slot * 40} y="200" width="34" height="18" rx="3" fill="none" stroke="#e11d48" strokeDasharray="3 2" />;
-              const sorted = i === 4;
-              const sx = sorted ? 64 + j * 40 : 64 + slot * 40;
-              return <Packet key={j} x={sx + 17} y={209} n={j + 1} c={PCOL[j]} s={WORD[j]} />;
-            })}
-            {i === 3 ? (() => {
-              const [x, y] = along(ROUTES[1], Math.min(1, k));
-              return (
-                <g>
-                  <Tag x={160} y={18} color="#e11d48">{T(lang, "Number 4 is missing: send it again!", "4-րդը բացակայում է․ ուղարկի՛ր նորից։", "Нет четвёртого: пришли его снова!")}</Tag>
-                  <Packet x={x} y={y} n={4} c={PCOL[3]} s={WORD[3]} />
-                </g>
-              );
-            })() : null}
-            {i === 4 ? <g opacity={k}><rect x="60" y="4" width="200" height="22" rx="4" fill="#dcfce7" stroke="#16a34a" /><text x="160" y="19" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="#14532d">HELLO ARMENIA ✓</text></g> : null}
-          </g>
-        ) : null}
+        {i === 3 && p < 0.92 ? <rect x={slotX(2) - 18} y={TRAY - 10} width="36" height="20" rx="3" fill="#fff" stroke="#e11d48" strokeWidth="1.6" strokeDasharray="3 2" /> : null}
+        {i > 0 ? [0, 1, 2, 3].map((j) => { const q = at(j); return q ? <Packet key={j} n={j} x={q.x} y={q.y} /> : null; }) : null}
+        {plea && p < 0.3 ? <g><Ball x={plea.x} y={plea.y} r={9} color="#e11d48" /><text x={plea.x} y={plea.y + 4} textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff">4?</text></g> : null}
+        {i === 3 ? <Tag x={160} y={16} color="#e11d48">{T(lang, "Number 4 is missing: send it again!", "4-րդը բացակայում է․ ուղարկի՛ր նորից։", "Нет четвёртого: пришли его снова!")}</Tag> : null}
+        {i === 4 ? <g opacity={seg(p, 0.5, 0.7)}>{strip("#bbf7d0", "#16a34a", "HELLO ARMENIA ✓")}</g> : null}
       </g>
     );
   },
@@ -171,15 +213,21 @@ const packets: Mech = {
 
 /* ---------------- the instruction cycle ---------------- */
 
-type Cpu = { pc: number; ir: string; acc: string; mem8: string; phase: string };
 const PROGRAM = ["LOAD [6]", "ADD [7]", "STORE [8]", "HALT", "", "", "20", "22"];
-const CPU: Cpu[] = [
-  { pc: 0, ir: "LOAD [6]", acc: "0", mem8: "0", phase: "fetch" },
-  { pc: 0, ir: "LOAD [6]", acc: "0", mem8: "0", phase: "decode" },
-  { pc: 1, ir: "LOAD [6]", acc: "20", mem8: "0", phase: "execute" },
-  { pc: 2, ir: "ADD [7]", acc: "42", mem8: "0", phase: "execute" },
-  { pc: 3, ir: "STORE [8]", acc: "42", mem8: "42", phase: "execute" },
-  { pc: 3, ir: "HALT", acc: "42", mem8: "42", phase: "fetch" },
+/** Registers before each step: PC, IR, ACC and memory cell 8. */
+const BEFORE = [["0", "", "0", "0"], ["0", "LOAD [6]", "0", "0"], ["0", "LOAD [6]", "0", "0"], ["1", "LOAD [6]", "20", "0"], ["2", "ADD [7]", "42", "0"], ["3", "STORE [8]", "42", "42"]];
+const cellY = (n: number) => 22 + n * 22;
+/** What travels over the bus: from a, to b, over the time window. */
+type Trip = { v: string; from: number[]; to: number[]; a: number; b: number };
+const REG = { ir: [106, 88], acc: [106, 118] };
+const cell = (n: number) => [280, cellY(n)];
+const TRIPS: Trip[][] = [
+  [{ v: "LOAD [6]", from: cell(0), to: REG.ir, a: 0.15, b: 0.7 }],
+  [],
+  [{ v: "20", from: cell(6), to: REG.acc, a: 0.1, b: 0.65 }],
+  [{ v: "ADD [7]", from: cell(1), to: REG.ir, a: 0.03, b: 0.3 }, { v: "22", from: cell(7), to: [130, 160], a: 0.45, b: 0.72 }],
+  [{ v: "STORE [8]", from: cell(2), to: REG.ir, a: 0.03, b: 0.3 }, { v: "42", from: REG.acc, to: cell(8), a: 0.45, b: 0.75 }],
+  [{ v: "HALT", from: cell(3), to: REG.ir, a: 0.1, b: 0.5 }],
 ];
 
 const fetchcycle: Mech = {
@@ -194,47 +242,59 @@ const fetchcycle: Mech = {
     t("HALT stops the program. A real 3 GHz processor repeats this cycle billions of times a second, on several cores at once.", "HALT-ը կանգնեցնում է ծրագիրը։ Իրական 3 ԳՀց պրոցեսորը կրկնում է այս ցիկլը վայրկյանում միլիարդավոր անգամներ՝ միաժամանակ մի քանի միջուկների վրա։", "HALT останавливает программу. Настоящий процессор на 3 ГГц повторяет этот цикл миллиарды раз в секунду, сразу на нескольких ядрах."),
   ],
   draw: (i, p, lang) => {
-    const s = CPU[i];
-    const k = ease(Math.min(1, p * 1.5));
-    const cellY = (n: number) => 22 + n * 22;
-    const busFrom = i === 0 ? 0 : i === 2 ? 6 : i === 3 ? 7 : -1;
-    const phases = ["fetch", "decode", "execute"];
-    const name = (ph: string) => ph === "fetch" ? T(lang, "fetch", "բերել", "выборка") : ph === "decode" ? T(lang, "decode", "վերծանել", "декодирование") : T(lang, "execute", "կատարել", "выполнение");
+    const trips = TRIPS[i], full = i === 3 || i === 4;
+    const phase = full ? (p < 0.32 ? 0 : p < 0.44 ? 1 : 2) : i === 0 || i === 5 ? 0 : i;
+    const done = (n: number) => trips[n] && p >= trips[n].b;
+    let [pc, ir, acc, mem8] = BEFORE[i];
+    if (i !== 2 && done(0)) ir = trips[0].v;
+    if (i === 2 && done(0)) acc = "20";
+    if (i === 3 && p > 0.8) acc = "42";
+    if (i === 4 && done(1)) mem8 = "42";
+    if (i > 1 && i < 5 && p > 0.82) pc = String(Number(pc) + 1);
+    const name = [T(lang, "fetch", "բերել", "выборка"), T(lang, "decode", "վերծանել", "декодирование"), T(lang, "execute", "կատարել", "выполнение")];
+    const hot = (r: string) => (r === "PC" && (i === 0 && p < 0.15 || i > 1 && i < 5 && p > 0.82)) || (r === "IR" && (i === 1 || (i !== 2 && done(0) && phase < 2))) || (r === "ACC" && ((i === 2 && done(0)) || (i === 3 && p > 0.8) || (i === 4 && p > 0.4)));
+    const pins = Array.from({ length: 14 }, (_, j) => j);
     return (
       <g>
-        {/* the processor */}
-        <rect x="8" y="12" width="168" height="196" rx="8" fill="#eef2ff" stroke="#4f46e5" strokeWidth="1.5" />
-        <Tag x={92} y={28} color="#3730a3" plain>{T(lang, "Processor", "Պրոցեսոր", "Процессор")}</Tag>
-        {([["PC", String(s.pc), 46], ["IR", s.ir, 80], ["ACC", s.acc, 114]] as const).map(([r, v, y]) => (
+        <rect width="320" height="220" fill="#1f6b4f" /><rect width="320" height="220" fill="url(#lit-face)" opacity="0.5" />
+        <path d="M0,60 H8 M176,40 H204 V14 H232 M176,180 H210 V204 H232 M60,214 V220 M120,214 V220" fill="none" stroke="#7fd1a8" strokeWidth="1.4" opacity="0.7" />
+        {/* the processor on its pins */}
+        {pins.map((j) => <g key={j} fill="#d9c27a"><rect x="3" y={18 + j * 14} width="6" height="5" /><rect x="175" y={18 + j * 14} width="6" height="5" /></g>)}
+        <Block x={8} y={8} w={168} h={204} color="#dfe5f0" rx={6} stroke="#0f172a" />
+        <Tag x={92} y={26} color="#3730a3" plain>{T(lang, "Processor", "Պրոցեսոր", "Процессор")}</Tag>
+        {([["PC", pc, 48], ["IR", ir, 78], ["ACC", acc, 108]] as const).map(([r, v, y]) => (
           <g key={r}>
-            <text x="20" y={y + 13} fontSize="9" fontWeight="900" fill="#475569">{r}</text>
-            <rect x="48" y={y} width="116" height="20" rx="3" fill="#fff" stroke={(r === "ACC" && i >= 2 && i <= 3) || (r === "IR" && i <= 1) ? "#f59e0b" : "#c7d2fe"} strokeWidth="2" />
-            <text x="106" y={y + 14} textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="#1e1b4b">{v}</text>
+            <text x="16" y={y + 14} fontSize="10" fontWeight="900" fill="#334155">{r}</text>
+            <rect x="48" y={y} width="116" height="21" rx="3" fill={hot(r) ? "#fef3c7" : "#fff"} stroke={hot(r) ? "#f59e0b" : "#8f9dc0"} strokeWidth="2" />
+            <text x="106" y={y + 14.5} fontSize="11.5" fill="#1e1b4b" {...MONO}>{v}</text>
           </g>
         ))}
-        <rect x="20" y="146" width="66" height="26" rx="4" fill={i === 1 ? "#fde68a" : "#e0e7ff"} />
-        <Tag x={53} y={163} color="#3730a3" plain>{T(lang, "control", "կառավարում", "управление")}</Tag>
-        <rect x="96" y="146" width="68" height="26" rx="4" fill={i === 3 ? "#fde68a" : "#e0e7ff"} />
-        <Tag x={130} y={163} color="#3730a3" plain>{T(lang, "ALU", "ԹՏՍ", "АЛУ")}</Tag>
-        {phases.map((ph, j) => <g key={ph}><rect x={14 + j * 54} y="180" width="50" height="20" rx="10" fill={s.phase === ph ? "#4f46e5" : "#fff"} stroke="#4f46e5" /><text x={39 + j * 54} y="193.5" textAnchor="middle" fontSize="7.5" fontWeight="900" fill={s.phase === ph ? "#fff" : "#4f46e5"}>{name(ph)}</text></g>)}
-        {/* the bus */}
-        <rect x="176" y="100" width="56" height="12" fill="#cbd5e1" />
-        <Tag x={204} y={96} color="#64748b" plain>{T(lang, "bus", "դող", "шина")}</Tag>
-        {/* memory */}
-        <rect x="232" y="8" width="82" height="200" rx="6" fill="#f8fafc" stroke="#64748b" />
-        {PROGRAM.concat(["", ""]).slice(0, 9).map((v, n) => {
-          const val = n === 8 ? s.mem8 : v;
-          const hot = n === busFrom || (n === 8 && i === 4) || (n === s.pc && i === 0);
+        <Block x={16} y={142} w={72} h={34} color={phase < 2 ? "#fbd35e" : "#b9c5e8"} rx={4} stroke="#64748b" />
+        <text x="52" y="162.5" textAnchor="middle" fontSize="8.6" fontWeight="800" fill="#312e81">{T(lang, "control", "կառավարում", "управление")}</text>
+        <Lit d="M96,142 H122 L130,150 L138,142 H164 L156,176 H104 Z" c={full && phase === 2 && i === 3 ? "#fbd35e" : "#b9c5e8"} stroke="#64748b" />
+        <Tag x={130} y={171} color="#312e81" plain>{T(lang, "ALU", "ԹՏՍ", "АЛУ")}</Tag>
+        {i === 3 && p > 0.72 ? <Tag x={130} y={138} color="#b45309">20 + 22 = 42</Tag> : null}
+        {i === 1 ? <Tag x={92} y={138} color="#b45309">[6] → ACC</Tag> : null}
+        {name.map((s, j) => <g key={j}><rect x={13 + j * 54} y="185" width="50" height="19" rx="9.5" fill={phase === j ? "#4f46e5" : "#fff"} stroke="#4f46e5" /><text x={38 + j * 54} y="197.8" textAnchor="middle" fontSize="8" fontWeight="900" fill={phase === j ? "#fff" : "#4f46e5"}>{s}</text></g>)}
+        {/* the bus: a bundle of copper tracks */}
+        {[0, 1, 2, 3].map((j) => <rect key={j} x="181" y={100 + j * 5} width="49" height="2.8" fill="#e8b04a" />)}
+        <text x="205" y="94" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">{T(lang, "bus", "դող", "шина")}</text>
+        <Block x={230} y={6} w={86} h={208} color="#2b3a55" rx={4} stroke="#0f172a" />
+        {PROGRAM.concat("").map((v, n) => {
+          const from = trips.some((q) => q.from[0] === 280 && q.from[1] === cellY(n) && p < q.b), lit = from || (n === 8 && i === 4 && done(1));
           return (
             <g key={n}>
-              <text x="242" y={cellY(n) + 4} fontSize="8" fontWeight="900" fill="#94a3b8">{n}</text>
-              <rect x="252" y={cellY(n) - 9} width="56" height="18" rx="2" fill={hot ? "#fef3c7" : n >= 6 ? "#ecfdf5" : "#fff"} stroke={hot ? "#f59e0b" : "#cbd5e1"} />
-              <text x="280" y={cellY(n) + 4} textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#1e1b4b">{val}</text>
+              <text x="240" y={cellY(n) + 4} textAnchor="middle" fontSize="9" fontWeight="900" fill="#cbd5e1">{n}</text>
+              <rect x="248" y={cellY(n) - 9} width="64" height="18" rx="2" fill={lit ? "#fef3c7" : n >= 6 ? "#dcfce7" : "#fff"} stroke={lit ? "#f59e0b" : "#94a3b8"} strokeWidth={lit ? 2 : 1} />
+              <text x="280" y={cellY(n) + 3.5} fontSize="10" fill="#1e1b4b" {...MONO}>{n === 8 ? mem8 : v}</text>
             </g>
           );
         })}
-        {busFrom >= 0 && k < 1 ? <g><rect x={lerp(252, 120, k)} y={lerp(cellY(busFrom) - 9, i === 0 ? 80 : 114, k)} width="56" height="18" rx="2" fill="#fde68a" opacity="0.9" /><text x={lerp(280, 148, k)} y={lerp(cellY(busFrom) + 4, i === 0 ? 93 : 127, k)} textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#92400e">{PROGRAM[busFrom]}</text></g> : null}
-        {i === 4 && k < 1 ? <g><rect x={lerp(48, 252, k)} y={lerp(114, cellY(8) - 9, k)} width="56" height="18" rx="2" fill="#fde68a" opacity="0.9" /><text x={lerp(76, 280, k)} y={lerp(127, cellY(8) + 4, k)} textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#92400e">42</text></g> : null}
+        {trips.map((q, n) => {
+          if (p <= q.a || p >= q.b) return null;
+          const at = along(q.from[0] > q.to[0] ? [q.from, [240, q.from[1]], [228, 108], [184, 108], q.to] : [q.from, [184, 108], [228, 108], [240, q.to[1]], q.to], seg(p, q.a, q.b));
+          return <g key={n} transform={`translate(${at.x},${at.y})`}><rect x="-32" y="-8" width="64" height="18" rx="3" fill="#0f172a" opacity="0.25" /><Block x={-32} y={-10} w={64} h={18} color="#fcd34d" rx={3} stroke="#92400e" /><text y="3" fontSize="10" fill="#78350f" {...MONO}>{q.v}</text></g>;
+        })}
       </g>
     );
   },
@@ -242,21 +302,32 @@ const fetchcycle: Mech = {
 
 /* ---------------- HTTPS with padlocks ---------------- */
 
-function Lock({ x, y, open, color }: { x: number; y: number; open?: boolean; color: string }) {
+/** A brass padlock; open 0 = snapped shut, 1 = open. */
+function Lock({ x, y, open = 0, s = 1 }: { x: number; y: number; open?: number; s?: number }) {
   return (
-    <g>
-      <path d={open ? `M${x - 5},${y - 2} v-6 a5,5 0 0 1 10,0 v-3` : `M${x - 5},${y - 2} v-5 a5,5 0 0 1 10,0 v5`} fill="none" stroke={color} strokeWidth="2.2" />
-      <rect x={x - 8} y={y - 2} width="16" height="12" rx="2" fill={color} />
+    <g transform={`translate(${x},${y}) scale(${s})`}>
+      <g transform={`translate(0,${-5 * open}) rotate(${22 * open} 6 -2)`} fill="none"><path d="M-6,0 V-7 A6,6 0 0 1 6,-7 V0" stroke="#475569" strokeWidth="4" /><path d="M-6,0 V-7 A6,6 0 0 1 6,-7 V0" stroke="#dbe3ec" strokeWidth="2" /></g>
+      <Block x={-10} y={-2} w={20} h={16} color="#33a457" rx={3} stroke="#14532d" /><circle cy="4.5" r="2.2" fill="#0f2f1c" /><path d="M0,5 V9.5" stroke="#0f2f1c" strokeWidth="2" />
     </g>
   );
 }
 
-function Person({ x, y, c, label }: { x: number; y: number; c: string; label: string }) {
+const Key = ({ x, y, c, e, a = 0, o }: { x: number; y: number; c: string; e: string; a?: number; o?: number }) => (
+  <g opacity={o} transform={`translate(${x},${y}) rotate(${a})`} fill="none" strokeLinejoin="round">
+    {[[e, 6], [c, 3.4]].map(([k, w]) => <g key={k} stroke={String(k)} strokeWidth={w}><circle cx="-7" r="5.5" /><path d="M-1.5,0 H15 M9,0 V5 M14,0 V5" /></g>)}
+  </g>
+);
+
+/** Head and shoulders of a person; `hood` for the one who listens in. */
+function Person({ x, y, shirt, hood }: { x: number; y: number; shirt: string; hood?: boolean }) {
   return (
-    <g>
-      <circle cx={x} cy={y - 22} r="9" fill={c} />
-      <path d={`M${x - 14},${y + 6} q14,-30 28,0 Z`} fill={c} />
-      <Tag x={x} y={y + 20} color="#334155" plain>{label}</Tag>
+    <g transform={`translate(${x},${y})`}>
+      <Lit d="M-22,24 C-22,6 -12,2 0,2 C12,2 22,6 22,24 Z" c={shirt} stroke="#1e293b" w={0.8} />
+      {hood ? <Lit d="M-15,4 C-19,-20 -10,-31 0,-31 C10,-31 19,-20 15,4 C8,10 -8,10 -15,4 Z" c={shirt} stroke="#1e293b" w={0.8} /> : <rect x="-4" y="-4" width="8" height="9" fill="#d9a27a" />}
+      <Ball x={0} y={-13} r={10.5} color="#f0c09a" />
+      {hood ? <path d="M-10,-16 C-8,-25 8,-25 10,-16 C5,-20 -5,-20 -10,-16 Z" fill="#334155" /> : <path d="M-11,-13 C-13,-28 13,-28 11,-13 C8,-18 0,-20 -4,-19 C-8,-18 -9,-16 -11,-13 Z" fill="#4a2f1d" />}
+      {[-4, 4].map((e) => <circle key={e} cx={e} cy="-13" r="1.4" fill="#1e293b" />)}
+      <path d={hood ? "M-3,-7.5 h6" : "M-4,-8.5 q4,3.5 8,0"} fill="none" stroke="#7c2d12" strokeWidth="1.3" strokeLinecap="round" />
     </g>
   );
 }
@@ -272,41 +343,47 @@ const https: Mech = {
     t("From now on every message is scrambled with the shared key. The listener sees only nonsense, and the browser shows a padlock next to the address.", "Այսուհետ յուրաքանչյուր հաղորդագրություն խառնվում է ընդհանուր բանալիով։ Գաղտնալսողը տեսնում է միայն անիմաստ նշաններ, իսկ դիտարկիչը հասցեի կողքին ցույց է տալիս կողպեք։", "С этого момента каждое сообщение перемешивается общим ключом. Подслушивающий видит лишь бессмыслицу, а браузер показывает замок рядом с адресом."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(Math.min(1, p * 1.4));
-    const toBank = i === 0 || i === 2 || i === 4;
-    const x = toBank ? lerp(66, 254, k) : lerp(254, 66, k);
-    const y = 92;
-    let item;
-    if (i === 0) item = <g><rect x={x - 40} y={y - 10} width="80" height="20" rx="4" fill="#fff" stroke="#e11d48" /><text x={x} y={y + 4} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#e11d48">password=ararat</text></g>;
-    else if (i === 1) item = <Lock x={x} y={y} open color="#16a34a" />;
-    else if (i === 2) item = <g><rect x={x - 14} y={y - 10} width="28" height="22" rx="3" fill="#a16207" /><Lock x={x} y={y - 4} color="#16a34a" /></g>;
-    else if (i === 3) item = null;
-    else item = <g><rect x={x - 40} y={y - 10} width="80" height="20" rx="4" fill="#fff" stroke="#4f46e5" /><text x={x} y={y + 4} textAnchor="middle" fontSize="8" fontFamily="monospace" fill="#4f46e5">x7#Qa9!kP0$w</text></g>;
+    const go = seg(p, 0.12, 0.72), shut = i === 2 ? seg(p, 0.02, 0.12) : 1;
+    const x = i === 1 ? lerp(246, 74, go) : lerp(74, 246, go), y = 88, near = Math.exp(-(((x - 160) / 46) ** 2));
+    const note = (s: string, c: string) => <g><rect x={x - 41} y={y - 9} width="84" height="22" rx="3" fill="#0f172a" opacity="0.15" /><rect x={x - 43} y={y - 12} width="86" height="22" rx="3" fill="#fff" /><rect x={x - 43} y={y - 12} width="86" height="22" rx="3" fill="url(#lit-face)" stroke={c} strokeWidth="1.4" /><text x={x} y={y + 2} fontSize="8.6" fill={c} {...MONO}>{s}</text></g>;
+    const box = (bx: number, by: number, lock: ReactNode, lid = 0) => <g><Shadow x={bx} y={by + 14} r={20} /><Block x={bx - 18} y={by - 9} w={36} h={22} color="#b97f42" rx={2} stroke="#5e3a1a" /><g transform={`rotate(${-50 * lid} ${bx - 18} ${by - 8})`}><Block x={bx - 19} y={by - 14} w={38} h={8} color="#c99255" rx={2} stroke="#5e3a1a" /></g>{lock}</g>;
+    const open = i === 3 ? seg(p, 0.2, 0.32) : 0, out = i === 3 ? seg(p, 0.4, 0.65) : i > 3 ? 1 : 0;
+    const seen = i !== 3 && near > 0.35;
     const sees = i === 0 ? "password=ararat" : i === 1 ? T(lang, "a padlock", "կողպեք", "замок") : i === 2 ? T(lang, "a locked box", "փակ տուփ", "закрытая коробка") : i === 3 ? "…" : "x7#Qa9!kP0$w";
     return (
       <g>
-        <Person x={40} y={110} c="#4f46e5" label={T(lang, "your browser", "քո դիտարկիչը", "твой браузер")} />
-        <rect x="248" y="70" width="60" height="44" fill="#e2e8f0" stroke="#475569" />
-        <path d="M244,70 L278,48 L312,70 Z" fill="#94a3b8" />
-        {[0, 1, 2].map((j) => <rect key={j} x={256 + j * 17} y="78" width="8" height="30" fill="#cbd5e1" />)}
-        <Tag x={278} y={130} color="#334155" plain>{T(lang, "the bank", "բանկը", "банк")}</Tag>
-        <line x1="66" y1={y} x2="246" y2={y} stroke="#cbd5e1" strokeWidth="2" strokeDasharray="5 4" />
-        {item}
-        {/* the listener */}
-        <Person x={160} y={190} c="#64748b" label="" />
-        <path d="M146,166 c-6,-10 -2,-24 14,-26" fill="none" stroke="#64748b" strokeWidth="1.5" strokeDasharray="2 2" />
-        <rect x="178" y="150" width="128" height="34" rx="6" fill={i === 0 ? "#fee2e2" : "#f1f5f9"} stroke={i === 0 ? "#e11d48" : "#cbd5e1"} />
-        <Tag x={242} y={163} color="#64748b" plain>{T(lang, "the listener sees:", "գաղտնալսողը տեսնում է․", "подслушивающий видит:")}</Tag>
-        <text x="242" y="177" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill={i === 0 ? "#e11d48" : "#475569"}>{sees}</text>
-        {i >= 3 ? (
+        <rect width="320" height="220" fill="#f3efe8" /><rect y="150" width="320" height="70" fill="#dfd2bf" />
+        {/* the browser's owner and the bank */}
+        <Person x={36} y={94} shirt="#4f6bd8" />
+        <Block x={12} y={108} w={48} h={3.5} color="#94a3b8" /><Lit d="M16,108 L20,88 H52 L56,108 Z" c="#475569" stroke="#1e293b" w={0.8} /><circle cx="36" cy="98" r="2.5" fill="#cbd5e1" />
+        <Tag x={6} y={128} anchor="start" color="#334155">{T(lang, "your browser", "քո դիտարկիչը", "твой браузер")}</Tag>
+        <Shadow x={280} y={114} r={34} />
+        <Block x={250} y={64} w={60} h={46} color="#e8e1d2" stroke="#7d725c" /><Lit d="M244,65 L280,42 L316,65 Z" c="#d8cfbb" stroke="#7d725c" /><Block x={246} y={108} w={68} h={5} color="#c9bfa8" stroke="#7d725c" />
+        {[0, 1, 2, 3].map((j) => <Block key={j} x={254 + j * 14.5} y={68} w={8} h={39} color="#f7f2e6" lit="rod" />)}
+        <Tag x={314} y={128} anchor="end" color="#334155">{T(lang, "the bank", "բանկը", "банк")}</Tag>
+        <path d={`M66,${y + 16} H248`} stroke="#94a3b8" strokeWidth="1.6" strokeDasharray="5 4" />
+        {/* the listener with an aerial */}
+        <path d="M108,166 V136 M100,132 L108,140 L116,132" fill="none" stroke="#475569" strokeWidth="2.4" strokeLinecap="round" />
+        {seen ? [0, 1, 2].map((j) => { const s = (p * 5 + j / 3) % 1; return <path key={j} d={`M${108 - 8 - 14 * s},${126 - 14 * s} Q108,${114 - 20 * s} ${108 + 8 + 14 * s},${126 - 14 * s}`} fill="none" stroke="#e11d48" strokeWidth="1.8" opacity={1 - s} />; }) : null}
+        <Person x={136} y={182} shirt="#64748b" hood />
+        <rect x="170" y="152" width="144" height="42" rx="7" fill={i === 0 ? "#fee2e2" : "#fff"} stroke={i === 0 ? "#e11d48" : "#94a3b8"} /><path d="M171,172 L160,176 L171,180 Z" fill={i === 0 ? "#fee2e2" : "#fff"} />
+        <text x="242" y="168" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#475569">{T(lang, "the listener sees:", "գաղտնալսողը տեսնում է․", "подслушивающий видит:")}</text>
+        <text x="242" y="184" fontSize="9.5" fill={i === 0 ? "#e11d48" : "#334155"} {...MONO} opacity={i === 3 || seen || p > 0.45 ? 1 : 0.25}>{sees}</text>
+        {i === 0 ? note("password=ararat", "#e11d48") : null}
+        {i === 1 ? <Lock x={x} y={y} open={1} s={1.15} /> : null}
+        {i === 2 ? <g>{p < 0.1 ? <Key x={x} y={y - 26 + 24 * seg(p, 0, 0.08)} c="#fde047" e="#a16207" /> : null}{box(x, y, <Lock x={x} y={y - 1} open={1 - shut} s={0.8} />, 1 - shut)}</g> : null}
+        {i === 3 ? (
           <g>
-            <g transform="translate(40,40)"><circle r="9" fill="#fde047" stroke="#ca8a04" /><path d="M8,0 h16 v6 M18,0 v5" stroke="#ca8a04" strokeWidth="3" fill="none" /></g>
-            <g transform="translate(270,30)"><circle r="9" fill="#fde047" stroke="#ca8a04" /><path d="M8,0 h16 v6 M18,0 v5" stroke="#ca8a04" strokeWidth="3" fill="none" /></g>
-            <Tag x={160} y={34} color="#a16207">{T(lang, "the same secret key on both sides", "նույն գաղտնի բանալին երկու կողմում", "один и тот же секретный ключ у обоих")}</Tag>
+            {box(246, y, open < 1 ? <Lock x={246} y={y - 1} open={open} s={0.8} /> : null, seg(p, 0.32, 0.45))}
+            {p < 0.36 ? <Key x={lerp(296, 252, seg(p, 0.02, 0.18))} y={lerp(46, y + 4, seg(p, 0.02, 0.18))} a={180} c="#fb7185" e="#9f1239" /> : null}
+            <Key x={lerp(246, 272, out)} y={lerp(y, 34, out)} c="#fde047" e="#a16207" o={seg(p, 0.36, 0.44)} />
           </g>
         ) : null}
-        {i === 1 || i === 3 ? <g transform="translate(296,52)"><circle r="7" fill="#e11d48" /><path d="M6,0 h12 v5" stroke="#e11d48" strokeWidth="2.5" fill="none" /><text x="0" y="-12" textAnchor="middle" fontSize="7" fontWeight="900" fill="#e11d48">{T(lang, "private", "գաղտնի", "закрытый")}</text></g> : null}
-        {i === 4 ? <g><rect x="8" y="4" width="150" height="18" rx="9" fill="#f1f5f9" stroke="#cbd5e1" /><Lock x={20} y={11} color="#16a34a" /><text x="32" y="16" fontSize="8" fontFamily="monospace" fill="#334155">https://bank.example</text></g> : null}
+        {i === 4 ? note(go < 0.04 ? "password=…" : go > 0.96 ? "password=…" : "x7#Qa9!kP0$w", "#4f46e5") : null}
+        {i > 2 ? <g><Key x={36} y={48} c="#fde047" e="#a16207" /><Tag x={150} y={i > 3 ? 64 : 18} color="#92400e">{T(lang, "the same secret key on both sides", "նույն գաղտնի բանալին երկու կողմում", "один и тот же секретный ключ у обоих")}</Tag></g> : null}
+        {i > 3 ? <Key x={272} y={34} c="#fde047" e="#a16207" /> : null}
+        {i === 1 || i === 2 ? <g><Key x={296} y={34} a={180} c="#fb7185" e="#9f1239" /><Tag x={278} y={38} anchor="end" color="#be123c">{T(lang, "private", "գաղտնի", "закрытый")}</Tag></g> : null}
+        {i === 4 ? <g><rect x="8" y="5" width="156" height="20" rx="10" fill="#fff" stroke="#94a3b8" /><Lock x={21} y={13} s={0.55} /><text x="32" y="18.5" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#334155">https://bank.example</text></g> : null}
       </g>
     );
   },
@@ -316,7 +393,14 @@ const https: Mech = {
 
 const SQ = [["A"], ["A", "B"], ["A", "B", "C"], ["A", "B"], ["A", "B", "D"]];
 const QQ = [["A"], ["A", "B"], ["A", "B", "C"], ["B", "C"], ["B", "C", "D"]];
-const BOXC: Record<string, string> = { A: "#4f46e5", B: "#e11d48", C: "#10b981", D: "#f59e0b" };
+const BOXC: Record<string, string> = { A: "#4f6bd8", B: "#dc4a63", C: "#22a06b", D: "#e39a26" };
+
+const Crate = ({ x, y, w, s, o }: { x: number; y: number; w: number; s: string; o?: number }) => (
+  <g opacity={o}>
+    <Block x={x} y={y} w={w} h={28} color={BOXC[s]} rx={3} stroke="#1e293b" />
+    <text x={x + w / 2} y={y + 19} textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="#1e293b" strokeWidth="2" paintOrder="stroke">{s}</text>
+  </g>
+);
 
 const stackqueue: Mech = {
   title: t("A stack and a queue", "Ստեկ և հերթ", "Стек и очередь"),
@@ -328,29 +412,32 @@ const stackqueue: Mech = {
     t("Add D. Undo in an editor and the browser's Back button are stacks; printing jobs and messages waiting for a server are queues.", "Ավելացնենք D-ն։ Խմբագրի «Չեղարկել» գործողությունը և դիտարկիչի «Հետ» կոճակը ստեկներ են, իսկ տպման առաջադրանքները և սերվերին սպասող հաղորդագրությունները՝ հերթեր։", "Добавим D. Отмена действия в редакторе и кнопка «Назад» в браузере — это стеки, а задания на печать и сообщения, ждущие сервер, — очереди."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(Math.min(1, p * 1.5));
-    const out = i === 3;
+    const out = i === 3, s = Math.min(1, p / 0.6), up = seg(p, 0.05, 0.6);
+    // the row rolls one place forward after the first one has left
+    const move = out ? seg(p, 0.35, 0.75) : 0, ride = seg(p, 0.05, 0.65), roll = out ? -36 * move : -52 * ride;
     return (
       <g>
-        <Tag x={80} y={20} color="#3730a3">{T(lang, "Stack", "Ստեկ", "Стек")}</Tag>
-        <Tag x={230} y={20} color="#9f1239">{T(lang, "Queue", "Հերթ", "Очередь")}</Tag>
-        <path d="M40,40 V196 H120 V40" fill="none" stroke="#475569" strokeWidth="2.5" />
-        {SQ[i].map((s, j) => {
-          const fresh = !out && j === SQ[i].length - 1;
-          return <g key={s} transform={`translate(0,${fresh ? lerp(-60, 0, k) : 0})`}><rect x="46" y={168 - j * 32} width="68" height="26" rx="4" fill={BOXC[s]} /><text x="80" y={186 - j * 32} textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">{s}</text></g>;
-        })}
-        {out ? <g transform={`translate(0,${lerp(0, -40, k)})`} opacity={1 - k * 0.3}><rect x="46" y={104} width="68" height="26" rx="4" fill={BOXC.C} /><text x="80" y={122} textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">C</text></g> : null}
-        <path d="M160,140 H306 M160,176 H306" stroke="#475569" strokeWidth="2.5" />
-        <Tag x={170} y={196} color="#64748b" plain>{T(lang, "front", "առաջ", "начало")}</Tag>
-        <Tag x={294} y={196} color="#64748b" plain>{T(lang, "back", "վերջ", "конец")}</Tag>
-        {QQ[i].map((s, j) => {
-          const fresh = !out && j === QQ[i].length - 1;
-          const slide = out ? lerp(34, 0, k) : 0;
-          return <g key={s} transform={`translate(${fresh ? lerp(50, 0, k) : slide},0)`}><rect x={170 + j * 34} y="145" width="30" height="26" rx="4" fill={BOXC[s]} /><text x={185 + j * 34} y="163" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">{s}</text></g>;
-        })}
-        {out ? <g transform={`translate(${lerp(0, -20, k)},${lerp(0, -50, k)})`}><rect x="170" y="145" width="30" height="26" rx="4" fill={BOXC.A} /><text x="185" y="163" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">A</text></g> : null}
-        <text x="80" y="214" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#3730a3">{out ? "s.pop() → 'C'" : `s.append('${SQ[i][SQ[i].length - 1]}')`}</text>
-        <text x="232" y="214" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#9f1239">{out ? "q.popleft() → 'A'" : `q.append('${QQ[i][QQ[i].length - 1]}')`}</text>
+        <rect width="320" height="220" fill="#f3f6fb" /><rect y="190" width="320" height="30" fill="#dfe6ef" />
+        <Tag x={76} y={18} color="#3730a3">{T(lang, "Stack", "Ստեկ", "Стек")}</Tag>
+        <Tag x={232} y={18} color="#9f1239">{T(lang, "Queue", "Հերթ", "Очередь")}</Tag>
+        {/* the stack: a box open at the top */}
+        <Shadow x={76} y={191} r={52} />
+        <rect x="36" y="70" width="80" height="116" fill="#cfd8e4" /><rect x="36" y="70" width="80" height="116" fill="url(#lit-rod)" opacity="0.6" />
+        {SQ[i].map((c, j) => { const y = 154 - j * 29, fresh = !out && j === SQ[i].length - 1; return <Crate key={c} s={c} x={42} w={68} y={fresh ? lerp(26, y, drop(s)) : y} />; })}
+        {out ? <Crate s="C" x={42} w={68} y={lerp(96, 30, up)} /> : null}
+        <rect x="36" y="70" width="80" height="116" fill="url(#mat-glass)" />
+        <path d="M36,66 V186 H116 V66" fill="none" stroke="#475569" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" /><path d="M35,66 V185" stroke="#cbd5e1" strokeWidth="1.4" />
+        {/* the queue: rollers that turn only under a moving box */}
+        <Shadow x={236} y={191} r={78} />
+        <path d="M178,160 V188 M294,160 V188" stroke="#64748b" strokeWidth="5" />
+        <Block x={160} y={148} w={154} h={14} color="#475569" lit="bar" rx={3} />
+        {[171, 193, 215, 237, 259, 281, 303].map((x) => <g key={x}><Ball x={x} y={152} r={8.5} color="#b6c2d1" /><path transform={`rotate(${out || x > 166 + QQ[i].length * 36 - 36 ? (roll / 8.5) * 57.3 : 0} ${x} 152)`} d={`M${x - 6},152 h12`} stroke="#334155" strokeWidth="1.4" /></g>)}
+        <Tag x={176} y={180} color="#475569">{T(lang, "front", "առաջ", "начало")}</Tag>
+        <Tag x={300} y={180} color="#475569">{T(lang, "back", "վերջ", "конец")}</Tag>
+        {QQ[i].map((c, j) => { const x = 166 + j * 36, fresh = !out && j === QQ[i].length - 1; return <Crate key={c} s={c} x={x + (fresh ? (290 - x) * (1 - ride) : out ? 36 * (1 - move) : 0)} w={32} y={fresh ? lerp(60, 114, drop(s * 1.6)) : 114} />; })}
+        {out ? <Crate s="A" x={lerp(166, 134, up)} w={32} y={114 - 62 * up} /> : null}
+        <text x="78" y="209" fontSize="9.5" fill="#3730a3" {...MONO}>{out ? "s.pop() → 'C'" : `s.append('${SQ[i][SQ[i].length - 1]}')`}</text>
+        <text x="236" y="209" fontSize="9.5" fill="#9f1239" {...MONO}>{out ? "q.popleft() → 'A'" : `q.append('${QQ[i][QQ[i].length - 1]}')`}</text>
       </g>
     );
   },

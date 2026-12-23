@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { CARDS, COLLECTIONS, collectionFor } from "../src/content/cards";
 import { subjects } from "../src/content";
 import { drawCard, RARITY_WEIGHT } from "../src/lib/cards";
@@ -54,7 +55,7 @@ before(async () => {
   const db = await m.client.getDb();
   await db.insert(m.client.schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a pupil with nothing learned has no cards, and seen marks stick", async () => {
   assert.deepEqual(await m.cards.syncCards("u1"), []);

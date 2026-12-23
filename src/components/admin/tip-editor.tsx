@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Tip } from "@/server/db/schema";
 import { TIP_CATEGORIES, type TipCategory } from "@/lib/tip-categories";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/site/markdown";
 import { cn } from "@/lib/utils";
@@ -38,14 +39,9 @@ export function TipEditor({
   async function save(status?: "draft" | "published") {
     setBusy(true);
     setMessage(null);
-    const res = await fetch(`/api/admin/tips/${tip.id}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: tip.title, body: tip.body, category: tip.category, position: tip.position, lessonSlug: tip.lessonSlug ?? null, status: status ?? tip.status }),
-    });
+    const { ok, data } = await send(`/api/admin/tips/${tip.id}`, "PUT", { title: tip.title, body: tip.body, category: tip.category, position: tip.position, lessonSlug: tip.lessonSlug ?? null, status: status ?? tip.status });
     setBusy(false);
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
+    if (ok) {
       setTip(data.tip);
       setMessage({ kind: "ok", text: status === "published" ? "Published." : status === "draft" ? "Unpublished." : "Saved." });
       startTransition(() => router.refresh());
@@ -57,9 +53,9 @@ export function TipEditor({
   async function remove() {
     if (!confirm("Remove this tip from the site in all three languages? You can restore it later from this page.")) return;
     setBusy(true);
-    const res = await fetch(`/api/admin/tips/${tip.id}`, { method: "DELETE" });
+    const { ok } = await send(`/api/admin/tips/${tip.id}`, "DELETE");
     setBusy(false);
-    if (res.ok) {
+    if (ok) {
       router.push(courseAdminUrl);
       router.refresh();
     } else {
@@ -74,7 +70,7 @@ export function TipEditor({
           <h1 className="text-xl font-black sm:text-2xl">{tip.title.en || tip.slug}</h1>
           <p className="text-sm text-muted-foreground">
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", tip.status === "published" ? "bg-emerald-100 text-emerald-900" : tip.status === "deleted" ? "bg-red-100 text-red-900" : "bg-muted")}>{tip.status}</span>{" "}
-            · source: {tip.source} · updated {new Date(tip.updatedAt).toLocaleString()}
+            · source: {tip.source} · updated {tip.updatedAt.slice(0, 16).replace("T", " ")} UTC
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

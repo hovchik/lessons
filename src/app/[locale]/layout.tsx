@@ -12,6 +12,7 @@ import { NavProgress } from "@/components/site/nav-progress";
 import { ReminderWatcher } from "@/components/site/reminder-watcher";
 import { getLiveUser } from "@/server/live";
 import { getCurrentUser } from "@/server/user-auth";
+import { SimDefs } from "@/components/sim/defs";
 import "../globals.css";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export default async function LocaleLayout({
       </head>
       <body className="flex min-h-dvh flex-col">
         <NavProgress />
+        <SimDefs />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"

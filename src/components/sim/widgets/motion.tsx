@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, fmt, Graph, PlayBar, Readouts, Slider, Stage, useClock } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Graph, PlayBar, Readouts, Slider, Stage, useClock } from "../kit";
 import { L, t } from "../labels";
+import { Ball, Block, Glow, Shadow } from "../mech/draw";
+import { bounce, Outdoors, SpinBall, Tyre } from "../physics-kit";
 
 const W = {
   title: t("Experiment: motion and its graphs", "Փորձ․ շարժումը և դրա գրաֆիկները", "Опыт: движение и его графики"),
@@ -51,18 +53,36 @@ const U = {
   ms2: t("m/s²", "մ/վ²", "м/с²"),
 };
 
-function Car({ x, y, color = "#4f46e5", flip = false }: { x: number; y: number; color?: string; flip?: boolean }) {
+/** A car with its road under y; `roll` = turn of the wheels, `pitch` = degrees the body noses down. */
+function Car({ x, y, color = "#4f46e5", roll, pitch = 0, brake }: { x: number; y: number; color?: string; roll: number; pitch?: number; brake?: boolean }) {
+  const body = "M-21 -5Q-22 -11 -18 -12L-13 -13Q-8 -20 -3 -20H4Q9 -20 13 -13L19 -11Q22 -10 21 -5Z";
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
-      <path d="M-20 -6 L-16 -14 L-6 -18 L8 -18 L14 -10 L20 -8 L20 0 L-20 0 Z" fill={color} />
-      <path d="M-5 -15 L6 -15 L10 -10 L-9 -10 Z" fill="#e0f2fe" />
-      <circle cx="-11" cy="0" r="4.5" fill="#1e1b4b" />
-      <circle cx="11" cy="0" r="4.5" fill="#1e1b4b" />
-      <circle cx="-11" cy="0" r="1.6" fill="#cbd5e1" />
-      <circle cx="11" cy="0" r="1.6" fill="#cbd5e1" />
+    <g transform={`translate(${x.toFixed(2)} ${y})`}>
+      <Shadow x={0} y={0} r={21} />
+      <g transform={`rotate(${pitch.toFixed(2)} 0 -5)`}>
+        <path d={body} fill={color} />
+        <path d="M-10 -13Q-6.5 -18 -3 -18.3H-0.6V-13ZM1 -13V-18.3H4Q7.5 -18 10.4 -13Z" fill="#dff1fd" />
+        <path d={body} fill="url(#lit-face)" />
+        <path d="M0.2 -13V-5.5M-20 -8.2H20.6" stroke="#0f172a" strokeWidth="0.5" opacity="0.45" />
+        <path d="M18 -10.4L21 -9.6V-7.8H18.6Z" fill="#fef9c3" />
+        <rect x="-21.4" y="-10.6" width="2.6" height="2.8" fill={brake ? "#ff2d2d" : "#991b1b"} />
+        {brake ? <Glow x={-21} y={-9} r={6} opacity={0.8} /> : null}
+      </g>
+      <Tyre x={-12} y={-4.5} r={4.5} a={roll} />
+      <Tyre x={12} y={-4.5} r={4.5} a={roll} />
     </g>
   );
 }
+
+/** Asphalt from y to y + h with a dashed middle line shifted by `off` px. */
+const Road = ({ y, h, off = 0 }: { y: number; h: number; off?: number }) => (
+  <g>
+    <rect y={y} width="320" height={h} fill="#7b828e" />
+    <rect y={y} width="320" height={h} fill="url(#lit-face)" opacity="0.6" />
+    <line x1="0" x2="320" y1={y + 1} y2={y + 1} stroke="#f8fafc" strokeWidth="1.4" />
+    <line x1="0" x2="320" y1={y + h / 2} y2={y + h / 2} stroke="#fff" strokeWidth="1.8" strokeDasharray="10 8" strokeDashoffset={off % 18} />
+  </g>
+);
 
 export default function Motion({ spec, lang }: SimProps) {
   const mode = spec.opts.mode ?? "accel";
@@ -75,42 +95,44 @@ function Line({ spec, lang, uniform }: SimProps & { uniform: boolean }) {
   const [v0, setV0] = useState(Number(spec.opts.v ?? 10));
   const [a, setA] = useState(uniform ? 0 : Number(spec.opts.a ?? 1));
   const T = 10;
-  const clock = useClock({ until: T });
   const pos = (s: number) => v0 * s + (a * s * s) / 2;
   const tEnd = (() => {
     // stops at the end of the 100 m road
     for (let s = 0; s <= T; s += 0.01) if (pos(s) > 100 || pos(s) < 0) return s;
     return T;
   })();
+  const clock = useClock({ until: tEnd });
   const tt = Math.min(clock.t, tEnd);
-  const x = pos(tt);
+  const x = clamp(pos(tt), 0, 100);
   const v = v0 + a * tt;
-  const X = (m: number) => 22 + m * 2.8;
-  const dots = Array.from({ length: Math.floor(tt) + 1 }, (_, k) => pos(k));
-  const pts = (f: (s: number) => number) => Array.from({ length: 41 }, (_, k) => [(k * tEnd) / 40, f((k * tEnd) / 40)] as [number, number]);
-  const done = (k: number) => (k <= tt ? 1 : 0);
-  const xs = pts(pos).filter(([s]) => done(s));
-  const vs = pts((s) => v0 + a * s).filter(([s]) => done(s));
+  const S = 2.5, X = (m: number) => 24 + m * S;
+  const dots = Array.from({ length: Math.floor(tt + 1e-6) + 1 }, (_, k) => pos(k));
+  const pts = (f: (s: number) => number) => Array.from({ length: 41 }, (_, k) => [(k * tt) / 40, f((k * tt) / 40)] as [number, number]);
   const vmax = Math.max(20, Math.abs(v0) + Math.abs(a) * T);
+  // braking presses the nose down, speeding up lifts it; the springs settle after a short swing
+  const pitch = -a * 1.1 * (1 - Math.exp(-4 * tt) * Math.cos(9 * tt));
+  const tip = X(x) + v * 2.2;
+  const right = v >= 0 ? tip < 236 : X(x) < 236;
   return (
     <ArtFrame kind="experiment" title={L(W.title, lang)} body={spec.body || L(uniform ? W.uniformHint : W.hint, lang)}>
-      <Stage w={320} h={92} label={L(W.title, lang)}>
-        <rect y="58" width="320" height="34" fill="#cbd5e1" />
-        <line x1="0" x2="320" y1="75" y2="75" stroke="#fff" strokeWidth="2" strokeDasharray="10 8" />
+      <Stage w={320} h={106} label={L(W.title, lang)}>
+        <Outdoors w={320} h={106} y={62} />
+        <Road y={66} h={26} />
         {Array.from({ length: 11 }, (_, k) => (
           <g key={k}>
-            <line x1={X(k * 10)} x2={X(k * 10)} y1="58" y2="64" stroke="#475569" />
-            <text x={X(k * 10)} y="89" textAnchor="middle" className="sim-axis">{k * 10}</text>
+            <line x1={X(k * 10)} x2={X(k * 10)} y1="92" y2="96" stroke="#14532d" />
+            <text x={X(k * 10)} y="104" textAnchor="middle" className="sim-axis" style={{ fill: "#0f2d17" }}>{k * 10}</text>
           </g>
         ))}
-        {dots.map((d, k) => <circle key={k} cx={X(d)} cy="70" r="3" fill="#e11d48" />)}
-        <Car x={X(x)} y={56} flip={v < 0} />
-        <Arrow x1={X(x)} y1={28} x2={X(x) + v * 2.2} y2={28} color="#059669" label={`v = ${fmt(v, 1, lang)} ${L(U.ms, lang)}`} />
-        {a !== 0 ? <Arrow x1={X(x)} y1={12} x2={X(x) + a * 9} y2={12} color="#d97706" label="a" /> : null}
+        <Car x={X(x)} y={76} roll={((x * S) / 4.5)} pitch={pitch} brake={clock.t > 0 && a * v < 0} />
+        {dots.map((d, k) => <circle key={k} cx={X(d)} cy="85" r="2.8" fill="#e11d48" stroke="#fff" strokeWidth="0.8" />)}
+        <Arrow x1={X(x)} y1={34} x2={tip} y2={34} color="#059669" />
+        <text x={right ? Math.max(X(x), tip) + 6 : Math.min(X(x), tip) - 6} y={37.5} textAnchor={right ? "start" : "end"} className="sim-tag" fill="#059669">v = {fmt(v, 1, lang)} {L(U.ms, lang)}</text>
+        {a !== 0 ? <Arrow x1={X(x)} y1={14} x2={X(x) + a * 9} y2={14} color="#d97706" label="a" /> : null}
       </Stage>
       <div className="sim-layout is-even" style={{ marginTop: "0.6rem" }}>
-        <Graph x={[0, T]} y={[0, 100]} series={[{ pts: xs, color: "#4f46e5" }]} xLabel={`t, ${L(U.s, lang)}`} yLabel={`x, ${L(U.m, lang)}`} cursor={tt} />
-        <Graph x={[0, T]} y={[Math.min(0, -vmax * (a < 0 ? 1 : 0)), vmax]} series={[{ pts: vs, color: "#059669" }]} xLabel={`t, ${L(U.s, lang)}`} yLabel={`v, ${L(U.ms, lang)}`} cursor={tt} />
+        <Graph x={[0, T]} y={[0, 100]} series={[{ pts: pts(pos), color: "#4f46e5" }]} xLabel={`t, ${L(U.s, lang)}`} yLabel={`x, ${L(U.m, lang)}`} cursor={tt} />
+        <Graph x={[0, T]} y={[a < 0 ? -vmax : 0, vmax]} series={[{ pts: pts((s) => v0 + a * s), color: "#059669" }]} xLabel={`t, ${L(U.s, lang)}`} yLabel={`v, ${L(U.ms, lang)}`} cursor={tt} />
       </div>
       <Readouts
         items={[
@@ -133,43 +155,50 @@ function Fall({ spec, lang }: SimProps) {
   const [air, setAir] = useState(false);
   const g = 10;
   // with air: v' = g - k v², terminal speed about 12 m/s for a light ball
-  const k = air ? g / (12 * 12) : 0;
+  const vt = 12;
   const sim = (s: number) => {
-    if (!k) return { y: (g * s * s) / 2, v: g * s };
-    const vt = Math.sqrt(g / k);
-    const v = vt * Math.tanh((g * s) / vt);
-    const y = (vt * vt / g) * Math.log(Math.cosh((g * s) / vt));
-    return { y, v };
+    if (!air) return { y: (g * s * s) / 2, v: g * s };
+    return { y: ((vt * vt) / g) * Math.log(Math.cosh((g * s) / vt)), v: vt * Math.tanh((g * s) / vt) };
   };
-  let tLand = 0;
-  while (sim(tLand).y < h && tLand < 30) tLand += 0.005;
-  const clock = useClock({ until: tLand });
+  const tLand = air ? (vt / g) * Math.acosh(Math.exp((g * h) / (vt * vt))) : Math.sqrt((2 * h) / g);
+  const hit = sim(tLand).v;
+  // the fall is measured up to the first touch; then the ball bounces a little
+  const clock = useClock({ until: tLand + bounce(0, 0, hit, g, 0.25).end });
   const tt = Math.min(clock.t, tLand);
+  const landed = clock.t >= tLand;
   const { y, v } = sim(tt);
-  const top = 22, bottom = 186;
-  const Y = (m: number) => top + (m / h) * (bottom - top);
-  const flashes = Array.from({ length: Math.floor(tt / 0.2) + 1 }, (_, i) => sim(i * 0.2).y);
+  const top = 26, floor = 190, S = (floor - top) / h;
+  const Y = (m: number) => top + m * S;
+  const after = landed ? bounce(clock.t - tLand, 0, hit, g, 0.25) : null;
+  const cy = after ? floor - after.y * S : Y(y); // the lowest point of the ball
+  const flashes = Array.from({ length: Math.floor(tt / 0.2 + 1e-6) + 1 }, (_, i) => sim(i * 0.2).y).filter((f) => y - f > 0.2 / S);
   const series = (f: (s: number) => number) => Array.from({ length: 41 }, (_, i) => [(i * tt) / 40, f((i * tt) / 40)] as [number, number]);
+  const rows = Math.max(1, Math.round(h / 5)), row = (floor - top) / rows; // floors of the house, about 5 m each
   return (
     <ArtFrame kind="experiment" title={L(W.fallTitle, lang)} body={spec.body || L(W.fallHint, lang)}>
       <div className="sim-layout is-split">
-        <Stage w={200} h={200} label={L(W.fallTitle, lang)}>
-          <rect x="0" y={bottom + 6} width="200" height="10" fill="#a3a3a3" />
-          <rect x="20" y={top} width="34" height={bottom - top + 6} fill="#e2e8f0" stroke="#94a3b8" />
-          {Array.from({ length: 6 }, (_, i) => <rect key={i} x="27" y={top + 8 + i * ((bottom - top) / 6)} width="20" height="8" fill="#bfdbfe" />)}
+        <Stage w={200} h={206} label={L(W.fallTitle, lang)}>
+          <Outdoors w={200} h={206} y={floor} />
+          <Block x={12} y={top} w={64} h={floor - top} color="#d8b392" />
+          <Block x={8} y={top - 5} w={80} h={6} rx={1} color="#9a6b4b" />
+          {Array.from({ length: rows * 3 }, (_, i) => {
+            const wh = Math.min(26, row * 0.56), ww = Math.min(13, wh * 1.1);
+            return <rect key={i} x={24 + (i % 3) * 20 - ww / 2} y={top + Math.floor(i / 3) * row + (row - wh) / 2} width={ww} height={wh} rx="0.8" fill={i % 4 ? "#7fb2d9" : "#a9d0ec"} stroke="#fff" strokeWidth="1" />;
+          })}
           {Array.from({ length: 6 }, (_, i) => {
             const m = (i * h) / 5;
             return (
               <g key={i}>
-                <line x1="160" x2="168" y1={Y(m) + 6} y2={Y(m) + 6} stroke="#64748b" />
-                <text x="172" y={Y(m) + 9} className="sim-axis">{fmt(h - m, 0, lang)}</text>
+                <line x1="160" x2="168" y1={Y(m)} y2={Y(m)} stroke="#334155" />
+                <text x="172" y={Y(m) + 3} className="sim-axis" style={{ fill: "#1e293b" }}>{fmt(h - m, 0, lang)}</text>
               </g>
             );
           })}
-          <line x1="164" x2="164" y1={top + 6} y2={bottom + 6} stroke="#64748b" />
-          {flashes.slice(0, -1).map((f, i) => <circle key={i} cx="100" cy={Y(f) + 6} r="6" fill="#f59e0b" opacity="0.35" />)}
-          <circle cx="100" cy={Y(y) + 6} r="7" fill="#f59e0b" stroke="#b45309" strokeWidth="1.5" />
-          <Arrow x1={118} y1={Y(y) + 6} x2={118} y2={Y(y) + 6 + v * 2} color="#059669" label="v" />
+          <line x1="164" x2="164" y1={top} y2={floor} stroke="#334155" />
+          <Shadow x={106} y={floor + 4} r={8} height={floor - cy} />
+          {flashes.map((f, i) => <Ball key={i} x={106} y={Y(f) - 7} r={6.5} color="#f59e0b" opacity={0.35} />)}
+          <SpinBall x={106} y={cy - 7} r={7} sq={after?.sq} color="#f59e0b" />
+          {landed ? null : <Arrow x1={126} y1={cy - 7 - v * 1.1} x2={126} y2={cy - 7} color="#059669" label="v" />}
         </Stage>
         <div>
           <Graph x={[0, Math.max(tLand, 1)]} y={[0, Math.max(10, Math.sqrt(2 * g * h))]} series={[{ pts: series((s) => sim(s).v), color: "#059669" }]} xLabel={`t, ${L(U.s, lang)}`} yLabel={`v, ${L(U.ms, lang)}`} cursor={tt} />
@@ -186,7 +215,7 @@ function Fall({ spec, lang }: SimProps) {
         <Slider label={L(W.height, lang)} value={h} min={5} max={80} step={5} unit={L(U.m, lang)} lang={lang} onChange={(n) => { setH(n); clock.reset(); }} />
         <Choice value={air ? "air" : "vac"} options={[["vac", L(W.noAir, lang)], ["air", L(W.air, lang)]]} onChange={(m) => { setAir(m === "air"); clock.reset(); }} />
       </Controls>
-      {tt >= tLand && tLand > 0 ? <p className="sim-note is-good">{L(W.landed, lang)} {fmt(tLand, 2, lang)} {L(U.s, lang)} · v = {fmt(sim(tLand).v, 1, lang)} {L(U.ms, lang)}</p> : null}
+      {landed ? <p className="sim-note is-good">{L(W.landed, lang)} {fmt(tLand, 2, lang)} {L(U.s, lang)} · v = {fmt(hit, 1, lang)} {L(U.ms, lang)}</p> : null}
       <PlayBar clock={clock} lang={lang} />
     </ArtFrame>
   );
@@ -198,27 +227,28 @@ function Two({ spec, lang }: SimProps) {
   const [frame, setFrame] = useState<"ground" | "a">("ground");
   const clock = useClock({ until: 8 });
   const tt = clock.t;
-  const xA = 10 + vA * tt, xB = vB * tt;
-  const shift = frame === "a" ? xA - 50 : 0; // in A's frame A stays put at 50 m
-  const X = (m: number) => 10 + (m - shift) * 2.5;
-  const marks = [];
-  const first = Math.floor(shift / 10) * 10;
-  for (let m = first; m < first + 140; m += 10) marks.push(m);
+  const xA = 15 + vA * tt, xB = vB * tt;
+  const shift = frame === "a" ? xA - 70 : 0; // in A's frame A stays put and the road runs back
+  const S = 1.7, X = (m: number) => 24 + (m - shift) * S;
+  const first = Math.floor((shift - 20) / 20) * 20;
   return (
     <ArtFrame kind="experiment" title={L(W.twoTitle, lang)} body={spec.body || L(W.twoHint, lang)}>
-      <Stage w={320} h={120} label={L(W.twoTitle, lang)}>
-        <rect y="40" width="320" height="70" fill="#cbd5e1" />
-        <line x1="0" x2="320" y1="75" y2="75" stroke="#fff" strokeWidth="2" strokeDasharray="10 8" />
-        {marks.map((m) => (
-          <g key={m}>
-            <rect x={X(m) - 2} y="20" width="4" height="20" fill="#16a34a" />
-            <circle cx={X(m)} cy="18" r="7" fill="#22c55e" />
+      <Stage w={320} h={128} label={L(W.twoTitle, lang)}>
+        <Outdoors w={320} h={128} y={36} />
+        <Road y={46} h={74} off={shift * S} />
+        {Array.from({ length: 12 }, (_, k) => X(first + k * 20)).map((x, k) => (
+          <g key={first + k * 20}>
+            <Shadow x={x} y={43} r={8} />
+            <Block x={x - 1.5} y={28} w={3} h={15} lit="rod" color="#7c4a21" />
+            <Ball x={x - 4} y={24} r={6} color="#2f8f46" />
+            <Ball x={x + 4} y={24} r={6} color="#2f8f46" />
+            <Ball x={x} y={18} r={7} color="#3aa655" />
           </g>
         ))}
-        <Car x={X(xA)} y={66} color="#4f46e5" />
-        <text x={X(xA)} y={52} textAnchor="middle" className="sim-tag" fill="#4f46e5">A</text>
-        <Car x={X(xB)} y={102} color="#e11d48" />
-        <text x={X(xB)} y={88} textAnchor="middle" className="sim-tag" fill="#e11d48">B</text>
+        <Car x={X(xA)} y={76} color="#4f46e5" roll={((xA * S) / 4.5)} />
+        <text x={X(xA)} y={54} textAnchor="middle" className="sim-tag" fill="#4f46e5">A</text>
+        <Car x={X(xB)} y={114} color="#e11d48" roll={((xB * S) / 4.5)} />
+        <text x={X(xB)} y={92} textAnchor="middle" className="sim-tag" fill="#e11d48">B</text>
       </Stage>
       <Readouts
         items={[

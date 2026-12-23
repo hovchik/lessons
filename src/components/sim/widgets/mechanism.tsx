@@ -40,14 +40,14 @@ export default function Mechanism({ spec, lang }: SimProps) {
 
 function Player({ mech, spec, lang }: SimProps & { mech: Mech }) {
   const [i, setI] = useState(0);
-  const p = useLoop(2.4);
+  const p = useLoop(3.2, true, i);
   const w = mech.w ?? 320, h = mech.h ?? 220;
   return (
     <ArtFrame kind="steps" title={L(mech.title, lang)} body={spec.body || (mech.hint ? L(mech.hint, lang) : undefined)}>
       <StepPlayer lang={lang} caps={mech.caps} i={i} setI={setI}>
         <svg viewBox={`0 0 ${w} ${h}`} className={`sim-stage${mech.dark ? " is-dark" : ""}`} role="img" aria-label={L(mech.title, lang)}>
           <rect width={w} height={h} fill={mech.dark ? "#0f172a" : "#fbfcff"} />
-          {mech.draw(i, p, lang)}
+          <g key={i} className="sim-step">{mech.draw(i, p, lang)}</g>
         </svg>
       </StepPlayer>
     </ArtFrame>

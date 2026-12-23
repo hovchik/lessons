@@ -2,37 +2,56 @@
 
 import { t } from "../labels";
 import type { Mech } from "./types";
-import { Adult, Arrow, Bubbles, Drop, Flame, GREEN, Ground, Hand, INK, K, Kid, Mark, Pill, RED, SKIN, SKIN_D, SOIL, Sun, Tree, Tx, WATER, WOOD, lerp, wob } from "./howto-draw";
+import { Ball, Block, Shadow } from "./draw";
+import { Adult, Arrow, Bubbles, Desk, Dial, Drop, FlatHand, Flame, GREEN, Glass, Grip, Ground, Hand, INK, K, Kid, Lit, Mark, Mobile, Pill, Pour, RED, Ropes, SKIN, SKIN_D, Side, Sky, Steam, Stones, Stream, Sun, Teepee, Tinder, Tree, Tx, Walk, bone, cyc, faceAt, lerp, part, turn, wob, type Pt } from "./howto-draw";
 
 /* How-to step players, grades 1–4. */
 
-const GREENISH = "#4ade80";
 
 /* ---------------- grade 1: washing hands ---------------- */
 
-const Tap = ({ on, p }: { on: boolean; p: number }) => (
+const Basin = ({ front }: { front?: boolean }) => front ? (
+  <Lit d="M22,186 C60,212 260,212 298,186 L286,222 H34 Z" c="#eef2f6" />
+) : (
   <g>
-    <rect x={150} y={8} width={60} height={14} rx={6} fill="#94a3b8" />
-    <rect x={150} y={18} width={14} height={22} rx={5} fill="#94a3b8" />
-    <circle cx={190} cy={14} r={6} fill="#64748b" />
-    {on ? (
-      <g>
-        <rect x={152} y={40} width={10} height={78} fill={WATER} opacity="0.55" />
-        {[0, 1, 2, 3].map((k) => <Drop key={k} x={157 + (k % 2 ? 3 : -3)} y={46 + ((p * 80 + k * 20) % 72)} s={3} fill="#0ea5e9" />)}
-      </g>
-    ) : null}
+    <rect width={320} height={220} fill="#dbeaf0" />
+    <path d="M0,36 H320 M0,80 H320 M0,124 H320 M40,0 V160 M96,0 V160 M152,0 V160 M208,0 V160 M264,0 V160" stroke="#fff" strokeWidth="2" opacity="0.8" />
+    <ellipse cx={160} cy={184} rx={140} ry={30} fill="#f8fafc" /><ellipse cx={160} cy={184} rx={140} ry={30} fill="url(#lit-face)" />
+    <ellipse cx={160} cy={186} rx={124} ry={23} fill="#c3ced9" />
+    <ellipse cx={160} cy={194} rx={90} ry={14} fill="#dfe6ed" />
+    <ellipse cx={160} cy={196} rx={9} ry={3} fill="#64748b" />
   </g>
 );
 
+const Tap = ({ on, p }: { on: number; p: number }) => (
+  <g>
+    {on > 0 ? <Stream x={160} y={lerp(190, 52, on)} h={lerp(0, 138, on)} w={10} p={p} /> : null}
+    <g fill="none" strokeLinecap="round">
+      <path d="M218,30 H178 Q160,30 160,46" stroke="#7b8a9b" strokeWidth="13" />
+      <path d="M218,27 H177 Q158,28 157,44" stroke="#fff" strokeWidth="3.5" opacity="0.7" />
+    </g>
+    <rect x={152.5} y={44} width={15} height={8} rx={2} fill="url(#mat-metal)" />
+    <rect x={214} y={14} width={12} height={32} rx={5} fill="url(#mat-metal)" />
+    <g transform={`rotate(${on > 0 ? -28 : 0} 196 24)`}><rect x={192} y={4} width={8} height={20} rx={4} fill="url(#mat-metal)" stroke="#64748b" strokeWidth="0.6" /></g>
+  </g>
+);
+
+/** Drops that jump off a wet surface and fall back. */
+const Splash = ({ x, y, p, n = 8 }: { x: number; y: number; p: number; n?: number }) => (
+  <g>{Array.from({ length: n }, (_, j) => {
+    const f = cyc(p * 4, j / n), v = (j % 2 ? 1 : -1) * (12 + ((j * 7) % 22));
+    return <circle key={j} cx={x + v * f} cy={y - 34 * f + 78 * f * f} r={1.7} fill="#8fd0f2" />;
+  })}</g>
+);
+
 const Timer = ({ secs, lang }: { secs: number; lang: "en" | "hy" | "ru" }) => {
-  const a = (secs / 20) * Math.PI * 2;
-  const x = 282 + Math.sin(a) * 18, y = 42 - Math.cos(a) * 18;
+  const a = Math.min(0.9999, secs / 20) * Math.PI * 2;
   return (
     <g>
-      <circle cx={282} cy={42} r={18} fill="#fff" stroke="#cbd5e1" strokeWidth="4" />
-      <path d={`M282,24 A18,18 0 ${a > Math.PI ? 1 : 0} 1 ${x},${y}`} fill="none" stroke="#16a34a" strokeWidth="4" strokeLinecap="round" />
-      <text x={282} y={46} textAnchor="middle" fontSize="11" fontWeight="900" fill={INK}>{Math.round(secs)}</text>
-      <Tx x={282} y={74} s={t("seconds", "վայրկյան", "секунд")} lang={lang} size={7.5} fill="#475569" />
+      <circle cx={284} cy={34} r={20} fill="#fff" stroke="#cbd5e1" strokeWidth="5" />
+      <path d={`M284,14 A20,20 0 ${a > Math.PI ? 1 : 0} 1 ${284 + Math.sin(a) * 20},${34 - Math.cos(a) * 20}`} fill="none" stroke={GREEN} strokeWidth="5" strokeLinecap="round" />
+      <text x={284} y={38.5} textAnchor="middle" fontSize="13" fontWeight="900" fill={INK}>{Math.floor(secs)}</text>
+      <Tx x={284} y={68} s={t("seconds", "վայրկյան", "секунд")} lang={lang} size={8.5} fill="#475569" />
     </g>
   );
 };
@@ -52,74 +71,99 @@ const handwash: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const w = wob(p, 3) * 6;
-    const sink = <path d="M40,150 h240 l-20,50 h-200 Z" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />;
+    const w = wob(p, 3) * 9;
     const secs = i < 2 ? 0 : i > 5 ? 20 : (i - 2) * 5 + p * 5;
     if (i === 0) return (
-      <g>{sink}<Tap on p={p} /><Hand x={130} y={130} rot={-60} flip /><Hand x={186} y={130} rot={60} /></g>
-    );
-    if (i === 1) return (
-      <g>
-        {sink}<Tap on={false} p={p} />
-        <rect x={238} y={92} width={30} height={46} rx={8} fill="#a78bfa" /><rect x={248} y={76} width={10} height={18} fill="#7c3aed" /><rect x={240} y={74} width={26} height={6} rx={3} fill="#7c3aed" />
-        <Hand x={170} y={125} rot={-10} s={1.2} />
-        <ellipse cx={170} cy={lerp(80, 120, k)} rx={7} ry={5} fill="#c4b5fd" stroke="#7c3aed" />
-        <Arrow d="M240,80 C220,70 200,74 182,86" c="#7c3aed" />
+      <g><Basin /><Tap on={1} p={p} />
+        <Hand x={136} y={lerp(166, 142, k)} rot={48} s={1.15} arm={90} /><Hand x={184} y={lerp(166, 142, k)} rot={-48} s={1.15} flip arm={90} />
+        <Splash x={160} y={lerp(140, 118, k)} p={p} /><Basin front />
       </g>
+    );
+    if (i === 1) {
+      const push = Math.sin(part(p, 0.12, 0.36) * Math.PI) * 6, fall = part(p, 0.24, 0.42), off = 1 - part(p, 0.62, 0.72);
+      return (
+        <g><Basin /><Tap on={off} p={p} />
+          <Hand x={222} y={142} rot={-12} s={1.2} arm={80} />
+          <g>
+            <Lit d="M262,120 Q262,108 274,108 H296 Q308,108 308,120 V182 Q308,188 302,188 H268 Q262,188 262,182 Z" c="#8b7bd8" lit="rod" />
+            <rect x={268} y={132} width={34} height={26} rx={4} fill="#fff" opacity="0.8" />
+            <Drop x={285} y={145} s={7} fill="#8b7bd8" />
+            <rect x={279} y={98} width={12} height={12} rx={2} fill="url(#mat-metal)" />
+            <g transform={`translate(0,${push})`}><rect x={283} y={86} width={4} height={14} fill="#94a3b8" /><path d="M292,84 H262 Q246,84 246,92" stroke="#5b4bb0" strokeWidth="7" fill="none" strokeLinecap="round" /></g>
+          </g>
+          {fall > 0 ? <ellipse cx={lerp(246, 226, fall)} cy={lerp(98, 138, fall * fall)} rx={fall < 1 ? 4 : 9} ry={fall < 1 ? 5 : 6} fill="#c9bff5" stroke="#8b7bd8" strokeWidth="0.8" /> : null}
+          <Basin front />
+        </g>
+      );
+    }
+    if (i === 6) return (
+      <g><Basin /><Tap on={part(p, 0, 0.05)} p={p} />
+        <Hand x={134 + w * 0.4} y={140} rot={46} s={1.15} arm={90} /><Hand x={186 - w * 0.4} y={140} rot={-46} s={1.15} flip arm={90} back />
+        <g opacity={1 - part(p, 0.35, 0.75)}><Bubbles x={160} y={132 + p * 20} w={90} h={34} n={12} p={p} /></g>
+        <Splash x={160} y={116} p={p} />
+        {[0, 1, 2, 3].map((j) => { const f = cyc(p * 3, j / 4); return <circle key={j} cx={146 + j * 9} cy={156 + f * f * 34} r={2.2} fill="#e0f2fe" stroke="#8fd0f2" strokeWidth="0.6" />; })}
+        <Basin front />
+      </g>
+    );
+    if (i === 7) return (
+      <g><Basin /><Basin front />
+        <Hand x={126 + w * 0.5} y={122} rot={38} s={1.15} arm={90} back />
+        <g transform={`translate(${w * 0.4},0)`}>
+          <Lit d="M112,70 Q160,60 210,72 L216,150 Q206,158 196,150 Q186,160 174,152 Q160,162 148,152 Q136,160 124,152 Q114,158 106,148 Z" c="#f3a6b4" />
+          <path d="M126,74 Q122,112 126,150 M150,70 Q146,112 150,150 M176,70 Q180,112 175,150 M198,74 Q202,112 197,150" stroke="#c96a7e" strokeWidth="1.4" fill="none" opacity="0.6" />
+          <path d="M110,134 Q160,144 214,134" stroke="#fff" strokeWidth="4" fill="none" opacity="0.7" />
+        </g>
+        <Hand x={194 - w} y={122} rot={-42} s={1.15} flip arm={90} back />
+        <Mark x={160} y={34} ok r={13} />
+      </g>
+    );
+    const under = (
+      <g><Basin /><Tap on={0} p={p} /><Timer secs={secs} lang={lang} /></g>
     );
     if (i === 2) return (
-      <g>
-        {sink}<Timer secs={secs} lang={lang} />
-        <Hand x={145 + w} y={110} rot={-80} s={1.2} flip />
-        <Hand x={175 - w} y={110} rot={80} s={1.2} />
-        <Bubbles x={160} y={95} w={70} h={40} n={12} p={p} />
-        <Arrow d="M120,150 C140,165 180,165 200,150" c="#0ea5e9" />
+      <g>{under}
+        <Hand x={146 - w * 0.6} y={136 + w * 0.7} rot={34} s={1.25} arm={90} />
+        <Hand x={170 + w * 0.6} y={136 - w * 0.7} rot={-34} s={1.25} flip arm={90} back />
+        <Bubbles x={150} y={118} w={96} h={56} n={Math.round(4 + 12 * p)} p={p} /><Basin front />
       </g>
     );
-    if (i === 3) return (
-      <g>
-        {sink}<Timer secs={secs} lang={lang} />
-        <Hand x={160} y={120} rot={-90} s={1.2} back />
-        <Hand x={162 + w} y={104} rot={-90} s={1.1} flip />
-        <Bubbles x={150} y={110} w={80} h={30} n={10} p={p} />
-        <Arrow d="M110,80 h90" c="#0ea5e9" />
-      </g>
-    );
+    if (i === 3) {
+      const first = p < 0.5, top = first ? 1 : -1;
+      return (
+        <g>{under}
+          <g transform={first ? undefined : "translate(320,0) scale(-1,1)"}>
+            <Hand x={140} y={146} rot={62} s={1.25} arm={90} flip back />
+            <Hand x={168 + w * 0.9} y={128 + w * 0.5} rot={-58} s={1.25} arm={90} back />
+          </g>
+          <Bubbles x={160 + top * 12} y={128} w={90} h={44} n={12} p={p} /><Basin front />
+        </g>
+      );
+    }
     if (i === 4) return (
-      <g>
-        {sink}<Timer secs={secs} lang={lang} />
-        <Hand x={140} y={118 + w * 0.5} rot={-40} s={1.2} flip />
-        <Hand x={180} y={118 - w * 0.5} rot={40} s={1.2} />
-        <Bubbles x={160} y={88} w={50} h={30} n={8} p={p} />
-        <Arrow d="M160,148 v-20" c="#0ea5e9" />
-        <Arrow d="M160,60 v20" c="#0ea5e9" />
+      <g>{under}
+        <Hand x={184 - w * 0.4} y={144 + w * 0.4} rot={-40} s={1.25} flip arm={90} />
+        <Hand x={136 + w * 0.4} y={144 + w * 0.4} rot={40} s={1.25} arm={90} flip back />
+        {[0, 1, 2].map((j) => <Lit key={j} d={bone([172 - j * 10 - w * 0.4, 122 - j * 5 + w * 0.4], [150 - j * 9 - w * 0.4, 101 - j * 3 + w * 0.4], 4, 3.4)} c={SKIN} stroke={SKIN_D} sw={0.9} />)}
+        <Bubbles x={160} y={116} w={92} h={50} n={11} p={p} /><Basin front />
       </g>
     );
-    if (i === 5) return (
-      <g>
-        {sink}<Timer secs={secs} lang={lang} />
-        <Hand x={115} y={118} rot={0} s={1.1} />
-        <circle cx={140} cy={92} r={12} fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray="5 4" transform={`rotate(${p * 360} 140 92)`} />
-        <Tx x={115} y={66} s={t("thumbs", "բութ մատներ", "большие пальцы")} lang={lang} />
-        <Hand x={215} y={120} rot={0} s={1.1} flip />
-        <g transform={`rotate(${w * 4} 215 112)`}><circle cx={215} cy={112} r={7} fill={SKIN} stroke={SKIN_D} /><circle cx={208} cy={108} r={5} fill={SKIN} stroke={SKIN_D} /><circle cx={222} cy={108} r={5} fill={SKIN} stroke={SKIN_D} /></g>
-        <Tx x={215} y={66} s={t("under the nails", "եղունգների տակ", "под ногтями")} lang={lang} />
-      </g>
-    );
-    if (i === 6) return (
-      <g>
-        {sink}<Tap on p={p} />
-        <Hand x={135} y={128} rot={-60} flip /><Hand x={180} y={128} rot={60} />
-        <Bubbles x={160} y={lerp(120, 175, p)} w={70} h={14} n={6} p={p} />
-      </g>
-    );
+    const thumbs = p < 0.5;
     return (
-      <g>
-        {sink}
-        <rect x={120 + w} y={70} width={80} height={70} rx={8} fill="#fda4af" />
-        {[0, 1, 2].map((r) => <line key={r} x1={124 + w} y1={84 + r * 18} x2={196 + w} y2={84 + r * 18} stroke="#fb7185" strokeWidth="3" />)}
-        <Hand x={128} y={128} rot={-30} flip /><Hand x={192} y={128} rot={30} />
-        <Mark x={160} y={40} ok r={13} />
+      <g>{under}
+        {thumbs ? (
+          <g>
+            <Hand x={132} y={140} rot={4} s={1.3} arm={80} />
+            <g transform={`rotate(${wob(p, 4) * 16} 165 122)`}><Grip x={167} y={124} rot={-62} s={1.1} arm={90} flip /></g>
+            <Tx x={118} y={78} s={t("thumbs", "բութ մատներ", "большие пальцы")} lang={lang} size={11} />
+          </g>
+        ) : (
+          <g>
+            <Hand x={134} y={144} rot={-14} s={1.3} arm={80} />
+            <Hand x={174 + wob(p, 4) * 6} y={122 + Math.cos(p * 8 * Math.PI) * 4} rot={-128} s={1.15} arm={50} back />
+            <Tx x={118} y={78} s={t("under the nails", "եղունգների տակ", "под ногтями")} lang={lang} size={11} />
+          </g>
+        )}
+        <Bubbles x={150} y={134} w={80} h={40} n={9} p={p} /><Basin front />
       </g>
     );
   },
@@ -127,37 +171,40 @@ const handwash: Mech = {
 
 /* ---------------- grade 1: calling for help ---------------- */
 
-const Phone = ({ children, glow }: { children?: React.ReactNode; glow?: boolean }) => (
-  <g>
-    {glow ? <rect x={176} y={18} width={108} height={190} rx={18} fill="#fde68a" opacity="0.6" /> : null}
-    <rect x={180} y={22} width={100} height={182} rx={16} fill="#1e293b" />
-    <rect x={186} y={36} width={88} height={150} rx={6} fill="#f8fafc" />
-    <circle cx={230} cy={196} r={5} fill="#475569" />
-    {children}
-  </g>
-);
-
 const Bubble = ({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: React.ReactNode }) => (
   <g>
-    <rect x={x} y={y} width={w} height={h} rx={10} fill="#fff" stroke="#6366f1" strokeWidth="1.5" />
-    <path d={`M${x + 18},${y + h} l-6,12 l16,-12`} fill="#fff" stroke="#6366f1" strokeWidth="1.5" strokeLinejoin="round" />
-    <rect x={x + 10} y={y + h - 2} width={18} height={3} fill="#fff" />
+    <path d={`M${x + 10},${y} H${x + w - 10} Q${x + w},${y} ${x + w},${y + 10} V${y + h - 10} Q${x + w},${y + h} ${x + w - 10},${y + h} H${x + 24} L${x + 2},${y + h + 14} L${x + 11},${y + h} Q${x},${y + h} ${x},${y + h - 10} V${y + 10} Q${x},${y} ${x + 10},${y} Z`} fill="#fff" stroke="#6366f1" strokeWidth="1.5" strokeLinejoin="round" />
     {children}
   </g>
 );
 
-const keypad = (hot: number[], p: number) => {
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
-  return keys.map((ch, k) => {
-    const x = 200 + (k % 3) * 30, y = 92 + Math.floor(k / 3) * 22;
-    const on = hot.includes(k) && (k === 0 ? p < 0.66 : p > 0.55 || k !== 1);
-    return (
-      <g key={k}>
-        <circle cx={x} cy={y} r={9} fill={on ? "#16a34a" : "#e2e8f0"} />
-        <text x={x} y={y + 3.5} textAnchor="middle" fontSize="10" fontWeight="900" fill={on ? "#fff" : INK}>{ch}</text>
-      </g>
-    );
-  });
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
+/** When 1, 1 and 2 are pressed. */
+const PRESS = [0.12, 0.32, 0.52];
+
+const Ambulance = ({ x, y, p }: { x: number; y: number; p: number }) => {
+  const wheel = (wx: number) => (
+    <g>
+      <Ball x={wx} y={y - 11} r={11} color="#1f2937" />
+      <circle cx={wx} cy={y - 11} r={6} fill="#cbd5e1" />
+      <path d="M0,-5 V5 M-5,0 H5" stroke="#64748b" strokeWidth="1.6" transform={`translate(${wx},${y - 11}) rotate(${((x / 11) * 180) / Math.PI})`} />
+    </g>
+  );
+  return (
+    <g>
+      <Shadow x={x + 74} y={y} r={72} />
+      <Lit d={`M${x},${y - 12} V${y - 66} Q${x},${y - 72} ${x + 6},${y - 72} H${x + 100} L${x + 126},${y - 44} L${x + 146},${y - 36} Q${x + 150},${y - 34} ${x + 150},${y - 28} V${y - 12} Z`} c="#f8fafc" stroke="#94a3b8" />
+      <path d={`M${x + 1},${y - 34} H${x + 149} V${y - 26} H${x + 1} Z`} fill={RED} />
+      <path d={`M${x + 100},${y - 66} L${x + 120},${y - 44} H${x + 94} V${y - 66} Z`} fill="#93c5fd" stroke="#64748b" strokeWidth="1" />
+      <rect x={x + 60} y={y - 64} width={24} height={18} rx={2} fill="#93c5fd" stroke="#64748b" strokeWidth="1" />
+      <text x={x + 28} y={y - 46} textAnchor="middle" fontSize="16" fontWeight="900" fill={RED}>112</text>
+      <path d={`M${x + 90},${y - 70} V${y - 14} M${x + 124},${y - 42} V${y - 14}`} stroke="#cbd5e1" strokeWidth="1" />
+      <rect x={x + 58} y={y - 80} width={26} height={8} rx={3} fill="#1d4ed8" />
+      <circle cx={x + (p * 4 % 1 < 0.5 ? 64 : 78)} cy={y - 76} r={13} fill="url(#mat-glow-cool)" />
+      <ellipse cx={x + 147} cy={y - 22} rx={3} ry={5} fill="#fde68a" />
+      {wheel(x + 28)}{wheel(x + 122)}
+    </g>
+  );
 };
 
 const callhelp: Mech = {
@@ -172,65 +219,75 @@ const callhelp: Mech = {
     t("Don't hang up until they tell you to. Help is on the way!", "Մի՛ անջատիր, մինչև քեզ չասեն։ Օգնությունն արդեն ճանապարհին է։", "Не клади трубку, пока тебе не скажут. Помощь уже едет!"),
   ],
   draw: (i, p, lang) => {
-    const k = K(p);
     if (i === 0) return (
       <g>
-        <Ground y={190} />
-        <rect x={190} y={90} width={90} height={100} fill="#fde68a" stroke={WOOD} strokeWidth="2" />
-        <path d="M180,92 l55,-40 l55,40 Z" fill="#b91c1c" />
-        <rect x={210} y={120} width={22} height={22} fill="#7dd3fc" stroke={WOOD} />
-        <Flame x={222} y={118} s={26} p={p} />
-        <Flame x={262} y={88} s={20} p={p + 0.3} />
-        <Kid x={lerp(150, 70, k)} y={190} arms={[60, 60]} />
-        <Arrow d="M150,150 h-60" c={RED} />
+        <Sky /><Ground y={184} />
+        <Block x={196} y={92} w={92} h={98} color="#f1dcae" stroke="#a8804d" />
+        <Lit d="M184,94 L242,46 L300,94 Z" c="#a83232" />
+        <rect x={210} y={114} width={26} height={28} fill="#3f1d12" stroke="#7a5230" strokeWidth="2.5" />
+        <Block x={250} y={136} w={24} h={54} color="#7a5230" /><circle cx={270} cy={164} r={1.6} fill="#fde68a" />
+        <Steam x={232} y={104} p={p} n={7} h={96} w={20} c="#475569" />
+        <Flame x={223} y={142} s={44} p={p} /><Flame x={252} y={86} s={26} p={p + 0.3} />
+        <Walk x={lerp(176, 60, p)} y={196} h={66} far={p * 116} dir={-1} kid lean={9} nod={-4} shirt="#4f8fe0" />
+        <Arrow d="M150,112 H70" c={RED} />
       </g>
     );
-    if (i === 1) return (
-      <g>
-        <Kid x={90} y={200} s={1.6} arms={[10, 150]} />
-        <Phone>
-          <Tx x={230} y={58} s={t("Emergency", "Արտակարգ", "Экстренный")} lang={lang} size={9} fill={RED} />
-          <text x={230} y={78} textAnchor="middle" fontSize="18" fontWeight="900" fill={INK}>{p < 0.33 ? "1" : p < 0.55 ? "11" : "112"}</text>
-          {keypad([0, 1], p)}
-        </Phone>
-      </g>
-    );
+    const wall = <Desk y={196} wall="#eaf1f7" top="#c9a77a" />;
+    if (i === 1) {
+      const n = PRESS.filter((q) => p >= q).length;
+      const hot = PRESS.findIndex((q) => p >= q && p < q + 0.12);
+      return (
+        <g>{wall}
+          <Kid x={76} y={228} s={3.2} hands={[null, [92, 142]]} mood="calm" shirt="#4f8fe0" />
+          <Mobile x={98} y={132} w={13} screen="#bae6fd" />
+          <Mobile x={236} y={108} w={102}>
+            <Tx x={0} y={-66} s={t("Emergency", "Արտակարգ կանչ", "Экстренный вызов")} lang={lang} size={9} fill={RED} />
+            <text x={0} y={-42} textAnchor="middle" fontSize="22" fontWeight="900" fill={INK}>{"112".slice(0, n)}</text>
+            {KEYS.map((ch, j) => {
+              const on = hot >= 0 && "112"[hot] === ch, x = ((j % 3) - 1) * 29, y = -18 + Math.floor(j / 3) * 28;
+              return (
+                <g key={ch}>
+                  <circle cx={x} cy={y} r={on ? 12.5 : 11.5} fill={on ? GREEN : "#e2e8f0"} />
+                  <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fontWeight="800" fill={on ? "#fff" : INK}>{ch}</text>
+                </g>
+              );
+            })}
+          </Mobile>
+        </g>
+      );
+    }
     const say = [
       { e: t("WHAT?", "Ի՞ՆՉ", "ЧТО?"), s: t("Grandma fell|and doesn't|wake up", "Տատիկն ընկել է|և չի|արթնանում", "Бабушка упала|и не|просыпается") },
       { e: t("WHERE?", "ՈՐՏԵ՞Ղ", "ГДЕ?"), s: t("Yerevan,|12 Abovyan St,|flat 5", "Երևան,|Աբովյան 12,|բն․ 5", "Ереван,|ул. Абовяна, 12,|кв. 5") },
       { e: t("WHO?", "Ո՞Վ", "КТО?"), s: t("My name|is Ani,|I am 7", "Անունս|Անի է,|7 տարեկան եմ", "Меня зовут|Ани,|мне 7 лет") },
     ];
     if (i >= 2 && i <= 4) {
-      const b = say[i - 2];
+      const b = say[i - 2], secs = 34 + (i - 2) * 12 + Math.floor(p * 10);
       return (
-        <g>
-          <Kid x={70} y={205} s={1.6} arms={[10, 160]} />
-          <Bubble x={100} y={26} w={100} h={62}>
-            <Tx x={150} y={44} s={b.e} lang={lang} size={11} fill={RED} w={900} />
-            <Tx x={150} y={58} s={b.s} lang={lang} size={8} />
+        <g>{wall}
+          <Kid x={62} y={228} s={3.2} hands={[null, [78, 74]]} mood={cyc(p * 7) < 0.55 ? "talk" : "calm"} shirt="#4f8fe0" />
+          <g transform="rotate(12 80 74)"><Mobile x={80} y={74} w={10} /></g>
+          <Bubble x={104} y={14} w={104} h={64}>
+            <Tx x={156} y={31} s={b.e} lang={lang} size={12} fill={RED} w={900} />
+            <Tx x={156} y={46} s={b.s} lang={lang} size={9} />
           </Bubble>
-          <Phone>
-            <circle cx={230} cy={100} r={22} fill="#dcfce7" />
-            <path d="M220,92 q4,-6 8,0 l-2,4 q4,8 10,10 l4,-2 q6,4 0,8 q-14,4 -24,-14 Z" fill="#16a34a" />
-            <Tx x={230} y={146} s={t("112 is listening", "112-ը լսում է", "112 слушает")} lang={lang} size={8.5} />
-            <text x={230} y={166} textAnchor="middle" fontSize="10" fontWeight="800" fill="#16a34a">{`0:${String(10 + i * 12 + Math.floor(p * 10)).padStart(2, "0")}`}</text>
-          </Phone>
+          <Mobile x={262} y={112} w={92}>
+            {[0, 1, 2].map((j) => { const f = cyc(p * 2, j / 3); return <circle key={j} r={20 + f * 18} cy={-22} fill="none" stroke={GREEN} strokeWidth="1.5" opacity={1 - f} />; })}
+            <Ball x={0} y={-22} r={20} color="#22a355" />
+            <path d="M-9,-30 q3,-4 6,-1 l2,5 l-3,3 q3,6 8,8 l3,-3 l5,3 q2,3 -2,6 q-6,3 -14,-5 q-8,-8 -5,-16 Z" fill="#fff" />
+            <Tx x={0} y={32} s={t("112|is listening", "112-ը|լսում է", "112|слушает")} lang={lang} size={9.5} />
+            <text x={0} y={64} textAnchor="middle" fontSize="13" fontWeight="800" fill="#15803d">{`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`}</text>
+          </Mobile>
         </g>
       );
     }
+    const come = 1 - (1 - Math.min(1, p / 0.7)) ** 2;
     return (
       <g>
-        <Ground y={190} fill="#cbd5e1" />
-        <g transform={`translate(${lerp(-120, 0, k)},0)`}>
-          <rect x={30} y={120} width={130} height={56} rx={10} fill="#fff" stroke="#94a3b8" strokeWidth="2" />
-          <rect x={150} y={136} width={30} height={40} rx={6} fill="#fff" stroke="#94a3b8" strokeWidth="2" />
-          <rect x={60} y={134} width={30} height={22} fill="#e2e8f0" />
-          <path d="M115,134 h12 v-8 h8 v8 h12 v8 h-12 v8 h-8 v-8 h-12 Z" fill={RED} />
-          <rect x={80} y={110} width={24} height={10} rx={3} fill={p % 0.5 < 0.25 ? "#3b82f6" : RED} />
-          <circle cx={62} cy={180} r={11} fill="#334155" /><circle cx={150} cy={180} r={11} fill="#334155" />
-        </g>
-        <Kid x={260} y={190} arms={[150, 150]} />
-        <Mark x={260} y={110} ok r={12} />
+        <Sky /><Tree x={284} y={164} s={1.7} /><Tree x={30} y={162} s={1.3} /><Ground y={160} /><rect y={172} width={320} height={48} fill="#6b7280" /><rect y={172} width={320} height={4} fill="#d6d3d1" />
+        <Ambulance x={lerp(-170, 24, come)} y={204} p={p} />
+        <Adult x={274} y={200} s={1.25} arms={[14, 14]} /><Kid x={240} y={202} s={1.2} arms={[120 + wob(p, 4) * 14, 14]} shirt="#4f8fe0" />
+        <Mark x={258} y={36} ok r={13} />
       </g>
     );
   },
@@ -238,18 +295,30 @@ const callhelp: Mech = {
 
 /* ---------------- grade 1: a bean in a jar ---------------- */
 
-const Jar = ({ water = 12 }: { water?: number }) => (
-  <g>
-    <rect x={110} y={52} width={100} height={150} rx={14} fill="#e0f2fe" fillOpacity="0.5" stroke="#7dd3fc" strokeWidth="3" />
-    <rect x={106} y={44} width={108} height={12} rx={4} fill="#bae6fd" />
-    <rect x={114} y={60} width={92} height={138} rx={10} fill="#fff" opacity="0.9" />
-    <rect x={113} y={198 - water} width={94} height={water} rx={4} fill={WATER} opacity="0.6" />
+const Bean = ({ x, y, swell = 0, rot = 0 }: { x: number; y: number; swell?: number; rot?: number }) => (
+  <g transform={`translate(${x},${y}) rotate(${rot}) scale(${1 + swell * 0.28})`}>
+    <Lit d="M-11,0 C-11,-8 -3,-8.6 2,-7.6 C8,-7 11,-3 10.6,1.6 C10,6.6 4,7.6 2,4.6 C0,2.4 -2,2.6 -3.6,5 C-6,8 -11,5.6 -11,0 Z" c="#a8452c" lit="ball" />
+    <path d="M-2.6,4.4 q2,-2.6 4,-0.4" stroke="#fdf3e0" strokeWidth="1.4" fill="none" strokeLinecap="round" />
   </g>
 );
 
-const Bean = ({ x, y, s = 1, swell = 0 }: { x: number; y: number; s?: number; swell?: number }) => (
-  <ellipse cx={x} cy={y} rx={(11 + swell * 3) * s} ry={(7 + swell * 2) * s} fill="#b45309" stroke="#78350f" strokeWidth="1.2" />
-);
+/** A bean plant: root and shoot in px, leaf 0…1. */
+const Sprout = ({ x, y, swell, root, shoot, leaf, p }: { x: number; y: number; swell: number; root: number; shoot: number; leaf: number; p: number }) => {
+  const hook = Math.max(0, 1 - shoot / 60), sway = wob(p, 1) * leaf * 1.5, top: Pt = [x + 3 + sway, y - 6 - shoot];
+  const blade = (side: -1 | 1) => <g transform={`translate(${top[0]},${top[1] + 2}) rotate(${side * lerp(8, 62, leaf)}) scale(${0.3 + leaf * 0.7})`}><Lit d="M0,0 C-13,-6 -13,-20 0,-34 C13,-20 13,-6 0,0 Z" c="#4aa84a" /><path d="M0,0 V-30 M0,-8 l-7,-7 M0,-8 l7,-7 M0,-16 l-6,-6 M0,-16 l6,-6" stroke="#cdeec2" strokeWidth="0.8" fill="none" /></g>;
+  return (
+    <g strokeLinecap="round" fill="none">
+      {root > 1 ? <path d={`M${x + 1},${y + 4} q${-5},${root * 0.45} 1,${root}`} stroke="#efe3c4" strokeWidth="4" /> : null}
+      {root > 1 ? <path d={`M${x + 1},${y + 4} q${-5},${root * 0.45} 1,${root}`} stroke="#c9b27e" strokeWidth="1" /> : null}
+      {[0.35, 0.5, 0.65, 0.8].map((f, j) => { const l = Math.max(0, root - 22 - j * 5) * 0.55; return l > 0 ? <path key={f} d={`M${x - 1},${y + 4 + root * f} q${(j % 2 ? 1 : -1) * l * 0.6},${l * 0.15} ${(j % 2 ? 1 : -1) * l},${l * 0.5}`} stroke="#e4d4a8" strokeWidth="1.8" /> : null; })}
+      {shoot > 1 ? <path d={`M${x + 2},${y - 4} C${x - 3},${y - shoot * 0.5} ${top[0] - 2},${top[1] + 18} ${top[0]},${top[1]} q${3 * hook},${-7 * hook} ${9 * hook},${2 * hook}`} stroke="#8cc870" strokeWidth="4.6" /> : null}
+      {shoot > 1 ? <path d={`M${x + 1},${y - 4} C${x - 4},${y - shoot * 0.5} ${top[0] - 3},${top[1] + 18} ${top[0] - 1},${top[1]}`} stroke="#fff" strokeWidth="1" opacity="0.5" /> : null}
+      {leaf > 0 ? <g>{blade(-1)}{blade(1)}</g> : null}
+      <Bean x={x} y={y} swell={swell} rot={-8} />
+      {root > 1 ? <path d={`M${x - 4},${y + 8} L${x},${y + 4} L${x + 3},${y + 9}`} stroke="#6b2413" strokeWidth="1.4" /> : null}
+    </g>
+  );
+};
 
 const beanjar: Mech = {
   title: t("Watch a bean grow", "Հետևի՛ր, թե ինչպես է լոբին աճում", "Смотрим, как растёт фасоль"),
@@ -264,66 +333,103 @@ const beanjar: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
+    const pour = i === 0 ? part(p, 0.15, 0.7) : 1;
+    const wet = i === 0 ? 59 * part(p, 0.3, 1) : i === 1 ? 59 + 59 * p : 118;
+    const paper = (
+      <g>
+        <path d="M112,62 H208 V198 H112 Z" fill="#fbfaf5" /><path d="M126,62 V198 M144,62 V198 M162,62 V198 M180,62 V198 M197,62 V198" stroke="#ddd9cc" strokeWidth="1.4" />
+        <rect x={112} y={198 - wet} width={96} height={wet} fill="#9ccfe8" opacity="0.28" />
+      </g>
+    );
+    const jar = <Glass x={160} y={200} w={104} h={148} fill={0.1 * pour} c="rgba(125,200,240,0.65)">{paper}</Glass>;
+    const rim = <ellipse cx={160} cy={53} rx={52} ry={6} fill="none" stroke="#94a3b8" strokeWidth="2.5" />;
+    const room = (
+      <g>
+        <Desk y={184} wall="#eaf3f8" />
+        <rect x={228} y={12} width={82} height={96} fill="#bfe0f7" stroke="#fff" strokeWidth="6" />
+        <Sun x={272} y={46} r={13} p={p} />
+        <path d="M269,12 V108" stroke="#fff" strokeWidth="4" /><rect x={222} y={106} width={94} height={8} rx={2} fill="#fff" />
+        <Shadow x={160} y={202} r={56} />
+      </g>
+    );
     if (i === 0) return (
-      <g>
-        <Jar water={lerp(0, 14, k)} />
-        <Arrow d="M250,30 C235,20 215,30 205,60" c="#0ea5e9" />
-        <Drop x={256} y={40} s={8} />
-        <Tx x={160} y={20} s={t("kitchen paper inside", "ներսում՝ խոհանոցային թուղթ", "внутри — бумажное полотенце")} lang={lang} />
+      <g>{room}{jar}
+        {p > 0.12 && p < 0.72 ? <Pour from={[204, 46]} to={[178, lerp(196, 186, pour)]} p={p} w={5} /> : null}
+        <g transform={`rotate(${-58 * Math.sin(part(p, 0, 0.84) * Math.PI) ** 0.5} 214 40)`}><Lit d="M212,34 L218,86 H250 L256,34 Z" c="#cfe6f5" stroke="#7fa8c4" opacity={0.95} /><path d="M255,44 q16,4 12,22 q-3,10 -14,10" stroke="#7fa8c4" strokeWidth="4" fill="none" /></g>
+        {rim}
+        <Tx x={100} y={26} s={t("kitchen paper inside", "ներսում՝ խոհանոցային թուղթ", "внутри — бумажное полотенце")} lang={lang} size={9.5} />
+        <Arrow d="M88,32 C84,54 92,76 108,90" c="#64748b" />
       </g>
     );
-    if (i === 1) return (
-      <g>
-        <Jar />
-        <Bean x={lerp(270, 150, k)} y={lerp(60, 120, k)} />
-        <Bean x={180} y={124} />
-        <Arrow d="M280,50 C260,60 200,90 165,112" c="#b45309" />
-      </g>
-    );
+    if (i === 1) {
+      const by = lerp(24, 126, k);
+      return (
+        <g>{room}{jar}
+          <Bean x={186} y={128} rot={14} />
+          <Bean x={134} y={by} rot={-8} />
+          <FlatHand x={118} y={by - 30} rot={62} s={0.95} arm={60} />
+          {rim}
+        </g>
+      );
+    }
     const swell = i === 2 ? k : 1;
-    const root = i < 3 ? 0 : i === 3 ? k * 40 : 46;
-    const shoot = i < 4 ? 0 : i === 4 ? k * 40 : 52;
+    const root = i < 3 ? 0 : i === 3 ? k * 46 : i === 4 ? 46 + k * 10 : 56;
+    const shoot = i < 4 ? 0 : i === 4 ? k * 60 : 60 + k * 32;
     const leaf = i < 5 ? 0 : k;
     return (
-      <g>
-        <Jar />
-        <path d={`M150,128 q-4,${root / 2} 2,${root}`} stroke="#d6b77a" strokeWidth="4" fill="none" strokeLinecap="round" />
-        {root > 20 ? <path d={`M150,${128 + root * 0.6} l-10,8 M151,${128 + root * 0.8} l9,7`} stroke="#d6b77a" strokeWidth="2" /> : null}
-        <path d={`M150,116 q-6,${-shoot / 2} 2,${-shoot}`} stroke={GREENISH} strokeWidth="4" fill="none" strokeLinecap="round" />
-        {leaf ? (
-          <g>
-            <ellipse cx={152 - 12 * leaf} cy={116 - shoot} rx={12 * leaf} ry={6 * leaf} fill="#22c55e" transform={`rotate(-20 ${152 - 12 * leaf} ${116 - shoot})`} />
-            <ellipse cx={152 + 12 * leaf} cy={116 - shoot} rx={12 * leaf} ry={6 * leaf} fill="#22c55e" transform={`rotate(20 ${152 + 12 * leaf} ${116 - shoot})`} />
-          </g>
-        ) : null}
-        <Bean x={150} y={122} swell={swell} />
-        <Sun x={270} y={36} p={p} />
-        {i === 3 ? <Tx x={250} y={170} s={t("root:|down", "արմատ՝|ներքև", "корень:|вниз")} lang={lang} fill={SOIL} /> : null}
-        {i === 4 ? <Tx x={250} y={110} s={t("shoot:|up", "ցողուն՝|վեր", "росток:|вверх")} lang={lang} fill="#15803d" /> : null}
-        {i === 5 ? <Pill x={260} y={190} s={t("plant it!", "տնկի՛ր", "сажай!")} lang={lang} w={70} fill="#dcfce7" stroke="#16a34a" color="#15803d" /> : null}
+      <g>{room}
+        <Glass x={160} y={200} w={104} h={148} fill={0.1} c="rgba(125,200,240,0.65)">{paper}</Glass>
+        <Sprout x={134} y={126} swell={swell} root={root} shoot={shoot} leaf={leaf} p={p} />
+        <Sprout x={186} y={128} swell={swell * 0.9} root={root * 0.8} shoot={shoot * 0.72} leaf={leaf * 0.7} p={p + 0.4} />
+        {rim}
+        {i === 2 ? <g>{[0, 1, 2].map((j) => { const f = cyc(p * 2, j / 3); return <g key={j} opacity={Math.sin(f * Math.PI)}><Drop x={lerp(160, 146, f)} y={120 + j * 8} s={3} /></g>; })}</g> : null}
+        {i === 3 ? <g><Tx x={262} y={156} s={t("root:|down", "արմատ՝|ներքև", "корень:|вниз")} lang={lang} fill="#7a4a12" size={11} /><Arrow d="M228,140 V172" c="#a16207" /></g> : null}
+        {i === 4 ? <g><Tx x={262} y={140} s={t("shoot:|up", "ցողուն՝|վեր", "росток:|вверх")} lang={lang} fill="#15803d" size={11} /><Arrow d="M228,156 V122" c={GREEN} /></g> : null}
+        {i === 5 ? <Pill x={268} y={150} s={t("plant it!", "տնկի՛ր", "сажай!")} lang={lang} w={70} size={10} fill="#dcfce7" stroke={GREEN} color="#15803d" /> : null}
       </g>
     );
   },
 };
 /* ---------------- grade 2: tying shoelaces ---------------- */
 
-const LACE_A = "#e11d48", LACE_B = "#2563eb";
+type Knot = { x: number; y: number; t: number; s?: number };
+/**
+ * One rope of a half knot, cut where it changes from under to over. `m` = 1 comes from the left, -1 from the right;
+ * `v` = 1 when the rope comes in below the knot, -1 above. Two halves (v = 1 and -1) make a reef knot.
+ */
+const strand = ({ x, y, t: tight, s = 1 }: Knot, m: 1 | -1, v: 1 | -1, from?: Pt) => {
+  const [a, o, e, b] = [[14, 6], [34, 17], [44, 22], [24, 14]].map(([loose, fast]) => lerp(loose, fast, tight) * s);
+  const at = (q: number, r: number) => `${(x + m * q).toFixed(1)},${(y + v * r).toFixed(1)}`;
+  const S = (u: number) => at(e * (u ** 3 - (1 - u) ** 3), a * (1 - u) ** 2 * (1 + 2 * u) + o * u * u * (3 - 2 * u));
+  const run = (f: number, g: number) => Array.from({ length: 7 }, (_, j) => S(lerp(f, g, j / 6))).join(" L");
+  const start = from ? `M${from[0]},${from[1]} Q${at(-e * 1.6, a)} ${at(-e, a)}` : `M${at(-150, a)} L${at(-e, a)}`;
+  return {
+    lead: `${start} L${run(0, 0.32)}`,
+    mid: `M${run(0.32, 0.68)}`,
+    end: `M${run(0.68, 1)} C${at(e + b / 2, o)} ${at(e + b * 0.75, o / 2)} ${at(e + b * 0.75, 0)}`,
+    /** the free end after the knot, bending away from it */
+    out: (to: Pt) => `M${at(e + b * 0.75, 0)} C${at(e + b * 0.75, -o)} ${to[0]},${to[1] + v * 34 * s} ${to[0]},${to[1]}`,
+  };
+};
+
+const LACE_A = "#d62f4b", LACE_B = "#2f62d6";
 const Shoe = () => (
   <g>
-    <path d="M160,20 C215,20 228,70 226,120 C224,170 210,212 160,212 C110,212 96,170 94,120 C92,70 105,20 160,20 Z" fill="#fde68a" stroke="#b45309" strokeWidth="2.5" />
-    <path d="M136,96 C136,80 184,80 184,96 L188,190 C176,200 144,200 132,190 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="1.5" />
-    {[0, 1, 2, 3].map((r) => (
-      <g key={r}>
-        <path d={`M140,${178 - r * 22} L180,${156 - r * 22} M180,${178 - r * 22} L140,${156 - r * 22}`} stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-        <circle cx={140} cy={178 - r * 22} r={4} fill="#78350f" />
-        <circle cx={180} cy={178 - r * 22} r={4} fill="#78350f" />
+    <rect width={320} height={220} fill="#d8c3a0" /><path d="M0,44 H320 M0,110 H320 M0,176 H320" stroke="#b99b6d" strokeWidth="1.2" />
+    <ellipse cx={164} cy={120} rx={104} ry={124} fill="url(#lit-shadow)" />
+    <Lit d="M160,-40 C222,-40 246,20 244,96 C243,160 234,210 226,240 H94 C86,210 77,160 76,96 C74,20 98,-40 160,-40 Z" c="#f3f4f6" />
+    <Lit d="M160,-34 C216,-34 238,22 236,96 C235,160 226,210 218,240 H102 C94,210 85,160 84,96 C82,22 104,-34 160,-34 Z" c="#4b8f8c" />
+    <path d="M122,150 L118,20 Q160,0 202,20 L198,150 Q196,200 190,240 H130 Q124,200 122,150 Z" fill="#2f6b69" />
+    <Lit d="M130,8 Q160,-4 190,8 L192,150 Q160,166 128,150 Z" c="#e8eef0" />
+    <Lit d="M132,166 Q160,176 188,166 L192,240 H128 Z" c="#f3e3d0" lit="rod" />
+    {[18, 44, 70, 96].map((y, r) => (
+      <g key={y}>
+        {r < 3 ? <g strokeWidth="6" strokeLinecap="round"><path d={`M196,${y} L126,${y + 26}`} stroke={LACE_B} /><path d={`M124,${y} L194,${y + 26}`} stroke="#0f172a" strokeWidth="7.5" opacity="0.2" /><path d={`M124,${y} L194,${y + 26}`} stroke={LACE_A} /></g> : null}
+        {[124, 196].map((x) => <circle key={x} cx={x} cy={y} r={4.4} fill="none" stroke="#d1d5db" strokeWidth="2.2" />)}
       </g>
     ))}
-    <circle cx={140} cy={112} r={4} fill="#78350f" />
-    <circle cx={180} cy={112} r={4} fill="#78350f" />
   </g>
 );
-const lace = (d: string, c: string) => <path d={d} stroke={c} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
 
 const shoelaces: Mech = {
   title: t("Tying a bow", "Կոշիկի կապերը կապելը", "Завязываем бантик"),
@@ -338,69 +444,62 @@ const shoelaces: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const knot = <ellipse cx={160} cy={100} rx={9} ry={6} fill={LACE_A} stroke={LACE_B} strokeWidth="3" />;
+    const A: Pt = [124, 98], B: Pt = [196, 98], c: Pt = [160, 134];
+    /** one bow loop; size grows from the knot */
+    const ear = (side: -1 | 1, size: number) => `M${c[0]},${c[1]} C${c[0] + side * 34 * size},${c[1] - 48 * size} ${c[0] + side * 112 * size},${c[1] - 40 * size} ${c[0] + side * 100 * size},${c[1] - 2 * size} C${c[0] + side * 92 * size},${c[1] + 28 * size} ${c[0] + side * 36 * size},${c[1] + 14 * size} ${c[0]},${c[1]}`;
+    const tail = (side: -1 | 1) => `M${c[0]},${c[1]} C${c[0] + side * 12},${c[1] + 24} ${c[0] + side * 34},${c[1] + 40} ${c[0] + side * 40},${c[1] + 78}`;
+    const tie = (tight: number, free: number) => {
+      const q: Knot = { x: c[0], y: c[1] - 8, t: tight, s: 0.8 }, a = strand(q, 1, -1, A), b = strand(q, -1, -1, B);
+      return [
+        { c: LACE_A, parts: [{ d: a.lead, z: 1 }, { d: a.mid, z: 1, k: part(free, 0, 0.4) }, { d: a.end, z: 1, k: part(free, 0.4, 0.7) }, { d: a.out([lerp(216, 236, tight), 204]), z: 1, k: part(free, 0.7, 1) }] },
+        { c: LACE_B, parts: [{ d: b.lead, z: 0 }, { d: b.mid, z: 2 }, { d: b.end, z: 0 }, { d: b.out([lerp(104, 84, tight), 204]), z: 0 }] },
+      ];
+    };
+    const base = [{ c: LACE_A, parts: [{ d: `M${A} Q140,122 ${c}`, z: 0 }] }, { c: LACE_B, parts: [{ d: `M${B} Q180,122 ${c}`, z: 0 }] }];
+    const band = <g transform={`translate(${c[0]},${c[1]}) rotate(12)`}><Lit d="M-9,-8 H9 Q12,0 9,8 H-9 Q-12,0 -9,-8 Z" c={LACE_B} lit="bar" stroke="#1e3a8a" /><path d="M-3,-8 q2,8 0,16 M4,-8 q2,8 0,16" stroke="#1e3a8a" strokeWidth="0.9" fill="none" opacity="0.6" /></g>;
     if (i === 0) {
-      const e = lerp(0, 1, k);
+      const ax = lerp(104, 226, k), bx = lerp(216, 94, k);
       return (
-        <g>
-          <Shoe />
-          {lace(`M140,112 C150,100 ${lerp(150, 175, e)},${lerp(80, 70, e)} ${lerp(130, 200, e)},${lerp(60, 50, e)}`, LACE_A)}
-          {lace(`M180,112 C170,100 ${lerp(170, 145, e)},${lerp(80, 72, e)} ${lerp(190, 120, e)},${lerp(60, 50, e)}`, LACE_B)}
-          <Tx x={160} y={36} s={t("X", "X", "X")} lang={lang} size={14} fill="#7c3aed" />
+        <g><Shoe />
+          <Ropes w={6} list={[{ c: LACE_B, parts: [{ d: `M${B} C${lerp(204, 180, k)},126 ${lerp(214, 130, k)},140 ${bx},186`, z: 0 }] }, { c: LACE_A, parts: [{ d: `M${A} C${lerp(116, 140, k)},126 ${lerp(106, 190, k)},140 ${ax},186`, z: 1 }] }]} />
+          <Grip x={ax} y={190} rot={32} s={0.72} arm={60} /><Grip x={bx} y={190} rot={-32} s={0.72} flip arm={60} />
         </g>
       );
     }
-    if (i === 1) return (
-      <g>
-        <Shoe />
-        {lace(`M140,112 Q150,104 158,100 C170,92 ${lerp(190, 220, k)},${lerp(70, 80, k)} ${lerp(205, 236, k)},${lerp(55, 70, k)}`, LACE_A)}
-        {lace(`M180,112 Q170,104 162,100 C150,92 ${lerp(130, 100, k)},${lerp(70, 80, k)} ${lerp(115, 84, k)},${lerp(55, 70, k)}`, LACE_B)}
-        {knot}
-        <Arrow d="M226,40 C238,52 240,62 236,70" c={LACE_A} />
-        <Arrow d="M94,40 C82,52 80,62 84,70" c={LACE_B} />
-      </g>
-    );
-    const ear = (side: -1 | 1, c: string, size = 1) => lace(`M160,100 C${160 + side * 20},${100 - 40 * size} ${160 + side * 60 * size},${100 - 34 * size} ${160 + side * 50 * size},${100 - 6 * size} C${160 + side * 40 * size},${100 + 12 * size} ${160 + side * 18},${104} 160,100`, c);
-    const tail = (side: -1 | 1, c: string) => lace(`M160,100 C${160 + side * 14},120 ${160 + side * 30},150 ${160 + side * 40},176`, c);
+    if (i === 1) {
+      const pull = part(k, 0.6, 1);
+      return (
+        <g><Shoe /><Ropes w={6} list={tie(pull, part(k, 0, 0.6))} />
+          {pull > 0 ? <g><Arrow d="M244,196 l26,14" c={LACE_A} w={3} dash={false} /><Arrow d="M76,196 l-26,14" c={LACE_B} w={3} dash={false} /></g> : <Arrow d="M196,150 C184,170 164,166 162,146" c={LACE_A} />}
+        </g>
+      );
+    }
+    const over = `M${c[0] - 4},${c[1] - 4} C${c[0]},${c[1] - 56} ${c[0] + 38},${c[1] - 62} ${c[0] + 38},${c[1] - 20} C${c[0] + 38},${c[1]} ${c[0] + 38},${c[1] + 10} ${c[0] + 34},${c[1] + 24}`;
+    const under = `M${c[0] + 34},${c[1] + 24} C${c[0] + 26},${c[1] + 44} ${c[0] - 4},${c[1] + 24} ${c[0] - 40},${c[1] + 66}`;
     if (i === 2) return (
-      <g>
-        <Shoe />{knot}
-        {ear(-1, LACE_A, k)}
-        {tail(-1, LACE_A)}
-        {lace("M160,100 C190,92 220,80 236,70", LACE_B)}
-        <Tx x={92} y={40} s={t("bunny ear", "նապաստակի|ականջ", "ушко")} lang={lang} fill={LACE_A} />
+      <g><Shoe />
+        <Ropes w={6} list={[...base, { c: LACE_B, parts: [{ d: tail(-1), z: 0 }] }, { c: LACE_A, parts: [{ d: ear(1, Math.max(0.05, k)), z: 1 }, { d: tail(1), z: 0 }] }]} />{band}
+        <Grip x={lerp(170, 206, k)} y={lerp(140, 128, k)} rot={-74} s={0.6} arm={60} flip />
+        <Pill x={256} y={52} s={t("bunny ear", "նապաստակի ականջ", "ушко зайчика")} lang={lang} size={9.5} fill="#fff1f2" stroke={LACE_A} color="#9f1239" />
       </g>
     );
-    if (i === 3) {
-      const a = k * Math.PI * 2;
-      return (
-        <g>
-          <Shoe />{knot}
-          {ear(-1, LACE_A)}
-          {tail(-1, LACE_A)}
-          {lace(`M160,100 C${168 + Math.cos(a) * 14},${82 + Math.sin(a) * 14} ${150 + Math.cos(a + 1) * 16},${80 + Math.sin(a + 1) * 10} ${140 + Math.cos(a) * 30},${70 + Math.sin(a) * 18}`, LACE_B)}
-          <Arrow d="M118,58 C130,40 160,44 166,66" c={LACE_B} />
-        </g>
-      );
-    }
-    if (i === 4) return (
-      <g>
-        <Shoe />{knot}
-        {ear(-1, LACE_A)}
-        {tail(-1, LACE_A)}
-        {ear(1, LACE_B, k)}
-        {tail(1, LACE_B)}
-        <circle cx={160} cy={96} r={7} fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="3 3" />
+    if (i === 3) return (
+      <g><Shoe />
+        <Ropes w={6} list={[...base, { c: LACE_A, parts: [{ d: ear(1, 1), z: 1 }, { d: tail(1), z: 0 }] }, { c: LACE_B, parts: [{ d: over, z: 2, k: part(k, 0, 0.6) }, { d: under, z: 0, k: part(k, 0.6, 1) }] }]} />{band}
+        <Arrow d="M136,112 C142,66 190,56 212,86" c={LACE_B} />
       </g>
     );
-    const sz = lerp(1, 0.8, k);
+    const pull = i === 5 ? k : 0, size = lerp(1, 1.12, pull);
     return (
-      <g>
-        <Shoe />{knot}
-        {ear(-1, LACE_A, sz)}{tail(-1, LACE_A)}
-        {ear(1, LACE_B, sz)}{tail(1, LACE_B)}
-        <Arrow d="M110,60 h-30" c="#7c3aed" /><Arrow d="M210,60 h30" c="#7c3aed" />
-        <Mark x={160} y={40} ok r={12} />
+      <g><Shoe />
+        <Ropes w={6} list={[...base, { c: LACE_A, parts: [{ d: ear(1, size), z: 1 }, { d: tail(1), z: 0 }] }, { c: LACE_B, parts: [{ d: ear(-1, i === 4 ? Math.max(0.05, k) : size), z: 1 }, { d: tail(-1), z: 0 }] }]} />
+        <g transform={`translate(${c[0]},${c[1]}) scale(${lerp(1.3, 1, i === 5 ? k : 0)}) translate(${-c[0]},${-c[1]})`}>{band}</g>
+        {i === 4 ? <circle cx={c[0]} cy={c[1]} r={17} fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="4 4" /> : (
+          <g>
+            <Grip x={c[0] + 78 * size} y={c[1] - 6} rot={-80} s={0.6} arm={60} flip /><Grip x={c[0] - 78 * size} y={c[1] - 6} rot={80} s={0.6} arm={60} />
+            <Mark x={160} y={36} ok r={13} />
+          </g>
+        )}
       </g>
     );
   },
@@ -410,40 +509,57 @@ const shoelaces: Mech = {
 
 const Road = ({ lang, man }: { lang: "en" | "hy" | "ru"; man?: "green" | "red" }) => (
   <g>
-    <rect x={0} y={0} width={320} height={50} fill="#e7e5e4" />
-    <rect x={0} y={50} width={320} height={120} fill="#475569" />
-    <rect x={0} y={170} width={320} height={50} fill="#e7e5e4" />
-    <line x1={0} y1={110} x2={320} y2={110} stroke="#fde047" strokeWidth="3" strokeDasharray="14 10" />
-    {Array.from({ length: 6 }, (_, k) => <rect key={k} x={136} y={56 + k * 19} width={48} height={10} fill="#f8fafc" />)}
+    <rect width={320} height={220} fill="#575e68" />
+    {[0, 172].map((y) => (
+      <g key={y}>
+        <rect y={y} width={320} height={48} fill="#d9d4cb" />
+        <path d={`M0,${y + 16} H320 M0,${y + 32} H320 ${Array.from({ length: 10 }, (_, j) => `M${j * 34 + 8},${y} V${y + 48}`).join(" ")}`} stroke="#bdb6a8" strokeWidth="0.9" />
+        <rect y={y ? 170 : 46} width={320} height={4} fill="#a8a29a" />
+      </g>
+    ))}
+    <path d="M0,110 H126 M194,110 H320" stroke="#f8fafc" strokeWidth="2.5" strokeDasharray="16 10" />
+    {Array.from({ length: 6 }, (_, k) => <rect key={k} x={134} y={55 + k * 19.4} width={52} height={10} fill="#f4f6f8" />)}
+    <path d="M124,113 V168 M196,52 V107" stroke="#f8fafc" strokeWidth="3.5" />
     {man ? (
-      <g>
-        <rect x={214} y={176} width={22} height={36} rx={4} fill="#1e293b" />
-        <circle cx={225} cy={186} r={6} fill={man === "red" ? RED : "#334155"} />
-        <circle cx={225} cy={202} r={6} fill={man === "green" ? "#22c55e" : "#334155"} />
+      <g transform="translate(206,4)">
+        <Block x={0} y={0} w={19} h={38} color="#1f2937" rx={4} />
+        <circle cx={9.5} cy={10} r={7} fill={man === "red" ? "#ef4444" : "#3b1414"} /><circle cx={9.5} cy={28} r={7} fill={man === "green" ? "#22c55e" : "#0f2f1b"} />
+        <path d="M9.5,6 v5 M9.5,11 l-1.6,4 M9.5,11 l1.6,4 M7.4,8 h4.2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" opacity={man === "red" ? 1 : 0.15} />
+        <path d="M9.5,24 v5 M9.5,29 l-3,4 M9.5,29 l3,4 M6.6,27.6 l5.8,-2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" opacity={man === "green" ? 1 : 0.15} />
       </g>
     ) : null}
-    <Tx x={30} y={30} s={t("pavement", "մայթ", "тротуар")} lang={lang} size={8} fill="#57534e" />
+    <Tx x={34} y={27} s={t("pavement", "մայթ", "тротуар")} lang={lang} size={9} fill="#57534e" />
   </g>
 );
 
 /** A car seen from above, moving along x (dir 1 = to the right). */
-const Car = ({ x, y, dir, color }: { x: number; y: number; dir: 1 | -1; color: string }) => (
-  <g transform={`translate(${x},${y}) scale(${dir},1)`}>
-    <rect x={-26} y={-13} width={52} height={26} rx={8} fill={color} />
-    <rect x={2} y={-10} width={14} height={20} rx={3} fill="#bae6fd" />
-    <rect x={-20} y={-10} width={10} height={20} rx={3} fill="#bae6fd" />
-    <circle cx={26} cy={-8} r={2.5} fill="#fde047" /><circle cx={26} cy={8} r={2.5} fill="#fde047" />
+const Car = ({ x, y, dir, color, brake }: { x: number; y: number; dir: 1 | -1; color: string; brake?: boolean }) => (
+  <g transform={`translate(${x},${y}) scale(${dir * 1.15},1.15)`}>
+    <ellipse cx={2} cy={4} rx={36} ry={17} fill="url(#lit-shadow)" />
+    {[-18, 17].map((wx) => [-14.5, 12.5].map((wy) => <rect key={`${wx}${wy}`} x={wx - 4} y={wy} width={8} height={3} rx={1} fill="#111827" />))}
+    <Lit d="M-29,-9 Q-29,-14 -22,-14 H18 Q29,-13 30,-6 V6 Q29,13 18,14 H-22 Q-29,14 -29,9 Z" c={color} />
+    <path d="M10,-11 Q15,0 10,11 L3,8.6 Q6,0 3,-8.6 Z M-21,-10 Q-24,0 -21,10 L-15,8 Q-17,0 -15,-8 Z" fill="#1e293b" opacity="0.85" />
+    <path d="M1,-12.4 H-13 L-11,-10 H0 Z M1,12.4 H-13 L-11,10 H0 Z" fill="#1e293b" opacity="0.75" />
+    <path d="M28,-10 l2,4 M28,10 l2,-4" stroke="#fef9c3" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M-28.6,-10 v5 M-28.6,10 v-5" stroke={brake ? "#ff3b3b" : "#7f1d1d"} strokeWidth="2.6" strokeLinecap="round" />
   </g>
 );
 
-/** The child from above: head and shoulders, with a view cone when looking. */
-const KidTop = ({ x, y, look }: { x: number; y: number; look?: "left" | "right" }) => (
-  <g>
-    {look ? <path d={look === "left" ? `M${x},${y} L${x - 120},${y - 70} L${x - 120},${y + 10} Z` : `M${x},${y} L${x + 120},${y - 90} L${x + 120},${y - 10} Z`} fill="#fde047" opacity="0.35" /> : null}
-    <ellipse cx={x} cy={y + 4} rx={13} ry={8} fill="#6366f1" />
-    <circle cx={x} cy={y} r={7} fill="#78350f" />
-  </g>
-);
+/** The child from above with a school bag; `look` turns the head and shows what is in view, `walk` moves the feet. */
+const KidTop = ({ x, y, look, walk }: { x: number; y: number; look?: "left" | "right"; walk?: number }) => {
+  const side = look === "left" ? -1 : 1, st = walk === undefined ? 0 : Math.sin(walk / 5) * 6;
+  return (
+    <g>
+      {look ? <path d={`M${x},${y} L${x + side * 150},${y - 104} L${x + side * 150},${y - 6} Z`} fill="#fde047" opacity="0.32" /> : null}
+      <ellipse cx={x + 2} cy={y + 4} rx={17} ry={12} fill="url(#lit-shadow)" />
+      <ellipse cx={x - 5} cy={y - st} rx={3.2} ry={6} fill="#1f2937" /><ellipse cx={x + 5} cy={y + st} rx={3.2} ry={6} fill="#1f2937" />
+      <Lit d={`${bone([x - 12, y], [x - 13, y + st - 3], 3.6, 2.6)} ${bone([x + 12, y], [x + 13, y - st - 3], 3.6, 2.6)}`} c="#4f8fe0" />
+      <Lit d={`M${x - 13},${y - 5} Q${x},${y - 9} ${x + 13},${y - 5} Q${x + 17},${y} ${x + 13},${y + 5} Q${x},${y + 8} ${x - 13},${y + 5} Q${x - 17},${y} ${x - 13},${y - 5} Z`} c="#4f8fe0" />
+      <Block x={x - 9} y={y + 3} w={18} h={9} rx={3} color="#e0662f" />
+      <g transform={`rotate(${look ? side * 70 : 0} ${x} ${y})`}><path d={`M${x - 1.8},${y - 7} l1.8,-2.6 l1.8,2.6 Z`} fill={SKIN_D} /><Ball x={x} y={y} r={7.4} color="#5b3a21" /></g>
+    </g>
+  );
+};
 
 const crossroad: Mech = {
   title: t("Crossing the road", "Ճանապարհն անցնելը", "Переходим дорогу"),
@@ -458,55 +574,52 @@ const crossroad: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
+    const stop = (q: number) => 1 - (1 - Math.min(1, q / 0.6)) ** 2;
+    const near = <Car x={86} y={140} dir={1} color="#e2762d" brake />, away = <Car x={236} y={80} dir={-1} color="#7a5fc9" brake />;
     if (i === 0) return (
       <g>
-        <Road lang={lang} man="green" />
-        <rect x={132} y={52} width={56} height={116} fill="none" stroke="#22c55e" strokeWidth="3" strokeDasharray="6 4" className="sim-pulse" />
-        <KidTop x={lerp(60, 160, k)} y={196} />
-        <Pill x={70} y={140} s={t("zebra crossing", "«զեբր»", "«зебра»")} lang={lang} w={90} fill="#dcfce7" stroke="#16a34a" color="#15803d" />
+        <Road lang={lang} man="red" />
+        <rect x={128} y={50} width={64} height={120} rx={3} fill="none" stroke="#22c55e" strokeWidth="3" strokeDasharray="8 5" strokeDashoffset={-p * 26} />
+        <g transform={`rotate(90 ${lerp(30, 160, k)} 200)`}><KidTop x={lerp(30, 160, k)} y={200} walk={k < 1 ? k * 130 : undefined} /></g>
+        <Pill x={62} y={142} s={t("zebra crossing", "«զեբր»", "«зебра»")} lang={lang} w={90} size={9.5} fill="#dcfce7" stroke={GREEN} color="#15803d" />
       </g>
     );
     if (i === 1) return (
       <g>
         <Road lang={lang} man="red" />
-        <KidTop x={160} y={lerp(206, 184, k)} />
-        <Pill x={250} y={140} s={t("STOP", "ԿԱՆԳ", "СТОП")} lang={lang} w={60} fill="#fee2e2" stroke={RED} color={RED} size={10} />
+        <Car x={lerp(-60, 390, p)} y={140} dir={1} color="#e2762d" /><Car x={lerp(400, -60, cyc(p, 0.4))} y={80} dir={-1} color="#4c9a6a" />
+        <KidTop x={160} y={lerp(206, 190, k)} walk={k < 1 ? k * 16 : undefined} />
+        <Pill x={250} y={200} s={t("STOP", "ԿԱՆԳ", "СТОП")} lang={lang} w={64} fill="#fee2e2" stroke={RED} color={RED} size={11} />
       </g>
     );
     if (i === 2) return (
       <g>
-        <Road lang={lang} man="green" />
-        <Car x={lerp(-30, 100, k)} y={140} dir={1} color="#f97316" />
-        <KidTop x={160} y={184} look="left" />
-        <Tx x={60} y={205} s={t("look LEFT", "նայի՛ր ՁԱԽ", "смотри НАЛЕВО")} lang={lang} size={10} fill="#a16207" />
+        <Road lang={lang} man="green" /><Car x={lerp(-50, 86, stop(p))} y={140} dir={1} color="#e2762d" brake />
+        <KidTop x={160} y={190} look="left" />
+        <Tx x={62} y={202} s={t("look LEFT", "նայի՛ր ՁԱԽ", "смотри НАЛЕВО")} lang={lang} size={12} fill="#854d0e" />
       </g>
     );
     if (i === 3) return (
       <g>
-        <Road lang={lang} man="green" />
-        <Car x={100} y={140} dir={1} color="#f97316" />
-        <Car x={lerp(350, 225, k)} y={80} dir={-1} color="#8b5cf6" />
-        <KidTop x={160} y={184} look="right" />
-        <Tx x={262} y={205} s={t("look RIGHT", "նայի՛ր ԱՋ", "смотри НАПРАВО")} lang={lang} size={10} fill="#a16207" />
+        <Road lang={lang} man="green" />{near}<Car x={lerp(370, 236, stop(p))} y={80} dir={-1} color="#7a5fc9" brake />
+        <KidTop x={160} y={190} look="right" />
+        <Tx x={256} y={202} s={t("look RIGHT", "նայի՛ր ԱՋ", "смотри НАПРАВО")} lang={lang} size={12} fill="#854d0e" />
       </g>
     );
     if (i === 4) return (
       <g>
-        <Road lang={lang} man="green" />
-        <Car x={100} y={140} dir={1} color="#f97316" />
-        <Car x={225} y={80} dir={-1} color="#8b5cf6" />
-        <KidTop x={160} y={184} look="left" />
-        {[0, 1, 2].map((r) => <path key={r} d={`M${178 + r * 6},${176} a${8 + r * 5},${8 + r * 5} 0 0 1 0,${16}`} stroke="#0ea5e9" strokeWidth="2" fill="none" opacity={((p * 3 + r) % 3) / 3} />)}
-        <Tx x={60} y={205} s={t("left again,|listen", "նորից ձախ,|ականջ դի՛ր", "снова налево,|слушай")} lang={lang} size={9} fill="#a16207" />
+        <Road lang={lang} man="green" />{near}{away}
+        <KidTop x={160} y={190} look="left" />
+        {[0, 1, 2].map((r) => { const f = cyc(p * 2, -r / 3); return <path key={r} d={`M${180 + (1 - f) * 22},${180} a14,14 0 0 1 0,20`} stroke="#0284c7" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity={Math.sin(f * Math.PI)} />; })}
+        <Tx x={62} y={196} s={t("left again,|listen", "նորից ձախ,|ականջ դի՛ր", "снова налево,|слушай")} lang={lang} size={11} fill="#854d0e" />
       </g>
     );
+    const go = Math.min(1, p / 0.88);
     return (
       <g>
-        <Road lang={lang} man="green" />
-        <Car x={100} y={140} dir={1} color="#f97316" />
-        <Car x={225} y={80} dir={-1} color="#8b5cf6" />
-        <KidTop x={160} y={lerp(184, 30, k)} look={p % 0.5 < 0.25 ? "left" : "right"} />
-        <Arrow d="M196,170 V60" c="#16a34a" />
+        <Road lang={lang} man="green" />{near}{away}
+        <KidTop x={160} y={lerp(190, 26, go)} walk={go < 1 ? go * 164 : undefined} look={cyc(p * 2) < 0.5 ? "left" : "right"} />
+        <Arrow d="M204,166 V60" c="#22c55e" w={3} />
       </g>
     );
   },
@@ -514,13 +627,8 @@ const crossroad: Mech = {
 
 /* ---------------- grade 2: butter in a jar ---------------- */
 
-const BigJar = ({ children, tilt = 0 }: { children?: React.ReactNode; tilt?: number }) => (
-  <g transform={`rotate(${tilt} 160 130)`}>
-    <rect x={118} y={62} width={84} height={122} rx={12} fill="#f8fafc" stroke="#94a3b8" strokeWidth="3" />
-    {children}
-    <rect x={112} y={52} width={96} height={14} rx={4} fill="#ef4444" />
-  </g>
-);
+const Lid = ({ x = 160, y = 62, w = 92 }: { x?: number; y?: number; w?: number }) => <g><Block x={x - w / 2} y={y - 6} w={w} h={16} rx={3} color="#d64545" lit="bar" /><path d={Array.from({ length: 12 }, (_, j) => `M${x - w / 2 + 5 + (j * (w - 10)) / 11},${y - 3} v10`).join(" ")} stroke="#7f1d1d" strokeWidth="1" opacity="0.5" /></g>;
+const Butter = ({ x, y, s = 1, rot = 0 }: { x: number; y: number; s?: number; rot?: number }) => <g transform={`translate(${x},${y}) rotate(${rot}) scale(${s})`}><Lit d="M-26,2 C-28,-8 -18,-16 -8,-14 C0,-20 14,-17 18,-11 C28,-9 29,5 21,10 C12,17 -2,15 -10,14 C-20,16 -26,10 -26,2 Z" c="#f7d95c" lit="ball" /></g>;
 
 const butterjar: Mech = {
   title: t("Making butter in a jar", "Կարագ տարայի մեջ", "Масло в банке"),
@@ -535,57 +643,64 @@ const butterjar: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const shake = i === 1 || i === 3 ? wob(p, 4) * 12 : 0;
-    if (i === 0) return (
-      <g>
-        <BigJar><rect x={121} y={184 - 60 * k} width={78} height={60 * k} fill="#fffbeb" /></BigJar>
-        <g transform="rotate(-50 250 50)"><rect x={232} y={20} width={36} height={56} rx={4} fill="#fff" stroke="#3b82f6" strokeWidth="2" /><Tx x={250} y={52} s={t("cream", "սերուցք", "сливки")} lang={lang} size={8} fill="#1d4ed8" /></g>
-        {k < 1 ? <path d={`M222,72 Q190,${80 + k * 10} 170,${120}`} stroke="#fffbeb" strokeWidth="6" fill="none" /> : null}
-        <Tx x={240} y={150} s={t("half full", "մինչև կեսը", "до половины")} lang={lang} fill="#475569" />
-      </g>
-    );
-    if (i === 1) return (
-      <g>
-        <BigJar tilt={shake}><path d={`M121,${126 + shake * 0.6} Q160,${116 - shake} 199,${126 - shake * 0.6} V184 H121 Z`} fill="#fffbeb" /></BigJar>
-        <Hand x={100} y={130} rot={-90 + shake} flip /><Hand x={220} y={130} rot={90 + shake} />
-        <Tx x={160} y={30} s={t("shake!", "թափահարի՛ր", "тряси!")} lang={lang} size={13} fill="#7c3aed" />
-      </g>
-    );
-    if (i === 2) return (
-      <g>
-        <BigJar><path d="M121,96 q10,-10 20,0 q10,-12 20,0 q10,-10 20,0 q10,-8 18,0 V184 H121 Z" fill="#fff" stroke="#e2e8f0" /></BigJar>
-        <Tx x={160} y={30} s={t("whipped cream", "հարած սերուցք", "взбитые сливки")} lang={lang} size={11} />
-        <text x={250} y={130} fontSize="22" fontWeight="900" fill="#94a3b8">5′</text>
-      </g>
-    );
-    if (i === 3) return (
-      <g>
-        <BigJar tilt={shake}>
-          <rect x={121} y={140} width={78} height={44} fill="#fefce8" />
-          <ellipse cx={160 + shake} cy={146} rx={26} ry={16} fill="#fde047" stroke="#ca8a04" strokeWidth="2" />
-        </BigJar>
-        <Pill x={260} y={70} s={t("butter", "կարագ", "масло")} lang={lang} w={60} fill="#fef9c3" stroke="#ca8a04" />
-        <Pill x={260} y={170} s={t("buttermilk", "թան", "пахта")} lang={lang} w={70} fill="#fff" stroke="#94a3b8" />
-      </g>
-    );
-    if (i === 4) return (
-      <g>
-        <BigJar tilt={lerp(0, 55, k)}>
-          <rect x={121} y={150} width={78} height={34 * (1 - k)} fill="#fefce8" />
-          <ellipse cx={160} cy={160} rx={26} ry={16} fill="#fde047" stroke="#ca8a04" strokeWidth="2" />
-        </BigJar>
-        <path d="M244,140 h44 l-6,60 h-32 Z" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="2" />
-        <rect x={252} y={200 - 30 * k} width={28} height={30 * k} fill="#fefce8" />
-        <Tx x={266} y={130} s={t("buttermilk", "թան", "пахта")} lang={lang} size={8} />
-      </g>
-    );
+    const CREAM = "#fdf6e3", WHEY = "#f3efda";
+    const desk = <g><Desk y={176} wall="#f4efe6" /><Shadow x={160} y={194} r={46} /></g>;
+    if (i === 0) {
+      const f = part(p, 0.12, 0.7), tilt = -100 * Math.sin(part(p, 0, 0.82) * Math.PI) ** 0.4;
+      return (
+        <g>{desk}
+          <Glass x={160} y={192} w={86} h={124} fill={0.5 * f} c={CREAM} />
+          {p > 0.1 && p < 0.74 ? <Pour from={[204, 42]} to={[168, 192 - 62 * f]} p={p} c={CREAM} w={7} /> : null}
+          <g transform={`rotate(${tilt} 206 40)`}>
+            <Lit d="M206,40 L212,28 H248 L254,40 V104 H206 Z" c="#f8fafc" stroke="#94a3b8" /><path d="M206,58 H254 V88 H206 Z" fill="#3b82d6" />
+            <Tx x={230} y={77} s={t("cream", "սերուցք", "сливки")} lang={lang} size={9.5} fill="#fff" />
+          </g>
+          <path d="M112,130 H120 M112,130 H104" stroke={RED} strokeWidth="2" /><Tx x={62} y={133} s={t("half full", "մինչև կեսը", "до половины")} lang={lang} size={10} fill="#475569" />
+          <g transform="translate(-86,122)"><Lid /></g>
+        </g>
+      );
+    }
+    if (i === 1 || i === 2 || i === 3) {
+      const T = Math.PI * 2, a = p * T * 6, up = Math.sin(a) * (i === 2 ? 5 : 11), slosh = i === 2 ? 0 : Math.sin(a - 0.8);
+      return (
+        <g>{desk}
+          <g transform={`translate(0,${up - 10})`}>
+            <Glass x={160} y={186} w={86} h={124} fill={i === 1 ? 0.5 : i === 3 ? 0.36 : 0} c={i === 3 ? WHEY : CREAM} slope={i === 2 ? 0 : slosh * 9}>
+              {i === 2 ? <Lit d="M117,92 Q124,78 134,86 Q144,74 154,86 Q166,76 176,87 Q190,76 203,94 V176 Q203,186 193,186 H127 Q117,186 117,176 Z" c="#fffaf0" stroke="#e8dcc0" /> : null}
+              {i === 3 ? <Butter x={160 + Math.sin(a - 1.4) * 10} y={150 - Math.sin(a - 0.6) * 7} rot={slosh * 14} /> : null}
+              {i === 1 ? [0, 1, 2, 3, 4].map((j) => <circle key={j} cx={128 + j * 15} cy={120 - Math.max(0, Math.sin(a - 0.8 + j)) * 20} r={2.4} fill={CREAM} stroke="#e8dcc0" strokeWidth="0.5" />) : null}
+            </Glass>
+            <Lid y={64} />
+            <Grip x={112} y={140} rot={62} s={1.15} arm={80} /><Grip x={208} y={140} rot={-62} s={1.15} arm={80} flip />
+          </g>
+          {i === 1 ? <Tx x={160} y={24} s={t("shake!", "թափահարի՛ր", "тряси!")} lang={lang} size={15} fill="#6d28d9" w={900} /> : null}
+          {i === 2 ? <g><Tx x={160} y={24} s={t("whipped cream", "հարած սերուցք", "взбитые сливки")} lang={lang} size={13} /><Dial x={282} y={50} r={24} f={5 / 60} c="#f59e0b" /><Tx x={282} y={88} s={t("5 min", "5 րոպե", "5 мин")} lang={lang} size={10} /></g> : null}
+          {i === 3 ? <g><Pill x={272} y={48} s={t("butter", "կարագ", "масло")} lang={lang} w={60} size={10} fill="#fef3b0" stroke="#ca8a04" /><Pill x={272} y={78} s={t("buttermilk", "թան", "пахта")} lang={lang} w={70} size={10} fill="#fffef6" stroke="#94a3b8" /></g> : null}
+        </g>
+      );
+    }
+    if (i === 4) {
+      const tilt = lerp(0, 66, part(p, 0, 0.6)), pivot: Pt = [172, 122], lip = turn([173, 66], pivot, tilt), left = Math.min(0.36, 1 - (43 / 124) * Math.tan((tilt * Math.PI) / 180));
+      const got = part(p, 0.42, 0.68);
+      return (
+        <g>{desk}
+          <Glass x={130} y={186} w={86} h={120} tilt={tilt} pivot={pivot} fill={0.36 * (1 - got * 0.9)} c={WHEY}><Butter x={134} y={166} rot={-10} /></Glass>
+          <Glass x={258} y={206} w={52} h={70} rx={6} fill={0.62 * got} c={WHEY} />
+          {left < 0.36 && got < 1 ? <Pour from={lip} to={[256, 200 - 44 * got]} p={p} c={WHEY} w={6} /> : null}
+          <Tx x={270} y={128} s={t("buttermilk", "թան", "пахта")} lang={lang} size={10.5} />
+        </g>
+      );
+    }
+    const x = lerp(104, 214, k);
     return (
-      <g>
-        <ellipse cx={160} cy={150} rx={90} ry={30} fill="#d97706" />
-        <ellipse cx={160} cy={144} rx={84} ry={26} fill="#fcd34d" />
-        <path d={`M100,140 q${30 * k},-8 ${60 * k},2 q${20 * k},-6 ${40 * k},0`} stroke="#fef08a" strokeWidth="14" strokeLinecap="round" fill="none" />
-        <rect x={190} y={70} width={60} height={10} rx={4} fill="#94a3b8" transform="rotate(25 220 75)" />
-        <Mark x={160} y={50} ok r={12} />
+      <g><Desk y={96} wall="#f4efe6" />
+        <ellipse cx={160} cy={162} rx={130} ry={46} fill="#f8fafc" /><ellipse cx={160} cy={162} rx={130} ry={46} fill="url(#lit-face)" /><ellipse cx={160} cy={160} rx={106} ry={35} fill="#e8edf2" />
+        <Lit d="M78,158 C70,138 92,124 112,130 C140,120 184,120 210,130 C234,124 252,140 242,160 C240,180 226,188 206,184 C180,192 136,192 112,184 C92,188 80,176 78,158 Z" c="#a8642c" />
+        <Lit d="M84,154 C78,140 96,130 114,136 C142,126 182,126 208,136 C228,130 244,142 236,156 C234,172 222,178 204,174 C180,182 138,182 114,174 C96,178 86,168 84,154 Z" c="#f3d9a8" />
+        {[[120, 150], [150, 164], [186, 146], [212, 160], [140, 142], [176, 168], [100, 156]].map(([a, b]) => <ellipse key={a} cx={a} cy={b} rx={3} ry={1.8} fill="#d9b679" />)}
+        <path d={`M104,154 Q${lerp(104, 130, k)},142 ${lerp(104, 160, k)},154 T${x},152`} stroke="#fbe27a" strokeWidth="24" strokeLinecap="round" fill="none" /><path d={`M106,148 Q${lerp(106, 130, k)},138 ${lerp(106, 160, k)},149 T${x},147`} stroke="#fff6c4" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <g transform={`translate(${x},150) rotate(-28)`}><Lit d="M-4,-7 H64 V6 H4 Q-8,4 -4,-7 Z" c="#cbd5e1" stroke="#7b8a9b" /><Block x={62} y={-6} w={64} h={12} rx={5} color="#3b3330" lit="bar" /><Grip x={92} y={4} rot={10} s={0.95} arm={70} /></g>
+        <Mark x={46} y={48} ok r={13} />
       </g>
     );
   },
@@ -608,40 +723,37 @@ const shadowstick: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const base = { x: 160, y: 150 };
-    const ang0 = -150, ang1 = -115;
-    const ang = i < 2 ? ang0 : i === 2 ? lerp(ang0, ang1, k) : ang1;
-    const tip = (a: number) => ({ x: base.x + Math.cos((a * Math.PI) / 180) * 110, y: base.y + Math.sin((a * Math.PI) / 180) * 50 });
-    const tp = tip(ang), t0 = tip(ang0), t1 = tip(ang1);
-    const stone = (x: number, y: number, label?: string) => (
+    // The picture looks south, so the Sun is in it: east is on the left and the shadow points north, towards us.
+    const base: Pt = [166, 128], go = i < 2 ? 0 : i === 2 ? p : 1;
+    const sun: Pt = [lerp(56, 128, go), lerp(40, 28, go)], tip: Pt = [lerp(252, 172, go), 186];
+    const stone = (x: number, label: string, drop = 1) => (
       <g>
-        <ellipse cx={x} cy={y} rx={8} ry={5} fill="#78716c" stroke="#44403c" />
-        {label ? <text x={x} y={y - 9} textAnchor="middle" fontSize="11" fontWeight="900" fill="#b45309">{label}</text> : null}
+        <Shadow x={x} y={189} r={10 * drop} />
+        <Lit d={`M${x - 10},${186 - (1 - drop * drop) * 60} q2,-9 11,-8 q10,0 9,8 q-1,6 -10,5 q-10,1 -10,-5 Z`} c="#8d8680" lit="ball" />
+        <text x={x} y={208} textAnchor="middle" fontSize="14" fontWeight="900" fill="#fff" stroke="#14532d" strokeWidth="3" paintOrder="stroke">{label}</text>
       </g>
     );
     const W = lang === "hy" ? "Արմ" : lang === "ru" ? "З" : "W";
     const E = lang === "hy" ? "Արլ" : lang === "ru" ? "В" : "E";
+    const drive = i === 0 ? lerp(-34, 0, k) : 0;
     return (
       <g>
-        <rect width={320} height={220} fill="#bbf7d0" />
-        <Sun x={lerp(290, 250, i < 2 ? 0 : i === 2 ? k : 1)} y={28} p={p} />
-        {i === 0 ? (
-          <line x1={base.x} y1={base.y} x2={base.x} y2={lerp(60, 70, k)} stroke={WOOD} strokeWidth="5" strokeLinecap="round" />
-        ) : (
-          <g>
-            <line x1={base.x} y1={base.y} x2={tp.x} y2={tp.y} stroke="#334155" strokeWidth="6" strokeLinecap="round" opacity="0.45" />
-            <line x1={base.x} y1={base.y} x2={base.x} y2={70} stroke={WOOD} strokeWidth="5" strokeLinecap="round" />
-          </g>
-        )}
-        {i >= 1 ? stone(t0.x, t0.y, i >= 1 ? W : undefined) : null}
-        {i >= 3 ? stone(t1.x, t1.y, E) : null}
-        {i === 2 ? <text x={40} y={200} fontSize="16" fontWeight="900" fill="#475569">{`${Math.round(k * 20)} min`}</text> : null}
-        {i >= 4 ? <line x1={t0.x} y1={t0.y} x2={lerp(t0.x, t1.x + (t1.x - t0.x) * 0.6, i === 4 ? k : 1)} y2={lerp(t0.y, t1.y + (t1.y - t0.y) * 0.6, i === 4 ? k : 1)} stroke="#b45309" strokeWidth="3" strokeDasharray="6 4" /> : null}
+        <Sky /><Sun x={sun[0]} y={sun[1]} p={p} />
+        <path d="M0,86 Q60,60 130,80 T260,74 T330,84 V100 H0 Z" fill="#8fae8f" opacity="0.8" />
+        <Ground y={84} />
+        <Tx x={270} y={100} s={t("south", "հարավ", "юг")} lang={lang} size={9} fill="#14532d" />
+        {i ? <path d={`M${base[0] - 3},${base[1]} L${tip[0] - 1.5},${tip[1]} L${tip[0] + 1.5},${tip[1]} L${base[0] + 3},${base[1]} Z`} fill="#0f2a14" opacity="0.5" /> : null}
+        {i >= 4 ? <line x1={252} y1={187} x2={lerp(252, 60, i === 4 ? k : 1)} y2={187} stroke="#fde68a" strokeWidth="3.5" strokeDasharray="8 5" /> : null}
+        {i >= 1 ? stone(252, W, i === 1 ? Math.min(1, p * 2.5) : 1) : null}
+        {i >= 3 ? stone(172, E, i === 3 ? Math.min(1, p * 2.5) : 1) : null}
+        <g transform={`translate(0,${drive})`}><Lit d={`M${base[0] - 3.4},${54} L${base[0] + 2.6},53 L${base[0] + 3.4},${base[1] - drive} H${base[0] - 3.4} Z`} c="#8a5a2b" lit="rod" /><path d={`M${base[0]},76 l7,-6`} stroke="#6b4526" strokeWidth="2.5" strokeLinecap="round" />{i === 0 ? <Grip x={base[0]} y={74} rot={-90} s={0.8} arm={120} flip /> : null}</g>
+        <ellipse cx={base[0]} cy={base[1]} rx={9} ry={3} fill="#7a5a34" />
+        {i === 2 ? <g><Dial x={36} y={160} r={26} f={p / 3} c="#fbbf24" /><Tx x={100} y={164} s={t(`${Math.round(p * 20)} min`, `${Math.round(p * 20)} րոպե`, `${Math.round(p * 20)} мин`)} lang={lang} size={14} fill="#fff" w={900} /></g> : null}
         {i === 5 ? (
           <g>
-            <Kid x={(t0.x + t1.x) / 2 + 10} y={196} arms={[80, 80]} />
-            <Arrow d={`M${(t0.x + t1.x) / 2 + 10},150 L${(t0.x + t1.x) / 2 + 26},${lerp(140, 70, k)}`} c="#dc2626" w={3} dash={false} />
-            <Pill x={250} y={110} s={t("North", "Հյուսիս", "Север")} lang={lang} w={66} fill="#fee2e2" stroke={RED} color={RED} />
+            <Kid x={212} y={194} s={1.5} arms={[56, 56]} />
+            <Arrow d={`M212,198 V${lerp(200, 217, k)}`} c="#dc2626" w={4} dash={false} />
+            <Pill x={110} y={210} s={t("North: towards us", "Հյուսիսը՝ դեպի մեզ", "Север — к нам")} lang={lang} w={70} size={9.5} fill="#fee2e2" stroke={RED} color={RED} />
           </g>
         ) : null}
       </g>
@@ -651,22 +763,23 @@ const shadowstick: Mech = {
 
 /* ---------------- grade 3: stopping a nosebleed ---------------- */
 
-const Face = ({ x, y, lean, pinch, blood }: { x: number; y: number; lean: number; pinch?: boolean; blood?: number }) => (
-  <g transform={`rotate(${lean} ${x} ${y + 40})`}>
-    <rect x={x - 20} y={y + 20} width={40} height={60} rx={12} fill="#22c55e" />
-    <circle cx={x} cy={y} r={24} fill={SKIN} />
-    <path d={`M${x - 24},${y - 4} a24,24 0 0 1 48,0 q-24,-14 -48,0 Z`} fill="#78350f" />
-    <path d={`M${x + 22},${y - 2} l8,8 l-8,3`} fill={SKIN} stroke={SKIN_D} />
-    <circle cx={x + 10} cy={y - 6} r={2} fill={INK} />
-    {blood ? <path d={`M${x + 26},${y + 9} q2,${6 * blood} 0,${12 * blood}`} stroke={RED} strokeWidth="3" fill="none" strokeLinecap="round" /> : null}
-    {pinch ? (
-      <g>
-        <line x1={x + 20} y1={y + 40} x2={x + 31} y2={y + 6} stroke={SKIN_D} strokeWidth="6" strokeLinecap="round" />
-        <circle cx={x + 31} cy={y + 6} r={4} fill={SKIN} stroke={SKIN_D} />
-      </g>
-    ) : null}
-  </g>
-);
+/** The seated patient, large; `pinch` closes the nose with thumb and finger. */
+const Patient = ({ lean, pinch = 0, blood = 0, p, ghost, open }: { lean: number; pinch?: number; blood?: number; p: number; ghost?: boolean; open?: boolean }) => {
+  const pose = { hip: [104, 196] as Pt, u: 2.35, kid: true, lean, nod: lean * 0.4 }, nose = faceAt(pose, [6.4, 1.7]);
+  const hand: Pt = [lerp(150, nose[0] - 2, pinch), lerp(176, nose[1] + 23, pinch)];
+  return (
+    <g opacity={ghost ? 0.4 : 1}>
+      <Side {...pose} feet={[[158, 246], [150, 246]]} hands={[hand, [150, 180]]} shirt="#4c9a6a" pants="#3b4a63" open={open} />
+      {pinch > 0.9 ? <g><Lit d={bone([hand[0] + 1, hand[1] - 9], [nose[0] + 2.5, nose[1]], 2.6, 2.1)} c={SKIN} stroke={SKIN_D} sw={0.7} /><Lit d={bone([hand[0] + 3, hand[1] - 5], [nose[0] + 5, nose[1] + 3], 2.5, 2)} c={SKIN} stroke={SKIN_D} sw={0.7} /></g> : null}
+      {blood > 0 ? (
+        <g>
+          <path d={`M${nose[0]},${nose[1] + 1.5} l0.6,4`} stroke="#b91c1c" strokeWidth="2" strokeLinecap="round" />
+          {ghost ? null : [0, 0.5].map((q) => { const f = cyc(p * 2, q); return <Drop key={q} x={nose[0] + 0.6} y={nose[1] + 7 + f * f * (182 - nose[1])} s={2.6} fill="#b91c1c" />; })}
+        </g>
+      ) : null}
+    </g>
+  );
+};
 
 const nosebleed: Mech = {
   title: t("Stopping a nosebleed", "Քթից արյունահոսությունը կանգնեցնելը", "Как остановить кровь из носа"),
@@ -681,41 +794,51 @@ const nosebleed: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const chair = <path d="M100,200 V150 h70 M100,150 V90" stroke={WOOD} strokeWidth="6" fill="none" strokeLinecap="round" />;
+    const room = (
+      <g>
+        <Desk y={204} wall="#edf4f1" top="#cbb28d" />
+        <Block x={56} y={82} w={12} h={138} color="#8a5a2b" rx={4} lit="rod" /><Block x={58} y={200} w={96} h={12} color="#8a5a2b" rx={4} />
+      </g>
+    );
+    const bowl = <g><Shadow x={196} y={214} r={30} /><Lit d="M166,192 H228 Q226,214 210,216 H184 Q168,214 166,192 Z" c="#e2e8f0" stroke="#94a3b8" /></g>;
     if (i === 0) return (
-      <g>{chair}<Face x={130} y={70} lean={0} blood={0.6 + 0.4 * k} /><Adult x={250} y={205} arms={[30, 120]} /></g>
+      <g>{room}<Adult x={262} y={214} s={2.3} hands={[[lerp(238, 214, k), lerp(150, 118, k)], null]} mood="talk" /><Patient lean={lerp(-2, 4, k)} blood={1} p={p} /></g>
     );
     if (i === 1) return (
-      <g>
-        {chair}
-        <Face x={130} y={70} lean={lerp(0, 25, k)} blood={1} />
-        <g opacity="0.35"><Face x={130} y={70} lean={-25} /></g>
-        <Mark x={230} y={70} ok r={12} /><Tx x={230} y={98} s={t("forward", "առաջ", "вперёд")} lang={lang} fill={GREEN} />
-        <Mark x={60} y={50} ok={false} r={12} /><Tx x={60} y={78} s={t("not back", "ոչ թե հետ", "не назад")} lang={lang} fill={RED} />
+      <g>{room}{bowl}
+        <Patient lean={-24} p={p} blood={1} ghost />
+        <Patient lean={lerp(4, 24, k)} blood={1} p={p} />
+        <Mark x={256} y={62} ok r={14} /><Tx x={256} y={94} s={t("forward", "առաջ", "вперёд")} lang={lang} fill={GREEN} size={12} />
+        <Mark x={30} y={26} ok={false} r={12} /><Tx x={48} y={30} s={t("not back", "ոչ թե հետ", "не назад")} lang={lang} fill={RED} size={11} anchor="start" />
       </g>
     );
     if (i === 2) return (
-      <g>{chair}<Face x={130} y={70} lean={25} pinch /><Tx x={250} y={60} s={t("soft part|of the nose", "քթի|փափուկ մասը", "мягкая часть|носа")} lang={lang} /><Arrow d="M236,72 C220,84 200,96 176,96" c="#7c3aed" /></g>
+      <g>{room}{bowl}<Patient lean={24} pinch={k} p={p} open />
+        <Tx x={262} y={40} s={t("soft part|of the nose", "քթի|փափուկ մասը", "мягкая часть|носа")} lang={lang} size={11.5} />
+        <Arrow d="M256,62 C246,88 216,106 182,116" c="#7c3aed" />
+        {k > 0.95 ? [0, 0.5].map((q) => { const f = cyc(p * 2, q); return <path key={q} d={`M${180 + f * 24},${140 + f * 8} q6,3 12,1`} stroke="#60a5fa" strokeWidth="2" fill="none" strokeLinecap="round" opacity={1 - f} />; }) : null}
+      </g>
     );
-    if (i === 3) {
-      const a = k * Math.PI * 2;
-      return (
-        <g>
-          {chair}<Face x={130} y={70} lean={25} pinch />
-          <circle cx={255} cy={80} r={34} fill="#fff" stroke="#94a3b8" strokeWidth="4" />
-          <path d={`M255,46 A34,34 0 ${a > Math.PI ? 1 : 0} 1 ${255 + Math.sin(a) * 34},${80 - Math.cos(a) * 34} L255,80 Z`} fill="#bbf7d0" />
-          <text x={255} y={86} textAnchor="middle" fontSize="16" fontWeight="900" fill={INK}>{Math.round(k * 10)}′</text>
-        </g>
-      );
-    }
+    if (i === 3) return (
+      <g>{room}{bowl}<Patient lean={24} pinch={1} p={p} open />
+        <Dial x={272} y={62} r={36} f={p / 6} c="#86efac" />
+        <Tx x={272} y={118} s={t(`${Math.floor(p * 10)} of 10 min`, `${Math.floor(p * 10)}՝ 10 րոպեից`, `${Math.floor(p * 10)} из 10 мин`)} lang={lang} size={12} w={900} />
+      </g>
+    );
     if (i === 4) return (
-      <g>{chair}<Face x={130} y={70} lean={lerp(25, 10, k)} /><Mark x={250} y={80} ok r={16} /><Tx x={250} y={120} s={t("stopped?", "կանգնե՞լ է", "остановилась?")} lang={lang} /></g>
+      <g>{room}{bowl}<Patient lean={lerp(24, 14, k)} pinch={1 - k} p={p} />
+        <Tx x={262} y={52} s={t("stopped?", "կանգնե՞լ է", "остановилась?")} lang={lang} size={13} w={900} />
+        <Mark x={262} y={78} ok r={13} />
+        <Pill x={258} y={122} s={t("no: 10 min more", "ոչ՝ ևս 10 րոպե", "нет: ещё 10 мин")} lang={lang} w={90} size={9.5} fill="#fff7ed" stroke="#f97316" color="#9a3412" />
+      </g>
     );
     return (
-      <g>
-        {chair}<Face x={130} y={70} lean={5} />
-        <g transform="translate(250,70)"><circle r={22} fill="#fee2e2" stroke={RED} strokeWidth="3" /><line x1={-15} y1={-15} x2={15} y2={15} stroke={RED} strokeWidth="4" /></g>
-        <Tx x={250} y={112} s={t("no nose|blowing today", "այսօր քիթդ|մի՛ փչիր", "сегодня|не сморкаться")} lang={lang} size={8.5} fill={RED} />
+      <g>{room}<Patient lean={2 + wob(p, 1)} p={p} />
+        <g transform="translate(250,64)">
+          <Lit d="M-22,16 L-16,-14 Q-8,-22 0,-13 Q9,-24 16,-12 L22,16 Q0,8 -22,16 Z" c="#f8fafc" stroke="#94a3b8" /><path d="M-8,-10 L-10,10 M4,-12 L6,10" stroke="#cbd5e1" strokeWidth="1.4" />
+          <circle r={31} fill="none" stroke={RED} strokeWidth="5" /><path d="M-22,-22 L22,22" stroke={RED} strokeWidth="5" />
+        </g>
+        <Tx x={250} y={116} s={t("no nose|blowing today", "այսօր քիթդ|մի՛ փչիր", "сегодня|не сморкаться")} lang={lang} size={11} fill={RED} />
       </g>
     );
   },
@@ -723,35 +846,40 @@ const nosebleed: Mech = {
 
 /* ---------------- grade 3: a pine cone bird feeder ---------------- */
 
+/** An open cone hanging by its stem: rows of woody scales, each ending in a small point. */
 const Cone = ({ x, y, fat = 0, seeds = 0, s = 1 }: { x: number; y: number; fat?: number; seeds?: number; s?: number }) => {
-  const scales = [];
-  for (let r = 0; r < 6; r++) for (let c = -2; c <= 2; c++) {
-    const w = 26 - Math.abs(r - 2.5) * 4;
-    if (Math.abs(c) * 9 > w) continue;
-    scales.push({ x: x + c * 9 * s, y: y + r * 11 * s });
-  }
+  const rows = [[3, 13], [4, 21], [5, 27], [4, 27], [5, 25], [4, 20], [3, 14], [2, 7]];
   return (
-    <g>
-      <ellipse cx={x} cy={y + 28 * s} rx={26 * s} ry={36 * s} fill="#92400e" />
-      {scales.map((sc, k) => (
-        <g key={k}>
-          <path d={`M${sc.x - 6 * s},${sc.y} q${6 * s},${10 * s} ${12 * s},0`} fill="#b45309" stroke="#78350f" />
-          {fat ? <path d={`M${sc.x - 5 * s},${sc.y + 2 * s} q${5 * s},${6 * s} ${10 * s},0`} fill="#fef9c3" opacity={fat} /> : null}
-          {seeds ? <circle cx={sc.x + ((k * 5) % 7) - 3} cy={sc.y + 4 * s} r={1.8 * s} fill={k % 3 ? "#1c1917" : "#fbbf24"} opacity={seeds} /> : null}
-        </g>
-      ))}
+    <g transform={`translate(${x},${y}) scale(${s})`}>
+      <path d="M0,-6 C22,-2 30,24 26,44 C22,66 8,78 0,82 C-8,78 -22,66 -26,44 C-30,24 -22,-2 0,-6 Z" fill="#3f230f" />
+      {rows.flatMap(([n, half], r) => Array.from({ length: n }, (_, c) => {
+        const u = n > 1 ? (c / (n - 1)) * 2 - 1 : 0, sx = u * half, sy = r * 9.6 + 2 - Math.abs(u) * 3, on = seeds * 28 > (r * 5 + c * 3) % 28;
+        return (
+          <g key={`${r}${c}`} transform={`translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${(-u * 42).toFixed(1)})`}>
+            <path d="M-6.6,0 C-6.6,8 -2.4,11 0,13 C2.4,11 6.6,8 6.6,0 Q0,-4.4 -6.6,0 Z" fill={(r + c) % 2 ? "#a5673a" : "#94582e"} stroke="#4a2912" strokeWidth="0.8" />
+            <path d="M-4,3.4 Q0,0.8 4,3.4" stroke="#d6a271" strokeWidth="1.3" fill="none" />
+            {fat ? <path d="M-6,8 Q-3,13.5 0,12.6 Q3,13.5 6,8 Q0,11.6 -6,8 Z" fill="#fdf6dc" opacity={fat} /> : null}
+            {on ? <ellipse cx={(c % 2) * 3 - 1.5} cy={8.6} rx={1.5} ry={2.6} fill={(r + c) % 3 ? "#2b2320" : "#e0a83a"} transform={`rotate(${c * 40})`} /> : null}
+          </g>
+        );
+      }))}
+      <Block x={-2.4} y={-13} w={4.8} h={10} color="#6b4526" lit="rod" />
     </g>
   );
 };
+const Cord = ({ x, y1, y2 }: { x: number; y1: number; y2: number }) => <g fill="none"><path d={`M${x - 3.4},${y1} h6.8`} stroke="#c0392b" strokeWidth="4" strokeLinecap="round" /><path d={`M${x},${y1} V${y2}`} stroke="#c0392b" strokeWidth="2.4" /></g>;
 
-const Bird = ({ x, y, p, c = "#facc15" }: { x: number; y: number; p: number; c?: string }) => (
-  <g transform={`translate(${x},${y + Math.sin(p * 12) * 1.5})`}>
-    <ellipse cx={0} cy={0} rx={11} ry={8} fill={c} />
-    <circle cx={8} cy={-6} r={6} fill="#1e293b" />
-    <circle cx={10} cy={-7} r={1.5} fill="#fff" />
-    <path d="M14,-6 l5,1 l-5,2 Z" fill="#334155" />
-    <path d="M-10,-2 l-9,-3 l2,6 Z" fill="#475569" />
-    <path d={`M-4,-3 q6,${-6 - Math.sin(p * 20) * 3} 10,0`} fill="#3b82f6" />
+/** A great tit; `flap` 0…1 is one beat of the wings, or none when it sits. */
+const Bird = ({ x, y, rot = 0, flap, dir = 1 }: { x: number; y: number; rot?: number; flap?: number; dir?: 1 | -1 }) => (
+  <g transform={`translate(${x},${y}) scale(${dir},1) rotate(${rot})`}>
+    <path d="M-12,1 L-29,6 L-28,10 L-11,6 Z" fill="#4b5a6b" />
+    <Lit d="M-14,3 C-12,-6 -2,-10 6,-9 C13,-8 15,0 11,6 C6,13 -8,12 -14,3 Z" c="#f1cf45" lit="ball" />
+    <path d="M9,2 C6,7 2,10 -3,11" stroke="#1f2937" strokeWidth="2.4" fill="none" />
+    <path d="M-13,1 C-10,-7 0,-11 6,-9 C2,-5 -6,-1 -13,1 Z" fill="#7d8f55" />
+    <Ball x={10} y={-8} r={7} color="#1d2430" /><ellipse cx={11} cy={-5.6} rx={3.8} ry={2.7} fill="#f8fafc" /><circle cx={12.6} cy={-9.6} r={1.1} fill="#fff" />
+    <path d="M16.4,-9 L22,-7.4 L16.4,-6 Z" fill="#374151" />
+    {flap === undefined ? <path d="M4,-6 C-4,-8 -12,-3 -19,5 C-10,5 -1,4 4,-6 Z" fill="#5f7690" stroke="#e5edf5" strokeWidth="0.8" /> : <path d={`M4,-6 C0,${-6 - 24 * flap} -10,${-8 - 26 * flap} -18,${2 - 34 * flap} C-12,${2 - 10 * flap} -4,2 4,-6 Z`} fill="#5f7690" stroke="#e5edf5" strokeWidth="0.8" />}
+    {flap === undefined ? <path d="M0,10 v6 M4,9 v6" stroke="#6b7280" strokeWidth="1.4" /> : null}
   </g>
 );
 
@@ -769,53 +897,66 @@ const pinecone: Mech = {
   draw: (i, p, lang) => {
     const k = K(p);
     if (i === 0) return (
-      <g>
-        <Cone x={160} y={80} />
-        <path d={`M160,78 C${lerp(200, 160, k)},${lerp(40, 50, k)} 160,40 160,${lerp(20, 30, k)}`} stroke="#dc2626" strokeWidth="3" fill="none" />
-        <ellipse cx={160} cy={22} rx={10} ry={8} fill="none" stroke="#dc2626" strokeWidth="3" />
+      <g><Desk y={190} />
+        <Cone x={160} y={104} />
+        <path d="M156,96 h8" stroke="#c0392b" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M166,97 C190,92 178,82 162,94 C150,80 146,48 160,34 C176,48 170,80 160,94" pathLength={1} strokeDasharray={`${Math.max(0.02, k)} 2`} stroke="#c0392b" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <Grip x={122} y={96} rot={64} s={0.9} arm={90} />{k > 0.95 ? null : <Grip x={lerp(206, 176, k)} y={lerp(96, 40, k)} rot={-70} s={0.9} arm={120} flip />}
       </g>
     );
-    if (i === 1) return (
-      <g>
-        <line x1={160} y1={78} x2={160} y2={22} stroke="#dc2626" strokeWidth="3" />
-        <Cone x={160} y={80} fat={k} />
-        <rect x={210} y={lerp(80, 130, p)} width={50} height={10} rx={4} fill="#94a3b8" transform={`rotate(-30 235 ${lerp(85, 135, p)})`} />
-        <rect x={240} y={150} width={50} height={36} rx={6} fill="#fef9c3" stroke="#ca8a04" />
-        <Tx x={265} y={204} s={t("soft fat", "փափուկ ճարպ", "мягкий жир")} lang={lang} size={8} />
-      </g>
-    );
-    if (i === 2) return (
-      <g>
-        <rect x={60} y={150} width={200} height={40} rx={10} fill="#fde68a" />
-        {Array.from({ length: 40 }, (_, j) => <circle key={j} cx={70 + ((j * 47) % 180)} cy={160 + ((j * 13) % 24)} r={2} fill={j % 3 ? "#1c1917" : "#fbbf24"} />)}
-        <g transform={`rotate(${lerp(0, 90, k)} 160 110)`}><Cone x={160} y={60} fat={1} seeds={k} /></g>
-      </g>
-    );
+    if (i === 1) {
+      const row = cyc(p * 4), y = 78 + p * 66;
+      return (
+        <g><Desk y={186} />
+          <Cord x={136} y1={66} y2={0} /><Cone x={136} y={76} fat={k} s={1.15} />
+          <Lit d="M10,160 H84 L76,204 H18 Z" c="#4f88aa" /><ellipse cx={47} cy={160} rx={37} ry={9} fill="#fdf6dc" stroke="#4f88aa" strokeWidth="2.5" />
+          <Tx x={47} y={186} s={t("soft fat", "փափուկ ճարպ", "мягкий жир")} lang={lang} size={9.5} fill="#fff" />
+          <g transform={`translate(${184 - Math.sin(row * Math.PI) * 14},${y}) rotate(-14)`}>
+            <Lit d="M-24,-5 H40 V5 H-20 Q-28,2 -24,-5 Z" c="#cbd5e1" stroke="#7b8a9b" /><ellipse cx={-16} cy={-4} rx={9} ry={4} fill="#fdf6dc" /><Block x={38} y={-6} w={60} h={12} rx={5} color="#8a5a2b" lit="bar" />
+            <Grip x={62} y={3} rot={-8} s={0.95} arm={80} flip />
+          </g>
+        </g>
+      );
+    }
+    if (i === 2) {
+      const roll = wob(p, 2);
+      return (
+        <g><Desk y={96} />
+          <Shadow x={160} y={186} r={128} />
+          <Lit d="M34,142 H286 L270,196 H50 Z" c="#c9d3dd" /><ellipse cx={160} cy={142} rx={126} ry={26} fill="#dfe6ec" stroke="#94a3b8" strokeWidth="1.5" />
+          {Array.from({ length: 70 }, (_, j) => { const a = j * 2.4, d = Math.sqrt((j + 0.5) / 70); return <ellipse key={j} cx={160 + Math.cos(a) * d * 114} cy={143 + Math.sin(a) * d * 20} rx={3} ry={1.7} fill={["#2b2320", "#e0a83a", "#a47148"][j % 3]} transform={`rotate(${(j * 47) % 180} ${160 + Math.cos(a) * d * 114} ${143 + Math.sin(a) * d * 20})`} />; })}
+          <ellipse cx={160 + roll * 16} cy={148} rx={50} ry={9} fill="url(#lit-shadow)" />
+          <g transform={`translate(${200 + roll * 16},120) rotate(90)`}><Cone x={0} y={0} fat={1} seeds={k} /></g>
+          <FlatHand x={136 + roll * 16} y={88} rot={24} s={1.25} arm={90} />
+        </g>
+      );
+    }
     if (i === 3) return (
-      <g>
-        <rect x={100} y={20} width={120} height={180} rx={10} fill="#e0f2fe" stroke="#64748b" strokeWidth="3" />
-        <line x1={100} y1={80} x2={220} y2={80} stroke="#64748b" strokeWidth="2" />
-        <Cone x={160} y={100} fat={1} seeds={1} s={0.9} />
-        {[0, 1, 2].map((j) => <text key={j} x={120 + j * 40} y={50 + Math.sin(p * 6 + j) * 4} fontSize="14" fill="#38bdf8">*</text>)}
-        <text x={260} y={110} fontSize="18" fontWeight="900" fill="#475569">1 h</text>
+      <g><Desk y={208} wall="#eef2ee" top="#b9a58a" />
+        <Block x={78} y={10} w={150} h={204} rx={10} color="#f3f6f8" stroke="#94a3b8" /><Block x={90} y={22} w={126} h={180} rx={5} color="#dcebf4" />
+        <circle cx={153} cy={30} r={34} fill="url(#mat-glow-cool)" />
+        {[78, 184].map((y) => <Block key={y} x={90} y={y} w={126} h={4} color="#a9c5d6" />)}
+        <Block x={98} y={52} w={20} h={26} color="#7cb27a" rx={3} /><Block x={122} y={44} w={16} h={34} color="#f8fafc" rx={3} /><Block x={176} y={56} w={32} h={22} color="#e8b04b" rx={3} />
+        <ellipse cx={153} cy={184} rx={46} ry={5} fill="#f8fafc" stroke="#94a3b8" />
+        <Cone x={153} y={106} fat={1} seeds={1} s={0.9} />
+        {[0, 1, 2, 3].map((j) => { const f = cyc(p, j / 4); return <path key={j} d={`M${104 + j * 30},${88 + f * 80} q6,5 0,10 q-6,5 0,10`} stroke="#7dbfe3" strokeWidth="1.8" fill="none" opacity={Math.sin(f * Math.PI) * 0.8} />; })}
+        <Dial x={276} y={84} r={28} f={p} /><Tx x={276} y={132} s={t("1 hour", "1 ժամ", "1 час")} lang={lang} size={13} w={900} />
       </g>
     );
+    const swing = i === 4 ? wob(p, 2) * 5 * (1 - p) : wob(p, 1) * 1.5, land = part(p, 0, 0.45), fly = land < 1;
     return (
       <g>
-        <rect width={320} height={220} fill="#e0f2fe" />
-        <path d="M0,40 C80,30 160,50 320,30" stroke={WOOD} strokeWidth="10" fill="none" />
-        <Tree x={40} y={220} s={1.4} fill="#4ade80" />
-        <line x1={170} y1={42} x2={170} y2={80} stroke="#dc2626" strokeWidth="2.5" />
-        <Cone x={170} y={84} fat={1} seeds={1} s={0.85} />
-        <Ground y={200} />
-        {i === 4 ? <g><line x1={280} y1={42} x2={280} y2={200} stroke="#64748b" strokeWidth="2" strokeDasharray="4 3" /><Tx x={292} y={124} s={t("2 m", "2 մ", "2 м")} lang={lang} size={10} anchor="start" /></g> : null}
-        {i === 5 ? (
-          <g>
-            <Bird x={lerp(330, 205, k)} y={lerp(30, 100, k)} p={p} />
-            <Bird x={135} y={112} p={p + 0.3} c="#fde68a" />
-            <path d="M240,170 q10,-12 20,0" stroke="#78716c" strokeWidth="2" fill="none" />
-          </g>
-        ) : null}
+        <Sky /><Ground y={188} />
+        <Tree x={52} y={196} s={1.35} /><Tree x={16} y={204} s={1.1} fill="#2f7d3a" />
+        <Lit d="M320,14 C250,22 200,20 120,34 L118,40 C200,32 256,36 320,32 Z" c="#6b4526" lit="bar" /><path d="M196,27 q-16,14 -34,18 M260,24 q10,-14 26,-18" stroke="#6b4526" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {[[160, 48], [150, 36], [122, 34], [284, 6], [272, 14], [228, 20], [140, 30]].map(([a, b]) => <ellipse key={a} cx={a} cy={b} rx={9} ry={4.4} fill="#4f9a3f" transform={`rotate(${a % 60 - 30} ${a} ${b})`} />)}
+        <g transform={`rotate(${swing} 204 30)`}>
+          <Cord x={204} y1={62} y2={30} /><Cone x={204} y={70} fat={1} seeds={1} s={0.82} />
+          {i === 5 ? <g transform={`rotate(${Math.max(0, wob(p, 5)) * 10} 176 100)`}><Bird x={170} y={98} rot={-34} /></g> : null}
+          {i === 5 && !fly ? <g transform={`rotate(${-Math.max(0, wob(p, 4)) * 10} 236 114)`}><Bird x={238} y={114} rot={-30} dir={-1} /></g> : null}
+        </g>
+        {i === 4 ? <g><path d="M286,38 V190 M280,38 h12 M280,190 h12" stroke="#334155" strokeWidth="2" /><Tx x={278} y={122} s={t("2 m", "2 մ", "2 м")} lang={lang} size={14} anchor="end" w={900} /></g> : null}
+        {i === 5 && fly ? <Bird x={lerp(330, 238, land)} y={lerp(40, 114, land) - Math.sin(land * Math.PI) * 18} dir={-1} rot={-10} flap={(1 + Math.sin(p * 90)) / 2} /> : null}
       </g>
     );
   },
@@ -823,34 +964,15 @@ const pinecone: Mech = {
 
 /* ---------------- grade 4: building and putting out a campfire ---------------- */
 
-const Stones = () => (
-  <g>{Array.from({ length: 10 }, (_, k) => {
-    const a = (k / 10) * Math.PI * 2;
-    return <ellipse key={k} cx={160 + Math.cos(a) * 62} cy={150 + Math.sin(a) * 22} rx={13} ry={8} fill="#a8a29e" stroke="#57534e" />;
-  })}</g>
-);
-const Tinder = ({ o = 1 }: { o?: number }) => (
-  <g opacity={o}>
-    <ellipse cx={160} cy={146} rx={17} ry={10} fill="#fcd34d" stroke="#a16207" strokeWidth="1.5" />
-    {Array.from({ length: 9 }, (_, k) => <path key={k} d={`M${149 + k * 2.6},153 q${(k % 3) * 4 - 4},-10 ${(k % 2 ? 6 : -6)},-17`} stroke="#a16207" strokeWidth="2" fill="none" />)}
+const Bucket = ({ x, y, tilt = 0, full = 1 }: { x: number; y: number; tilt?: number; full?: number }) => (
+  <g transform={`rotate(${tilt} ${x} ${y - 20})`}>
+    <path d={`M${x - 20},${y - 38} Q${x},${y - 64} ${x + 20},${y - 38}`} fill="none" stroke="#64748b" strokeWidth="2.4" />
+    <Lit d={`M${x - 21},${y - 38} H${x + 21} L${x + 16},${y} Q${x},${y + 5} ${x - 16},${y} Z`} c="#5b8fc7" lit="rod" />
+    <ellipse cx={x} cy={y - 38} rx={21} ry={6} fill="#2f5f93" />{full ? <ellipse cx={x} cy={y - 36.5} rx={19} ry={4.6} fill="#a5dcf7" /> : null}
+    <path d={`M${x - 20},${y - 28} Q${x},${y - 22} ${x + 20},${y - 28}`} stroke="#fff" strokeWidth="1.2" fill="none" opacity="0.5" />
   </g>
 );
-const Teepee = ({ n, big }: { n: number; big?: number }) => (
-  <g>
-    {Array.from({ length: n }, (_, k) => {
-      const dx = (k - (n - 1) / 2) * 9;
-      return <line key={k} x1={160 + dx * 2.2} y1={154} x2={160 + dx * 0.15} y2={100} stroke={k % 2 ? "#a16207" : "#854d0e"} strokeWidth="3" strokeLinecap="round" />;
-    })}
-    {big ? [-1, 1].map((s) => <line key={s} x1={160 + s * 50} y1={156} x2={160 + s * 6} y2={lerp(156, 92, big)} stroke="#78350f" strokeWidth="8" strokeLinecap="round" />) : null}
-  </g>
-);
-const Bucket = ({ x, y }: { x: number; y: number }) => (
-  <g>
-    <path d={`M${x - 16},${y - 26} h32 l-4,26 h-24 Z`} fill="#60a5fa" stroke="#1d4ed8" strokeWidth="2" />
-    <path d={`M${x - 16},${y - 26} q16,-16 32,0`} fill="none" stroke="#1d4ed8" strokeWidth="2" />
-    <ellipse cx={x} cy={y - 26} rx={16} ry={4} fill="#bae6fd" />
-  </g>
-);
+const Embers = ({ hot = 0 }: { hot?: number }) => <g><ellipse cx={160} cy={168} rx={50} ry={16} fill="#57534e" /><ellipse cx={156} cy={165} rx={36} ry={10} fill="#8b8680" />{[[132, 168], [150, 162], [172, 170], [186, 164], [160, 172]].map(([a, b]) => <g key={a}><Lit d={bone([a - 9, b], [a + 9, b - 4], 3.6, 3)} c="#292524" lit="bar" />{hot ? <circle cx={a} cy={b} r={3} fill="#f97316" opacity={hot} /> : null}</g>)}</g>;
 
 const campfire: Mech = {
   title: t("A campfire, from start to finish", "Խարույկ՝ սկզբից մինչև վերջ", "Костёр от начала до конца"),
@@ -867,41 +989,72 @@ const campfire: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const ground = <rect width={320} height={220} fill="#d9f99d" />;
-    const pit = <g><ellipse cx={160} cy={150} rx={62} ry={22} fill="#a8a29e" opacity={i === 0 ? k : 1} /><Stones /></g>;
+    const ground = <g><Sky /><path d="M0,92 Q50,62 110,82 T230,76 T320,84 V110 H0 Z" fill="#7fa37c" /><Tree x={24} y={104} s={1.2} /><Tree x={298} y={102} s={1.3} fill="#2f7d3a" /><Tree x={262} y={98} s={0.9} /><Ground y={96} /></g>;
+    const clear = i === 0 ? k : 1;
+    const pit = <g><ellipse cx={160} cy={166} rx={90 * clear} ry={34 * clear} fill="#a98a62" /><ellipse cx={160} cy={165} rx={66 * clear} ry={23 * clear} fill="#7d6547" /><Stones o={i === 0 ? part(p, 0.4, 0.6) : 1} /></g>;
+    const front = <Stones front o={i === 0 ? part(p, 0.4, 0.6) : 1} />;
+    const bucket = <g><Shadow x={284} y={196} r={20} /><Bucket x={284} y={194} /></g>;
+    const grown = (lean: number, near: Pt, hip: Pt = [54, 160]) => <Side hip={hip} u={1.15} lean={lean} nod={8} feet={[[hip[0] - 22, 194], [hip[0] + 12, 192]]} toes={0} hands={[near, [hip[0] + 40, 156]]} shirt="#0f766e" long pants="#3b4a63" hair="#3b3330" />;
     if (i === 0) return (
-      <g>{ground}<Tree x={40} y={110} s={1.1} /><Tree x={290} y={95} /><ellipse cx={160} cy={150} rx={62 * k} ry={22 * k} fill="#a8a29e" /><g opacity={k}><Stones /></g><Tx x={160} y={30} s={t("3 m from anything that can burn", "3 մ այն ամենից, ինչ կարող է այրվել", "3 м от всего, что может гореть")} lang={lang} /></g>
-    );
-    if (i === 1) return (
-      <g>{ground}{pit}<Bucket x={260} y={lerp(120, 170, k)} /><rect x={36} y={110} width={6} height={60} fill={WOOD} transform="rotate(-20 40 140)" /><path d="M48,168 l14,0 l-3,16 l-12,0 Z" fill="#64748b" transform="rotate(-20 40 140)" /><Adult x={280} y={110} /></g>
-    );
-    if (i === 2) return (
-      <g>{ground}{pit}<Bucket x={260} y={170} /><Tinder o={k} /><Pill x={160} y={60} s={t("tinder", "կրակավառելիք", "растопка")} lang={lang} w={90} /></g>
-    );
-    if (i === 3) return (
-      <g>{ground}{pit}<Bucket x={260} y={170} /><Tinder /><Teepee n={Math.max(1, Math.round(7 * k))} /><Pill x={160} y={60} s={t("kindling", "մանրափայտ", "хворост")} lang={lang} w={90} /></g>
-    );
-    if (i === 4) return (
-      <g>{ground}{pit}<Bucket x={260} y={170} /><Tinder /><Teepee n={7} /><Flame x={160} y={152} s={lerp(4, 26, k)} p={p} /><Adult x={84} y={190} arms={[30, 70]} /><Arrow d="M20,60 h60" c="#0ea5e9" /><Tx x={50} y={50} s={t("wind", "քամի", "ветер")} lang={lang} fill="#0369a1" /></g>
-    );
-    if (i === 5) return (
-      <g>{ground}{pit}<Bucket x={260} y={170} /><Teepee n={7} big={k} /><Flame x={160} y={154} s={40} p={p} /><Flame x={148} y={154} s={26} p={p + 0.3} /><Flame x={172} y={154} s={28} p={p + 0.6} /></g>
-    );
-    if (i === 6) return (
-      <g>{ground}{pit}
-        <ellipse cx={160} cy={150} rx={46} ry={14} fill="#44403c" />
-        <g opacity={1 - k}><Flame x={160} y={152} s={30} p={p} /></g>
-        {[0, 1, 2].map((j) => <path key={j} d={`M${150 + j * 10},${130 - p * 30} q6,-10 0,-20 q-6,-10 0,-20`} stroke="#cbd5e1" strokeWidth="3" fill="none" opacity={0.6} />)}
-        <g transform={`rotate(${lerp(0, 60, k)} 230 90)`}><Bucket x={230} y={100} /></g>
-        {k > 0.3 ? <path d="M214,80 q-20,20 -40,60" stroke="#38bdf8" strokeWidth="6" fill="none" strokeLinecap="round" /> : null}
+      <g>{ground}{pit}{front}
+        <path d="M250,158 H298 M250,153 v10 M298,153 v10" stroke="#1e1b4b" strokeWidth="1.8" /><Pill x={160} y={24} s={t("3 m from anything that can burn", "3 մ այն ամենից, ինչ կարող է այրվել", "3 м от всего, что может гореть")} lang={lang} size={9} />
       </g>
     );
+    if (i === 1) {
+      const x = lerp(236, 284, k);
+      return (
+        <g>{ground}{pit}{front}
+          <Walk x={x - 22} y={190} h={104} far={k * 48} hands={[[x, lerp(138, 150, k)], null]} shirt="#0f766e" long hair="#3b3330" lean={lerp(3, 12, k)} />
+          <Bucket x={x + 2} y={lerp(178, 194, k)} />
+          <g transform="rotate(64 60 184)"><Block x={57} y={130} w={6} h={56} color="#a9743d" lit="rod" /><Block x={49} y={126} w={22} h={6} rx={3} color="#8a5a2b" /><Lit d="M47,184 H73 V200 Q72,212 60,218 Q48,212 47,200 Z" c="#94a3b8" /></g>
+        </g>
+      );
+    }
+    if (i === 2 || i === 3) return (
+      <g>{ground}{pit}{bucket}
+        <g transform={i === 2 ? `translate(0,${(1 - k) * -34})` : undefined}><Tinder o={i === 2 ? Math.min(1, k * 3) : 1} /></g>
+        {i === 3 ? <Teepee n={Math.round(9 * k)} /> : null}{front}
+        {i === 2 && k < 1 ? <Grip x={160} y={lerp(100, 134, k)} rot={180} s={0.9} arm={110} /> : null}
+        {i === 2 ? <Pill x={160} y={24} s={t("tinder", "կրակավառելիք", "растопка")} lang={lang} w={90} size={11} /> : <Pill x={160} y={24} s={t("kindling", "մանրափայտ", "хворост")} lang={lang} w={90} size={11} />}
+      </g>
+    );
+    if (i === 4) {
+      const lit = part(k, 0.3, 1);
+      return (
+        <g>{ground}{pit}{bucket}
+          <Tinder burnt={lit * 0.8} /><Teepee n={9} />
+          {lit > 0 ? <g><Flame x={148} y={172} s={lerp(5, 34, lit)} p={p} /><Steam x={160} y={104} p={p} h={60} c="#94a3b8" /></g> : null}
+          {front}
+          {grown(48, [lerp(104, 98, lit), 160])}
+          {lit < 0.3 ? <g><path d="M112,161 L138,166" stroke="#d9a566" strokeWidth="2.6" strokeLinecap="round" /><Flame x={139} y={168} s={11} p={p} /></g> : null}
+          {[0, 1, 2].map((j) => { const f = cyc(p * 2, j / 3); return <path key={j} d={`M${f * 90 - 10},${50 + j * 13} q10,-5 20,0 t20,0`} stroke="#0284c7" strokeWidth="2" fill="none" strokeLinecap="round" opacity={Math.sin(f * Math.PI)} />; })}
+          <Tx x={96} y={42} s={t("wind", "քամի", "ветер")} lang={lang} fill="#075985" size={12} />
+        </g>
+      );
+    }
+    if (i === 5) return (
+      <g>{ground}{pit}{bucket}
+        <Steam x={160} y={96} p={p} n={5} h={80} w={16} c="#94a3b8" />
+        <Embers hot={0.9} /><Flame x={142} y={174} s={48} p={p + 0.3} /><Flame x={180} y={174} s={44} p={p + 0.6} /><Teepee n={7} big={k} burnt /><Flame x={160} y={178} s={66 + 14 * k} p={p} />{front}
+      </g>
+    );
+    if (i === 6) {
+      const on = part(p, 0.08, 0.4), stir = p > 0.52;
+      return (
+        <g>{ground}{pit}<Embers hot={0.9 * (1 - on)} />
+          {on < 1 ? <g opacity={1 - on * 0.5}><Flame x={150} y={172} s={34 * (1 - on)} p={p} /><Flame x={174} y={172} s={28 * (1 - on)} p={p + 0.4} /></g> : null}
+          {on > 0 ? <ellipse cx={160} cy={168} rx={50 * on} ry={16 * on} fill="#38bdf8" opacity="0.28" /> : null}
+          <Steam x={160} y={160} p={p} n={7} h={110} w={26} c="#f1f5f9" />{front}
+          {stir ? <g transform={`rotate(${wob(p, 4) * 9} 236 40)`}><Lit d={bone([238, 44], [164, 168], 3.6, 2.6)} c="#8a5f38" /><Grip x={226} y={64} rot={-48} s={0.85} arm={100} flip /></g> : (
+            <g>{p > 0.08 && p < 0.48 ? <Pour from={[210, 70]} to={[160, 166]} p={p} w={11} /> : null}<Bucket x={238} y={98} tilt={-lerp(10, 82, part(p, 0, 0.12))} full={0} /></g>
+          )}
+        </g>
+      );
+    }
     return (
-      <g>{ground}{pit}
-        <ellipse cx={160} cy={150} rx={46} ry={14} fill="#57534e" />
-        <Hand x={160} y={lerp(70, 110, k)} rot={180} back s={1.1} />
-        {[0, 1, 2].map((j) => <path key={j} d={`M${140 + j * 20},140 v-${8 + j * 2}`} stroke="#60a5fa" strokeWidth="2" strokeDasharray="2 3" />)}
-        <Pill x={260} y={60} s={t("cold = out", "սառն է = հանգած", "холодно = потушен")} lang={lang} w={110} fill="#dcfce7" stroke={GREEN} color="#15803d" />
+      <g>{ground}{pit}<Embers /><ellipse cx={160} cy={168} rx={50} ry={16} fill="#1e3a5f" opacity="0.2" />{front}
+        <FlatHand x={176} y={lerp(70, 126, k)} s={1.35} rot={172} flip={false} arm={110} />
+        <Pill x={160} y={24} s={t("cold = out", "սառն է = հանգած", "холодно = потушен")} lang={lang} w={110} size={11} fill="#dcfce7" stroke={GREEN} color="#15803d" />
       </g>
     );
   },
@@ -922,55 +1075,49 @@ const reefknot: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = K(p);
-    const R = "#e11d48", B = "#2563eb";
-    const rope = (d: string, c: string, w = 9) => (
-      <g>
-        <path d={d} stroke="#0f172a" strokeWidth={w + 2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.25" />
-        <path d={d} stroke={c} strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-    );
+    const R = "#d62f4b", B = "#2f62d6";
+    const bg = <g><rect width={320} height={220} fill="#efe6d6" /><rect width={320} height={220} fill="url(#lit-face)" opacity="0.5" /></g>;
     if (i === 0) return (
-      <g>
-        {rope("M20,120 C80,120 110,120 130,110", B)}
-        {rope("M300,120 C240,120 210,120 190,110", R)}
-        <Hand x={140} y={120} rot={-80} s={0.9} flip /><Hand x={180} y={120} rot={80} s={0.9} />
-        <Tx x={70} y={160} s={t("left hand", "ձախ ձեռք", "левая рука")} lang={lang} fill={B} />
-        <Tx x={250} y={160} s={t("right hand", "աջ ձեռք", "правая рука")} lang={lang} fill={R} />
+      <g>{bg}
+        <Ropes w={11} list={[{ c: B, parts: [{ d: `M-10,120 C40,132 70,112 ${lerp(120, 142, k)},108`, z: 0 }] }, { c: R, parts: [{ d: `M330,120 C280,132 250,112 ${lerp(200, 178, k)},108`, z: 0 }] }]} />
+        <Grip x={lerp(84, 106, k)} y={114} rot={8} s={1.15} arm={90} /><Grip x={lerp(236, 214, k)} y={114} rot={-8} s={1.15} arm={90} flip />
+        <Tx x={70} y={60} s={t("left hand", "ձախ ձեռք", "левая рука")} lang={lang} fill={B} size={13} /><Tx x={250} y={60} s={t("right hand", "աջ ձեռք", "правая рука")} lang={lang} fill={R} size={13} />
       </g>
     );
+    // the first half sits below, the second above; red changes sides after each
+    const first: Knot = { x: 160, y: 118, t: i === 1 ? 0 : i === 2 ? k * 0.5 : i === 3 ? 0.35 : i === 4 ? lerp(0.35, 1, k) : 1, s: 1.15 };
+    const red1 = strand(first, -1, 1), blue1 = strand(first, 1, 1);
+    const go = (a: number, b: number) => (i === 1 ? part(p, a, b) : 1);
     if (i === 1 || i === 2) {
-      const pull = i === 2 ? k : 0;
+      const up: Pt = [lerp(74, 52, i === 2 ? k : 0), 34];
       return (
-        <g>
-          {rope(`M20,${120 + pull * 10} C80,120 120,${120 - 10 * (1 - pull)} 150,112 C170,104 175,128 160,134 C150,138 ${150 - pull * 20},${150 + pull * 10} ${200 + pull * 60},${170 + pull * 10}`, B)}
-          {rope(`M300,${120 + pull * 10} C240,120 200,${110 - 10 * (1 - pull)} 170,108 C150,${lerp(100, 104, i === 1 ? k : 1)} 140,${lerp(116, 122, i === 1 ? k : 1)} 158,126 C170,134 ${150 - pull * 30},${80 - pull * 10} ${120 - pull * 60},${60 - pull * 10}`, R)}
-          {i === 1 ? <Arrow d="M200,70 C170,60 150,90 152,118" c={R} /> : <Tx x={160} y={200} s={t("half knot", "կիսահանգույց", "полуузел")} lang={lang} size={11} />}
+        <g>{bg}
+          <Ropes w={11} list={[
+            { c: B, parts: [{ d: blue1.lead, z: 0 }, { d: blue1.mid, z: 2 }, { d: blue1.end, z: 0 }, { d: blue1.out([320 - up[0], up[1]]), z: 0 }] },
+            { c: R, parts: [{ d: red1.lead, z: 1, k: go(0, 0.25) }, { d: red1.mid, z: 1, k: go(0.25, 0.4) }, { d: red1.end, z: 1, k: go(0.4, 0.55) }, { d: red1.out(up), z: 1, k: go(0.55, 0.8) }] },
+          ]} />
+          {i === 1 ? <Pill x={160} y={200} s={t("right over left", "աջը՝ ձախի վրայով", "правый на левый")} lang={lang} size={11} fill="#ffe4e6" stroke={R} color="#9f1239" /> : (
+            <g><Tx x={160} y={202} s={t("half knot", "կիսահանգույց", "полуузел")} lang={lang} size={14} /><Arrow d="M40,176 H14" w={3} /><Arrow d="M280,176 H306" w={3} /></g>
+          )}
         </g>
       );
     }
-    // Steps 4-6: two interlocked U loops. Blue opens to the left, red opens to the right.
-    const tight = i === 3 ? 0 : i === 4 ? k : 1;
-    const bt = lerp(90, 112, tight), bb = lerp(170, 150, tight);
-    const rt = lerp(108, 121, tight), rb = lerp(152, 141, tight);
-    const bc = lerp(205, 180, tight);
-    const rc = i === 3 ? lerp(275, 115, k) : lerp(115, 140, tight);
-    const blue = `M20,${bt} L${bc - 22},${bt} C${bc + 14},${bt} ${bc + 14},${bb} ${bc - 22},${bb} L20,${bb}`;
-    const red = `M300,${rt} L${rc + 18},${rt} C${rc - 12},${rt} ${rc - 12},${rb} ${rc + 18},${rb} L300,${rb}`;
+    const red2 = strand(first, -1, -1), blue2 = strand(first, 1, -1);
+    // drawn from the outer end inwards, so the red end is laid backwards: its pieces are uncovered one by one
+    const show = (a: number) => i !== 3 || p >= a;
     return (
-      <g>
-        <defs>
-          <clipPath id="reef-low"><rect x={0} y={(rt + rb) / 2} width={320} height={120} /></clipPath>
-        </defs>
-        {rope(blue, B)}
-        {rope(red, R)}
-        <g clipPath="url(#reef-low)">{rope(`M${bc - 22},${bt} C${bc + 14},${bt} ${bc + 14},${bb} ${bc - 22},${bb}`, B)}</g>
-        {i === 3 ? <Arrow d="M285,70 C230,50 170,60 140,100" c={R} /> : null}
-        {i === 4 ? <g><Arrow d="M100,60 h-60" c="#7c3aed" /><Arrow d="M220,60 h60" c="#7c3aed" /></g> : null}
+      <g>{bg}
+        <Ropes w={11} list={[
+          { c: B, parts: [{ d: blue1.lead, z: 0 }, { d: blue1.mid, z: 2 }, { d: blue1.end, z: 0 }, { d: blue2.end, z: 0 }, { d: blue2.mid, z: 2 }, { d: blue2.lead, z: 0 }] },
+          { c: R, parts: [{ d: red1.lead, z: 1 }, { d: red1.mid, z: 1 }, { d: red1.end, z: 1 }, ...(show(0.12) ? [{ d: red2.end, z: 1 }] : [{ d: red1.out([74, 34]), z: 1 }]), ...(show(0.3) ? [{ d: red2.mid, z: 1 }] : []), ...(show(0.48) ? [{ d: red2.lead, z: 1 }] : [])] },
+        ]} />
+        {i === 3 ? <g><Arrow d="M96,56 C140,34 190,40 226,66" c={R} w={3} /><Pill x={160} y={204} s={t("left over right", "ձախը՝ աջի վրայով", "левый на правый")} lang={lang} size={11} fill="#ffe4e6" stroke={R} color="#9f1239" /></g> : null}
+        {i === 4 ? <g><Arrow d="M70,60 H22" w={3.5} dash={false} /><Arrow d="M250,60 H298" w={3.5} dash={false} /></g> : null}
         {i === 5 ? (
           <g>
-            <Mark x={160} y={50} ok r={13} />
-            <Tx x={60} y={195} s={t("both blue ends|on one side", "կապույտ ծայրերը|մի կողմում", "оба синих конца|с одной стороны")} lang={lang} size={8.5} fill={B} />
-            <Tx x={260} y={195} s={t("both red ends|on one side", "կարմիր ծայրերը|մի կողմում", "оба красных конца|с одной стороны")} lang={lang} size={8.5} fill={R} />
+            <Mark x={160} y={44} ok r={15} />
+            <Tx x={76} y={186} s={t("both blue ends|on one side", "կապույտ ծայրերը|մի կողմում", "оба синих конца|с одной стороны")} lang={lang} size={11} fill={B} />
+            <Tx x={244} y={186} s={t("both red ends|on one side", "կարմիր ծայրերը|մի կողմում", "оба красных конца|с одной стороны")} lang={lang} size={11} fill={R} />
           </g>
         ) : null}
       </g>
@@ -980,13 +1127,14 @@ const reefknot: Mech = {
 
 /* ---------------- grade 4: a needle compass ---------------- */
 
-const Needle = ({ x, y, a, magnet }: { x: number; y: number; a: number; magnet?: boolean }) => (
-  <g transform={`translate(${x},${y}) rotate(${a})`}>
-    <line x1={-46} y1={0} x2={46} y2={0} stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
-    {magnet ? <path d="M30,0 L46,0" stroke={RED} strokeWidth="3.5" strokeLinecap="round" /> : null}
-    <ellipse cx={-42} cy={0} rx={4} ry={1.6} fill="none" stroke="#64748b" strokeWidth="1.2" />
+const Needle = ({ x, y, a, magnet, s = 1 }: { x: number; y: number; a: number; magnet?: number; s?: number }) => (
+  <g transform={`translate(${x},${y}) rotate(${a}) scale(${s})`}>
+    <path d="M-46,-1.8 Q-50,0 -46,1.8 H26 L48,0 L26,-1.8 Z" fill="#94a3b8" /><path d="M-44,-0.8 H28 L46,0" stroke="#f8fafc" strokeWidth="1" fill="none" />
+    <ellipse cx={-42} cy={0} rx={3} ry={0.7} fill="#475569" />
+    {magnet ? <path d="M8,-1.8 H26 L48,0 L26,1.8 H8 Z" fill={RED} opacity={magnet} /> : null}
   </g>
 );
+const Cork = ({ x, y }: { x: number; y: number }) => <g><path d={`M${x - 32},${y} V${y + 9} A32,15 0 0 0 ${x + 32},${y + 9} V${y} Z`} fill="#a9743d" /><path d={`M${x - 32},${y} V${y + 9} A32,15 0 0 0 ${x + 32},${y + 9} V${y} Z`} fill="url(#lit-rod)" /><ellipse cx={x} cy={y} rx={32} ry={15} fill="#d9ab72" />{[[-14, 4], [8, -6], [18, 3], [-4, 7], [-20, -4]].map(([a, b]) => <ellipse key={a} cx={x + a} cy={y + b} rx={2.4} ry={1.1} fill="#8a5a2b" opacity="0.6" />)}</g>;
 
 const needlecompass: Mech = {
   title: t("A compass from a needle", "Կողմնացույց ասեղից", "Компас из иголки"),
@@ -1002,49 +1150,59 @@ const needlecompass: Mech = {
   draw: (i, p, lang) => {
     const k = K(p);
     if (i === 0) {
-      const mx = lerp(110, 210, p);
+      // one way along the needle, then back through the air; two strokes per loop
+      const f = cyc(p * 2), on = f < 0.62, q = on ? f / 0.62 : 1 - (f - 0.62) / 0.38, mx = lerp(96, 230, on ? q : q * q * (3 - 2 * q)), my = 112 - (on ? 0 : Math.sin(((f - 0.62) / 0.38) * Math.PI) * 44);
       return (
-        <g>
-          <Needle x={160} y={130} a={0} />
-          <g transform={`translate(${mx},${108 - Math.sin(p * Math.PI) * 6})`}>
-            <rect x={-18} y={-26} width={36} height={22} rx={4} fill={RED} />
-            <rect x={-18} y={-4} width={36} height={8} fill="#cbd5e1" />
-            <text x={0} y={-10} textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff">N</text>
+        <g><Desk y={96} />
+          <Shadow x={160} y={134} r={78} /><Needle x={160} y={128} a={0} s={1.7} />
+          <g transform={`translate(${mx},${my})`}>
+            <Block x={-13} y={-62} w={26} h={36} color="#3b6fd4" lit="rod" /><Block x={-13} y={-27} w={26} h={40} color={RED} lit="rod" />
+            <text x={0} y={6} textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff">N</text>
+            <Grip x={2} y={-40} rot={-90} s={0.9} arm={110} flip />
           </g>
-          <Arrow d="M110,170 h100" c="#7c3aed" />
-          <text x={160} y={200} textAnchor="middle" fontSize="13" fontWeight="900" fill="#475569">× 30–50</text>
+          <Arrow d="M96,164 H228" w={3} />
+          <Tx x={160} y={198} s={t("one way only × 30–50", "միայն մի ուղղությամբ × 30–50", "только в одну сторону × 30–50")} lang={lang} size={12} fill="#fff" w={900} />
         </g>
       );
     }
     if (i === 1) return (
-      <g>
-        <Needle x={160} y={110} a={0} magnet />
-        {[-1, 1].map((s) => [0, 1, 2].map((r) => <path key={`${s}${r}`} d={`M${160 + s * 46},110 C${160 + s * (60 + r * 14)},${80 - r * 10} ${160 - s * (60 + r * 14)},${80 - r * 10} ${160 - s * 46},110`} stroke="#a78bfa" strokeWidth="1.5" fill="none" strokeDasharray="4 4" opacity={0.4 + 0.6 * k} />))}
-        <Tx x={160} y={180} s={t("a tiny magnet", "փոքրիկ մագնիս", "маленький магнит")} lang={lang} size={11} />
-      </g>
-    );
-    const bowl = <g><ellipse cx={160} cy={130} rx={110} ry={60} fill="#e2e8f0" stroke="#64748b" strokeWidth="3" /><ellipse cx={160} cy={130} rx={98} ry={50} fill="#bae6fd" /></g>;
-    if (i === 2) return (
-      <g>
-        <ellipse cx={160} cy={130} rx={30} ry={12} fill="#d6a76c" stroke="#92400e" />
-        <Needle x={160} y={lerp(80, 126, k)} a={0} magnet />
-      </g>
-    );
-    const ang = i === 3 ? 50 : i === 4 ? lerp(50, -90, k) : -90;
-    return (
-      <g>
-        {bowl}
-        <g transform={`translate(0,${i === 3 ? (1 - k) * -40 : 0})`}>
-          <ellipse cx={160} cy={128} rx={30} ry={12} fill="#d6a76c" stroke="#92400e" />
-          <Needle x={160} y={126} a={ang} magnet />
+      <g><rect width={320} height={220} fill="#f1f5f9" />
+        <g opacity={k} fill="none">
+          {[-1, 1].map((v) => [24, 50, 84].map((r, j) => (
+            <g key={`${v}${r}`}>
+              <path d={`M234,108 C${250 + r * 0.6},${108 + v * r * 1.35} ${70 - r * 0.6},${108 + v * r * 1.35} 86,108`} stroke="#8b7bd8" strokeWidth="1.8" strokeDasharray="7 5" strokeDashoffset={-p * 48} />
+              <path d={`M${165},${108 + v * r * 1.01 - 4} l-8,4 l8,4`} stroke="#6d5bd0" strokeWidth="1.8" opacity={j < 3 ? 1 : 0} />
+            </g>
+          )))}
         </g>
+        <Needle x={160} y={108} a={0} s={1.6} magnet={k} />
+        <Tx x={250} y={113} s={t("N", "N", "N")} lang={lang} size={14} fill={RED} w={900} /><Tx x={70} y={113} s={t("S", "S", "S")} lang={lang} size={14} fill="#334155" w={900} />
+        <Tx x={160} y={212} s={t("a tiny magnet", "փոքրիկ մագնիս", "маленький магнит")} lang={lang} size={13} />
+      </g>
+    );
+    if (i === 2) return (
+      <g><Desk y={96} />
+        <Shadow x={160} y={156} r={60} /><g transform="translate(160,138) scale(1.7)"><Cork x={0} y={0} /></g>
+        <Needle x={160} y={lerp(64, 134, k)} a={0} s={1.7} magnet={1} />
+        {k < 1 ? <Grip x={226} y={lerp(56, 126, k)} rot={-76} s={0.8} arm={100} flip /> : null}
+      </g>
+    );
+    const swing = i === 3 ? 52 : i === 4 ? -90 + 142 * Math.exp(-4.2 * p) * Math.cos(p * 11) : -90;
+    const drop = i === 3 ? 1 - k : 0;
+    return (
+      <g><Desk y={60} />
+        <Shadow x={160} y={190} r={122} />
+        <Lit d="M40,120 C44,176 104,206 160,206 C216,206 276,176 280,120 Z" c="#e8edf2" /><ellipse cx={160} cy={120} rx={120} ry={56} fill="#f8fafc" stroke="#cbd5e1" /><ellipse cx={160} cy={124} rx={108} ry={48} fill="#8fcdee" /><ellipse cx={160} cy={124} rx={108} ry={48} fill="url(#mat-water)" opacity="0.5" />
+        {[0, 0.5].map((q) => { const f = cyc(p, q); return <ellipse key={q} cx={160} cy={126} rx={36 + f * 66} ry={17 + f * 28} fill="none" stroke="#fff" strokeWidth="1.4" opacity={(1 - f) * (i === 3 ? k : 0.3)} />; })}
+        {i >= 4 ? <path d="M160,78 V166" stroke="#fff" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.8" /> : null}
+        <g transform={`translate(0,${drop * -50})`}><Cork x={160} y={120} /><g transform="translate(160,118) scale(1,0.5)"><Needle x={0} y={0} a={swing} magnet={1} s={1.35} /></g></g>
         {i >= 4 ? (
           <g>
-            <Tx x={160} y={30} s={t("N", "Հս", "С")} lang={lang} size={14} fill={RED} w={900} />
-            <Tx x={160} y={212} s={t("S", "Հվ", "Ю")} lang={lang} size={14} fill="#334155" w={900} />
+            <Tx x={160} y={48} s={t("North", "Հյուսիս", "Север")} lang={lang} size={14} fill="#b91c1c" w={900} />
+            <Tx x={i === 5 ? 92 : 160} y={200} s={t("South", "Հարավ", "Юг")} lang={lang} size={14} fill="#1e293b" w={900} />
           </g>
         ) : null}
-        {i === 5 ? <g><Sun x={290} y={200} r={10} p={p} /><Tx x={268} y={170} s={t("Sun at|midday", "Արևը|կեսօրին", "Солнце|в полдень")} lang={lang} size={8} /></g> : null}
+        {i === 5 ? <g><Sun x={160} y={196} r={14} p={p} /><Tx x={222} y={194} s={t("Sun at|midday", "Արևը|կեսօրին", "Солнце|в полдень")} lang={lang} size={10.5} /></g> : null}
       </g>
     );
   },

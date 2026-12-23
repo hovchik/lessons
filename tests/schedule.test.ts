@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { alarmsBetween, buildIcs, cleanText, maskOf, nextAlarm, nowAndNext, overlaps, type Entry, type Reminder } from "../src/lib/schedule";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-schedule-"));
@@ -20,7 +21,7 @@ before(async () => {
   ]).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 const input = (over: Record<string, unknown> = {}) => m.schedule.EntryInput.parse({ day: 1, start: "09:00", end: "09:45", subjectId: "math", title: "", ...over });
 

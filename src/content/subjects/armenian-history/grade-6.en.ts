@@ -157,7 +157,7 @@ The Kingdom of Van fought **Assyria**, while the **Cimmerians** and **Scythians*
 2. Argishti I, in 782 BC.
 3. He built a long canal (the "Shamiram canal").
 4. On Karmir Blur, in Yerevan.
-5. 782 + 2018 = 2,800 years.`,
+5. The city celebrated its 2,800th anniversary: 782 + 2018 = 2,800, counting the founding year as the first. (Exactly 2,799 years had passed, because there is no year 0.)`,
       quiz: [
         ["Which city was the capital of the Kingdom of Van?", ["Erebuni", "Tushpa", "Armavir", "Artashat"]],
         ["When was Erebuni founded?", ["782 BC", "189 BC", "AD 301", "95 BC"]],

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import { configuration, ELEMENTS, shells } from "@/lib/sim/elements";
 import type { SimProps } from "../sim-block";
-import { Controls, fmt, Note, Readouts, Slider, Stage, Toggle, useLoop } from "../kit";
+import { Arrow, Controls, fmt, Note, Readouts, reducedMotion, Slider, Stage, Toggle, useFrames, useLoop } from "../kit";
 import { L, t, un } from "../labels";
+import { Ball, Block, Glow } from "../mech/draw";
+import { wlColor } from "./quantum";
 
 const W = {
   build: t("Experiment: build an atom", "Փորձ․ կառուցի՛ր ատոմ", "Опыт: собери атом"),
@@ -101,8 +103,11 @@ function Nucleus({ p, n, cx, cy, scale = 1 }: { p: number; n: number; cx: number
   // put the protons in evenly
   let pp = 0;
   balls.forEach((b, i) => { const want = Math.round(((i + 1) * p) / Math.max(1, total)); b.c = want > pp ? "#e11d48" : "#94a3b8"; if (want > pp) pp++; });
-  return <g>{balls.reverse().map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={r0} fill={b.c} stroke="#fff" strokeWidth="1" />)}</g>;
+  return <g>{balls.reverse().map((b, i) => <Ball key={i} x={b.x} y={b.y} r={r0} color={b.c} />)}</g>;
 }
+
+/** Turns of each shell in one loop: the outer electrons are slower. */
+const TURNS = [6, 4, 3, 2, 1, 1, 1];
 
 function Orbits({ counts, cx, cy, spin, r0 = 34, step = 20 }: { counts: number[]; cx: number; cy: number; spin: number; r0?: number; step?: number }) {
   return (
@@ -111,10 +116,11 @@ function Orbits({ counts, cx, cy, spin, r0 = 34, step = 20 }: { counts: number[]
         const r = r0 + k * step;
         return (
           <g key={k}>
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke="#c7d2fe" strokeWidth="1.5" />
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e0e7ff" strokeWidth="9" opacity="0.6" />
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke="#a5b4fc" strokeWidth="1" />
             {Array.from({ length: n }, (_, i) => {
-              const a = (i / n) * 2 * Math.PI + spin * (1 - k * 0.15) * 2 * Math.PI;
-              return <circle key={i} cx={cx + r * Math.cos(a)} cy={cy + r * Math.sin(a)} r="4.5" fill="#2563eb" stroke="#fff" strokeWidth="1" />;
+              const a = (i / n - spin * TURNS[k]) * 2 * Math.PI;
+              return <Ball key={i} x={cx + r * Math.cos(a)} y={cy + r * Math.sin(a)} r={4.5} color="#2563eb" />;
             })}
           </g>
         );
@@ -127,7 +133,7 @@ function Build({ spec, lang }: SimProps) {
   const [p, setP] = useState(Number(spec.opts.p ?? 6));
   const [n, setN] = useState(Number(spec.opts.n ?? 6));
   const [e, setE] = useState(Number(spec.opts.e ?? 6));
-  const spin = useLoop(12);
+  const spin = useLoop(36);
   const el = ELEMENTS[p - 1];
   const A = p + n;
   const q = p - e;
@@ -173,7 +179,7 @@ function Build({ spec, lang }: SimProps) {
 
 function Shells({ spec, lang }: SimProps) {
   const [z, setZ] = useState(Number(spec.opts.z ?? 11));
-  const spin = useLoop(14);
+  const spin = useLoop(42);
   const el = ELEMENTS[z - 1];
   const sh = shells(z);
   const big = sh.length > 4;
@@ -182,7 +188,7 @@ function Shells({ spec, lang }: SimProps) {
       <div className="sim-layout is-split">
         <Stage w={260} h={260} label={L(W.shells, lang)}>
           <Orbits counts={sh} cx={130} cy={130} spin={spin} r0={big ? 26 : 34} step={big ? 16 : 22} />
-          <circle cx="130" cy="130" r="14" fill="#e11d48" />
+          <Ball x={130} y={130} r={14} color="#e11d48" />
           <text x="130" y="134" textAnchor="middle" className="sim-tag is-plain" fill="#fff">+{z}</text>
         </Stage>
         <div>
@@ -239,30 +245,30 @@ function Config({ spec, lang }: SimProps) {
   );
 }
 
-type Alpha = { y: number; x: number; vx: number; vy: number; hit: boolean };
+type Alpha = { y: number; x: number; vx: number; vy: number; hit: boolean; trail: string[] };
+const GOLD = [20, 60, 100, 140, 180];
 function Rutherford({ spec, lang }: SimProps) {
   const [zoom, setZoom] = useState(false);
   const [stats, setStats] = useState({ through: 0, bounced: 0 });
   const alphas = useRef<Alpha[]>([]);
   const [, setTick] = useState(0);
-  useEffect(() => {
-    let id = 0;
-    let last = performance.now();
-    const nuclei = Array.from({ length: 5 }, (_, i) => ({ x: 200, y: 20 + i * 40 }));
-    const tick = (now: number) => {
-      const dt = Math.min(0.04, (now - last) / 1000);
-      last = now;
+  useFrames(true, (dt) => {
+      if (!alphas.current.length) return;
       for (const a of alphas.current) {
-        for (const n of nuclei) {
-          const dx = a.x - n.x, dy = a.y - n.y, d2 = Math.max(4, dx * dx + dy * dy);
-          const f = 9000 / d2;
-          const d = Math.sqrt(d2);
-          a.vx += (f * dx) / d * dt * 60;
-          a.vy += (f * dy) / d * dt * 60;
-          if (d < 14) a.hit = true;
+        const near = Math.abs(a.x - 200) < 30, n = near ? 60 : 1, h = dt / n;
+        for (let i = 0; i < n; i++) {
+          const ny = GOLD[Math.min(4, Math.max(0, Math.round((a.y - 20) / 40)))];
+          const dx = a.x - 200, dy = a.y - ny, d = Math.max(0.4, Math.hypot(dx, dy));
+          // Coulomb repulsion from the nucleus; outside the atom its electrons hide the charge
+          const f = d < 18 ? 5000 / d ** 3 : 0; // about 1 in 20 turns sharply, 1 in 100 comes back
+          a.vx += f * dx * h;
+          a.vy += f * dy * h;
+          if (d > 12) { const v = Math.hypot(a.vx, a.vy) / 160; a.vx /= v; a.vy /= v; } // elastic: the speed far away is the old one
+          a.x += a.vx * h;
+          a.y += a.vy * h;
         }
-        a.x += a.vx * dt;
-        a.y += a.vy * dt;
+        a.hit = !(a.vx > 0 && Math.abs(a.vy) < a.vx * 0.5);
+        a.trail = [...a.trail.slice(-24), `${a.x.toFixed(1)},${a.y.toFixed(1)}`];
       }
       const gone = alphas.current.filter((a) => a.x > 330 || a.x < -10 || a.y < -10 || a.y > 210);
       if (gone.length) {
@@ -270,26 +276,30 @@ function Rutherford({ spec, lang }: SimProps) {
         alphas.current = alphas.current.filter((a) => !gone.includes(a));
       }
       setTick((n) => (n + 1) % 1e6);
-      id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, []);
+  });
   const fire = () => {
-    for (let i = 0; i < 24; i++) alphas.current.push({ x: -5 - Math.random() * 60, y: 10 + Math.random() * 180, vx: 160, vy: 0, hit: false });
+    for (let i = 0; i < 24; i++) alphas.current.push({ x: -5 - Math.random() * 60, y: 10 + Math.random() * 180, vx: 160, vy: 0, hit: false, trail: [] });
   };
   return (
     <ArtFrame kind="experiment" title={L(W.rutherford, lang)} body={spec.body || L(W.rutherfordHint, lang)}>
       <Stage w={320} h={200} label={L(W.rutherford, lang)} bg="#0f172a">
-        <rect x="194" y="0" width="12" height="200" fill="#facc15" opacity="0.25" />
-        {zoom ? Array.from({ length: 5 }, (_, i) => (
-          <g key={i}>
-            <circle cx="200" cy={20 + i * 40} r="17" fill="none" stroke="#facc15" strokeDasharray="2 3" opacity="0.5" />
-            <circle cx="200" cy={20 + i * 40} r="3" fill="#f59e0b" />
+        <Block x={194} y={0} w={12} h={200} color="#eab308" lit="rod" opacity={zoom ? 0.22 : 0.75} />
+        {zoom ? GOLD.map((y) => (
+          <g key={y}>
+            <circle cx="200" cy={y} r="18" fill="#fde047" opacity="0.1" />
+            <circle cx="200" cy={y} r="18" fill="none" stroke="#facc15" strokeDasharray="2 3" opacity="0.6" />
+            <Glow x={200} y={y} r={8} />
+            <Ball x={200} y={y} r={2.6} color="#f59e0b" />
           </g>
         )) : null}
-        {alphas.current.map((a, i) => <circle key={i} cx={a.x} cy={a.y} r="2.5" fill={a.hit ? "#f43f5e" : "#38bdf8"} />)}
-        <rect x="0" y="80" width="14" height="40" fill="#475569" />
+        {alphas.current.map((a, i) => (
+          <g key={i}>
+            <polyline points={a.trail.join(" ")} fill="none" stroke={a.hit ? "#f43f5e" : "#38bdf8"} strokeWidth="1.2" opacity="0.5" />
+            <Ball x={a.x} y={a.y} r={2.8} color={a.hit ? "#f43f5e" : "#38bdf8"} />
+          </g>
+        ))}
+        <Block x={0} y={4} w={16} h={192} color="#64748b" lit="rod" rx={2} />
+        <path d={GOLD.flatMap((y) => [y - 10, y, y + 10]).map((y) => `M4,${y}h12`).join("")} stroke="#0f172a" strokeWidth="3" />
       </Stage>
       <Readouts items={[[L(W.through, lang), String(stats.through), "#38bdf8"], [L(W.bounced, lang), String(stats.bounced), "#f43f5e"]]} />
       <div className="art-row" style={{ marginTop: "0.6rem" }}>
@@ -302,41 +312,62 @@ function Rutherford({ spec, lang }: SimProps) {
 
 const LEVELS = [1, 2, 3, 4, 5, 6];
 const E = (n: number) => -13.6 / (n * n);
-function lambdaColor(nm: number) {
-  if (nm < 380) return "#a78bfa";
-  if (nm > 750) return "#7f1d1d";
-  const h = nm < 440 ? 270 - ((nm - 380) / 60) * 30 : nm < 490 ? 240 - ((nm - 440) / 50) * 60 : nm < 580 ? 180 - ((nm - 490) / 90) * 120 : 60 - ((nm - 580) / 170) * 60;
-  return `hsl(${h} 90% 55%)`;
-}
+const orbit = (n: number) => 12 + (n - 1) * 15; // really n² times wider; drawn closer together to fit
+const ARRIVE = 0.7; // seconds a photon needs to reach the atom
 
 function Bohr({ spec, lang }: SimProps) {
   const [cur, setCur] = useState(1);
   const [lines, setLines] = useState<number[]>([]);
-  const [flash, setFlash] = useState<{ nm: number; key: number } | null>(null);
-  const y = (n: number) => 180 + (E(n) / 13.6) * 160;
+  const [flash, setFlash] = useState<{ nm: number; from: number; to: number } | null>(null);
+  // The electron (angle, distance from the nucleus) and the photon (its angle, the time since the jump was asked for).
+  const [s, setS] = useState({ ang: 0.6, r: orbit(1), n: 1, ph: null as { a: number; t: number; r: number; nm: number; out: boolean } | null });
+  useFrames(!reducedMotion(), (dt) => setS((o) => {
+    const ph = o.ph && o.ph.t < 2 ? { ...o.ph, t: o.ph.t + dt } : null;
+    const n = ph && !ph.out && ph.t < ARRIVE ? o.n : cur;
+    return { n, ph, ang: o.ang + (7 * dt) / n ** 1.5, r: o.r + (orbit(n) - o.r) * Math.min(1, dt * 22) };
+  }));
+  const y = (n: number) => 14.5 - (E(n) / 13.6) * 186;
+  const label = (n: number) => (n > 2 ? 14 + (6 - n) * 12 : y(n));
   const jump = (to: number) => {
-    if (to >= cur) { setCur(to); return; }
-    const dE = E(cur) - E(to);
-    const nm = 1240 / dE;
-    setLines((l) => (l.includes(Math.round(nm)) ? l : [...l, Math.round(nm)]));
-    setFlash({ nm, key: Date.now() });
+    if (to === cur) return;
+    const nm = 1240 / Math.abs(E(cur) - E(to)), out = to < cur;
+    if (out) {
+      setLines((l) => (l.includes(Math.round(nm)) ? l : [...l, Math.round(nm)]));
+      setFlash({ nm, from: cur, to });
+    } else setFlash(null);
+    setS((o) => ({ ...o, ph: { a: o.ang + (out ? 0 : (7 * ARRIVE) / o.n ** 1.5), t: 0, r: o.r, nm, out } }));
     setCur(to);
   };
   const vis = (nm: number) => (nm < 380 ? W.uv : nm > 750 ? W.ir : W.visible);
+  const c = { x: 96, y: 104 };
+  const ph = s.ph && (s.ph.out || s.ph.t < ARRIVE) ? s.ph : null;
+  // A wave packet running away from the atom (or towards it); a longer wave is drawn longer.
+  const packet = ph ? Array.from({ length: 49 }, (_, i) => {
+    const u = i - 24, d = ph.r + 180 * (ph.out ? ph.t : ARRIVE - ph.t) + u;
+    const v = 6 * Math.exp(-((u / 13) ** 2)) * Math.sin((2 * Math.PI * u) / Math.min(20, Math.max(4, ph.nm / 60)));
+    return `${(c.x + Math.cos(ph.a) * d - Math.sin(ph.a) * v).toFixed(1)},${(c.y + Math.sin(ph.a) * d + Math.cos(ph.a) * v).toFixed(1)}`;
+  }).join(" ") : "";
+  const r = reducedMotion() ? orbit(cur) : s.r;
   return (
     <ArtFrame kind="experiment" title={L(W.bohr, lang)} body={spec.body || L(W.bohrHint, lang)}>
       <Stage w={320} h={240} label={L(W.bohr, lang)}>
         {LEVELS.map((n) => (
           <g key={n} onClick={() => jump(n)} style={{ cursor: "pointer" }}>
-            <rect x="20" y={y(n) - 9} width="180" height="18" fill="transparent" />
-            <line x1="30" x2="190" y1={y(n)} y2={y(n)} stroke={n === cur ? "#4f46e5" : "#94a3b8"} strokeWidth={n === cur ? 3 : 1.5} />
-            <text x="196" y={y(n) + 3} className="sim-small">n = {n} · {fmt(E(n), 2, lang)} {un("eV", lang)}</text>
+            <circle cx={c.x} cy={c.y} r={orbit(n)} fill="none" stroke="transparent" strokeWidth="14" />
+            <circle cx={c.x} cy={c.y} r={orbit(n)} fill="none" stroke={n === cur ? "#4f46e5" : "#cbd5e1"} strokeWidth={n === cur ? 1.8 : 1} strokeDasharray={n === cur ? undefined : "3 3"} />
+            <rect x="188" y={label(n) - 6} width="130" height="12" fill="transparent" />
+            <path d={`M192,${y(n)}H228L240,${label(n)}`} fill="none" stroke={n === cur ? "#4f46e5" : "#94a3b8"} strokeWidth={n === cur ? 2.4 : 1.2} />
+            <text x="243" y={label(n) + 3} className="sim-small" style={n === cur ? { fill: "#4f46e5" } : undefined}>n = {n} · {fmt(E(n), 2, lang)} {un("eV", lang)}</text>
           </g>
         ))}
-        <circle cx="110" cy={y(cur)} r="7" fill="#2563eb" stroke="#fff" strokeWidth="2" style={{ transition: "cy 400ms ease" }} />
-        {flash ? <path key={flash.key} d={`M 120 ${y(cur)} q 10 -8 20 0 t 20 0 t 20 0 t 20 0`} fill="none" stroke={lambdaColor(flash.nm)} strokeWidth="3" className="sim-fade-in" /> : null}
+        {flash ? <Arrow x1={218} y1={y(flash.from)} x2={218} y2={y(flash.to) - 1} color={wlColor(flash.nm)} width={2.2} head={7} /> : null}
+        <g style={{ transition: "transform 250ms ease-in", transform: `translate(203px, ${y(s.n)}px)` }}><Ball x={0} y={0} r={5} color="#2563eb" /></g>
+        <Glow x={c.x} y={c.y} r={11} opacity={0.7} />
+        <Ball x={c.x} y={c.y} r={5} color="#e11d48" />
+        {ph ? <polyline points={packet} fill="none" stroke={wlColor(ph.nm)} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /> : null}
+        <Ball x={c.x + r * Math.cos(s.ang)} y={c.y + r * Math.sin(s.ang)} r={5} color="#2563eb" />
         <rect x="20" y="214" width="280" height="18" fill="#0f172a" rx="4" />
-        {lines.map((nm) => nm >= 380 && nm <= 750 ? <rect key={nm} x={20 + ((nm - 380) / 370) * 280} y="214" width="3" height="18" fill={lambdaColor(nm)} /> : null)}
+        {lines.map((nm) => nm >= 380 && nm <= 750 ? <g key={nm}><rect x={17 + ((nm - 380) / 370) * 280} y="214" width="9" height="18" fill={wlColor(nm)} opacity="0.3" /><rect x={20 + ((nm - 380) / 370) * 280} y="214" width="3" height="18" fill={wlColor(nm)} /></g> : null)}
       </Stage>
       {flash ? <Note>{L(W.photon, lang)}: λ = {fmt(flash.nm, 0, lang)} {un("nm", lang)} · {L(vis(flash.nm), lang)}</Note> : null}
       <div className="art-chips">

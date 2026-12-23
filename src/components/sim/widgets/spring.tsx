@@ -5,6 +5,8 @@ import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
 import { Arrow, Controls, fmt, Graph, PlayBar, Readouts, Slider, Stage, Toggle, useClock } from "../kit";
 import { L, t } from "../labels";
+import { Block, Shadow } from "../mech/draw";
+import { Coil, Hook, useSettle } from "../physics-kit";
 
 const W = {
   hooke: t("Experiment: stretching a spring", "Փորձ․ զսպանակի ձգումը", "Опыт: растяжение пружины"),
@@ -32,45 +34,53 @@ const W = {
   ep: t("potential", "պոտենցիալ", "потенциальная"),
   damp: t("Friction (damping)", "Շփում (մարում)", "Трение (затухание)"),
 };
-const U = { N: t("N", "Ն", "Н"), cm: t("cm", "սմ", "см"), s: t("s", "վ", "с"), kg: t("kg", "կգ", "кг"), Nm: t("N/m", "Ն/մ", "Н/м"), Hz: t("Hz", "Հց", "Гц") };
-
-function Coil({ x, y1, y2, turns = 12, w = 14 }: { x: number; y1: number; y2: number; turns?: number; w?: number }) {
-  const step = (y2 - y1) / (turns * 2);
-  let d = `M ${x} ${y1}`;
-  for (let i = 1; i <= turns * 2; i++) d += ` L ${x + (i % 2 ? w : -w) / 2} ${y1 + i * step}`;
-  d += ` L ${x} ${y2}`;
-  return <path d={d} fill="none" stroke="#475569" strokeWidth="2" strokeLinejoin="round" />;
-}
+const U = { g: t("g", "գ", "г"), N: t("N", "Ն", "Н"), cm: t("cm", "սմ", "см"), s: t("s", "վ", "с"), kg: t("kg", "կգ", "кг"), Nm: t("N/m", "Ն/մ", "Н/м"), Hz: t("Hz", "Հց", "Гц") };
 
 export default function Spring({ spec, lang }: SimProps) {
   return (spec.opts.mode ?? "hooke") === "oscillate" ? <Osc spec={spec} lang={lang} /> : <Hooke spec={spec} lang={lang} />;
 }
+
+/** The wooden arm the spring hangs from. */
+const Arm = () => (
+  <g>
+    <Block x={30} y={6} w={140} h={11} rx={2} color="#8a5a2b" />
+    <Block x={95} y={16} w={10} h={5} rx={1} color="#94a3b8" />
+  </g>
+);
 
 function Hooke({ spec, lang }: SimProps) {
   const [n, setN] = useState(2);
   const [k, setK] = useState(Number(spec.opts.k ?? 20));
   const F = n * 1; // 100 g → 1 N with g = 10
   const x = F / k; // metres
-  const px = x * 400;
+  // a new weight bobs with its own frequency √(k/m) before it comes to rest
+  const y = 62 + useSettle(x * 300, Math.sqrt(k / (0.1 * n + 0.05)), 0.16);
   const N = L(U.N, lang), cm = L(U.cm, lang);
   return (
     <ArtFrame kind="experiment" title={L(W.hooke, lang)} body={spec.body || L(W.hookeHint, lang)}>
       <div className="sim-layout is-split">
-        <Stage w={200} h={230} label={L(W.hooke, lang)}>
-          <rect x="40" y="10" width="120" height="8" fill="#475569" />
-          {Array.from({ length: 12 }, (_, i) => (
+        <Stage w={200} h={255} label={L(W.hooke, lang)}>
+          <rect x="140" y="40" width="34" height="140" rx="2" fill="#000" opacity="0.12" />
+          <Block x={138} y={38} w={34} h={140} rx={2} color="#ecd9a8" stroke="#b08d57" />
+          {Array.from({ length: 36 }, (_, i) => (
             <g key={i}>
-              <line x1="140" x2="150" y1={60 + i * 12} y2={60 + i * 12} stroke="#64748b" />
-              {i % 2 === 0 ? <text x="154" y={63 + i * 12} className="sim-axis">{i * 3}</text> : null}
+              <line x1="138" x2={138 + (i % 5 ? 5 : 10)} y1={62 + i * 3} y2={62 + i * 3} stroke="#57431f" strokeWidth={i % 5 ? 0.5 : 0.9} />
+              {i % 5 === 0 ? <text x="151" y={65 + i * 3} className="sim-axis">{i}</text> : null}
             </g>
           ))}
-          <text x="154" y="52" className="sim-axis is-name">{cm}</text>
-          <Coil x={100} y1={18} y2={60 + px} />
-          <line x1="80" x2="135" y1={60 + px} y2={60 + px} stroke="#e11d48" strokeDasharray="3 2" />
+          <text x="155" y="51" textAnchor="middle" className="sim-axis is-name">{cm}</text>
+          <Arm />
+          <Coil x={100} y1={20} y2={y} r={10} />
+          <path d={`M100 ${y}H140`} stroke="#e11d48" strokeWidth="1.5" />
+          <path d={`M140 ${y}l-7 -3v6z`} fill="#e11d48" />
+          <Hook x={100} y={y} />
           {Array.from({ length: n }, (_, i) => (
-            <rect key={i} x="86" y={62 + px + i * 13} width="28" height="12" rx="3" fill="#d97706" stroke="#92400e" />
+            <g key={i}>
+              <Block x={84} y={y + 10 + i * 13} w={32} h={12} rx={3} lit="rod" color="#d6a13a" stroke="#8a6116" />
+              <text x="100" y={y + 18.5 + i * 13} textAnchor="middle" fontSize="7" fontWeight="800" fill="#4a3205">100 {L(U.g, lang)}</text>
+            </g>
           ))}
-          {n ? <Arrow x1={70} y1={62 + px} x2={70} y2={62 + px + F * 14} color="#e11d48" label={`${F} ${N}`} /> : null}
+          {n ? <Arrow x1={66} y1={y + 10} x2={66} y2={y + 10 + F * 12} color="#e11d48" label={`${F} ${N}`} /> : null}
         </Stage>
         <div>
           <Graph x={[0, 30]} y={[0, 6]} xLabel={`x, ${cm}`} yLabel={`F, ${N}`} series={[{ pts: [[0, 0], [6 / k * 100, 6]], color: "#94a3b8", dash: "4 3" }]} dots={Array.from({ length: n + 1 }, (_, i) => [(i / k) * 100, i, i === n ? "#e11d48" : "#4f46e5"] as [number, number, string])} />
@@ -91,37 +101,44 @@ function Osc({ spec, lang }: SimProps) {
   const [A, setA] = useState(4);
   const [damp, setDamp] = useState(false);
   const clock = useClock();
-  const w0 = Math.sqrt(k / m);
-  const T = (2 * Math.PI) / w0;
   const b = damp ? 0.25 : 0;
-  const x = (s: number) => A * Math.exp(-b * s) * Math.cos(w0 * s);
-  const v = (s: number) => -A * w0 * Math.exp(-b * s) * Math.sin(w0 * s) - b * x(s);
+  const w0 = Math.sqrt(k / m), w = Math.sqrt(w0 * w0 - b * b);
+  const T = (2 * Math.PI) / w;
+  // exact solution of m·x″ = −k·x − 2mb·x′, let go at rest from x = A
+  const x = (s: number) => A * Math.exp(-b * s) * (Math.cos(w * s) + (b / w) * Math.sin(w * s));
+  const v = (s: number) => ((-A * w0 * w0) / w) * Math.exp(-b * s) * Math.sin(w * s);
   const tt = clock.t;
   const xs = x(tt);
   const win = 6;
   const from = Math.max(0, tt - win);
-  const trace = Array.from({ length: 121 }, (_, i) => from + ((tt - from) * i) / 120).map((s) => [s, x(s)] as [number, number]);
+  const trace = Array.from({ length: 241 }, (_, i) => from + ((tt - from) * i) / 240).map((s) => [s, x(s)] as [number, number]);
   const ek = (m * (v(tt) / 100) ** 2) / 2, ep = (k * (xs / 100) ** 2) / 2;
   const e0 = (k * (A / 100) ** 2) / 2;
   const cm = L(U.cm, lang), s = L(U.s, lang);
-  const base = 110;
+  const y = 108 + xs * 6;
+  const wd = 32 + m * 12, ht = 30 + m * 5;
+  const bar = (bx: number, e: number, color: string, name: string) => (
+    <g>
+      <rect x={bx} y="40" width="13" height="80" rx="3" fill="#e2e8f0" />
+      <Block x={bx} y={120 - (e / e0) * 80} w={13} h={(e / e0) * 80} rx={2} lit="rod" color={color} />
+      <text x={bx + 6.5} y="131" textAnchor="middle" className="sim-axis">{name}</text>
+    </g>
+  );
   return (
     <ArtFrame kind="experiment" title={L(W.osc, lang)} body={spec.body || L(W.oscHint, lang)}>
       <div className="sim-layout is-split">
         <Stage w={200} h={220} label={L(W.osc, lang)}>
-          <rect x="40" y="10" width="120" height="8" fill="#475569" />
-          <line x1="20" x2="180" y1={base + 20} y2={base + 20} stroke="#94a3b8" strokeDasharray="4 3" />
-          <Coil x={100} y1={18} y2={base + xs * 6} turns={14} />
-          <rect x={100 - 12 - m * 8} y={base + xs * 6} width={24 + m * 16} height="40" rx="5" fill="#4f46e5" />
-          <text x="100" y={base + xs * 6 + 24} textAnchor="middle" className="sim-tag is-plain" fill="#fff">{fmt(m, 1, lang)} {L(U.kg, lang)}</text>
-          <g transform="translate(176 40)">
-            <rect x="-6" y="0" width="12" height="80" rx="3" fill="#f1f5f9" />
-            <rect x="-6" y={80 - (ek / e0) * 80} width="12" height={(ek / e0) * 80} rx="3" fill="#059669" />
-            <rect x="-26" y="0" width="12" height="80" rx="3" fill="#f1f5f9" />
-            <rect x="-26" y={80 - (ep / e0) * 80} width="12" height={(ep / e0) * 80} rx="3" fill="#d97706" />
-            <text x="0" y="92" textAnchor="middle" className="sim-axis">Ek</text>
-            <text x="-20" y="92" textAnchor="middle" className="sim-axis">Ep</text>
-          </g>
+          <Arm />
+          <line x1="16" x2="140" y1={118} y2={118} stroke="#94a3b8" strokeDasharray="4 3" />
+          <path d={`M44 118V${118 + xs * 6}`} stroke="#4f46e5" strokeWidth="2.5" />
+          <text x="38" y={122 + xs * 3} textAnchor="end" className="sim-tag" fill="#4f46e5">x</text>
+          <Shadow x={100} y={212} r={wd / 2} height={205 - y - 10 - ht} />
+          <Coil x={100} y1={20} y2={y} turns={14} r={6 + k / 16} wire={1.6 + k / 50} />
+          <Hook x={100} y={y} />
+          <Block x={100 - wd / 2} y={y + 10} w={wd} h={ht} rx={4} lit="rod" color="#4f46e5" stroke="#312e81" />
+          <text x="100" y={y + 13.5 + ht / 2} textAnchor="middle" className="sim-tag is-plain" fill="#fff">{fmt(m, 1, lang)} {L(U.kg, lang)}</text>
+          {bar(150, ep, "#d97706", "Ep")}
+          {bar(172, ek, "#059669", "Ek")}
         </Stage>
         <div>
           <Graph x={[from, from + win]} y={[-10, 10]} xLabel={`t, ${s}`} yLabel={`x, ${cm}`} series={[{ pts: trace, color: "#4f46e5" }]} />

@@ -10,6 +10,7 @@ import { ConfidenceCheck, type Confidence } from "@/components/site/confidence-c
 import { LookBack } from "@/components/site/look-back";
 import { TutorHelp } from "@/components/site/tutor-help";
 import { lessonChange, notifyChanged, type LessonProgressRow } from "@/lib/live";
+import { NotSaved } from "@/components/site/not-saved";
 import { postOrQueue } from "@/lib/outbox";
 import { defaultResponse, isComplete, isRight, type QuizResponse } from "@/lib/questions";
 import type { LocalQuestion } from "@/lib/quiz";
@@ -49,7 +50,8 @@ export function Quiz({ questions, save, tutor = false }: Props) {
   const [showWhy, setShowWhy] = useState<Record<number, boolean>>({});
   // During the second try the pupil may open the lesson passage as a hint.
   const [peek, setPeek] = useState<Record<number, boolean>>({});
-  const [saved, setSaved] = useState<false | "now" | "later">(false);
+  const [saved, setSaved] = useState<false | "now" | "later" | "failed">(false);
+  const [saveTry, setSaveTry] = useState(0);
   const savedRun = useRef(0);
 
   const total = questions.length;
@@ -75,13 +77,13 @@ export function Quiz({ questions, save, tutor = false }: Props) {
       .then(async (r) => {
         // Offline: kept in this browser and sent when the connection is back (src/lib/outbox.ts).
         if (r === "queued") return setSaved("later");
-        if (!r.ok) return;
+        if (!r.ok) return setSaved("failed");
         setSaved("now");
         const { progress } = (await r.json()) as { progress: LessonProgressRow | null };
         notifyChanged(progress ? lessonChange(progress) : {});
       })
-      .catch(() => {});
-  }, [save, allDone, total, first, confidence, second, questions]);
+      .catch(() => setSaved("failed"));
+  }, [saveTry, save, allDone, total, first, confidence, second, questions]);
 
   const reset = () => {
     setPicked({});
@@ -208,7 +210,18 @@ export function Quiz({ questions, save, tutor = false }: Props) {
           <div>
             <p className="text-lg font-extrabold">{t("score", { score, total })}</p>
             {secondTries > 0 && <p className="mt-1 text-sm font-bold text-muted-foreground">{t("secondTries", { n: secondTries })}</p>}
-            {saved && (
+            {saved === "failed" && (
+              <NotSaved
+                text={t("notSaved")}
+                retry={t("saveAgain")}
+                onRetry={() => {
+                  savedRun.current = 0;
+                  setSaved(false);
+                  setSaveTry((n) => n + 1);
+                }}
+              />
+            )}
+            {(saved === "now" || saved === "later") && (
               <p role="status" className="fx-in mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-success">
                 <Save className="size-4" aria-hidden="true" />
                 {saved === "later" ? t("savedLater") : t("saved")}

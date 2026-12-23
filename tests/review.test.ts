@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { quizPick } from "./shown";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-review-"));
@@ -41,7 +42,7 @@ before(async () => {
   await db.insert(schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("interleave takes one from each group in turn", () => {
   assert.deepEqual(m.review.interleave(["a1", "a2", "a3", "b1", "c1", "c2"], (x) => x[0]), ["a1", "b1", "c1", "a2", "c2", "a3"]);

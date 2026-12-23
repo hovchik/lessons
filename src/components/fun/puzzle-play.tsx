@@ -88,8 +88,9 @@ export function PuzzlePlay({ view, initial, signedIn }: { view: PuzzleView; init
       const res = await fetch("/api/puzzle/answer", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ level: view.level, response, tries: signedIn ? undefined : saved.state.tries }),
+        body: JSON.stringify({ day: view.day, level: view.level, response, tries: signedIn ? undefined : saved.state.tries }),
       });
+      if (res.status === 409) return window.location.reload(); // a new day: show its puzzle
       if (!res.ok) throw new Error(String(res.status));
       const a = (await res.json()) as PuzzleAnswer;
       const next: Saved = { state: a.state, reveal: a.reveal, hint: a.hint };

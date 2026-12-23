@@ -6,8 +6,10 @@ import { list } from "@/lib/art/spec";
 import { cn } from "@/lib/utils";
 import type { Tr } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { EqList, Toggle, useLoop } from "../kit";
+import { clamp, EqList, Toggle, useLoop } from "../kit";
 import { L, t, UI } from "../labels";
+import { CPK } from "@/lib/sim/molecule";
+import { Ball, electron } from "../mech/draw";
 import { project, useOrbit, type V3 } from "../three";
 
 const W = {
@@ -26,13 +28,13 @@ const W = {
 type Atom = V3 & { c: string; r: number; label?: string };
 type Crystal = { name: Tr; type: Tr; nodes: Tr; props: Tr; atoms: Atom[]; bonds: Array<[number, number, boolean?]>; electrons?: boolean };
 
-const NA = "#a855f7", CL = "#22c55e", C_ = "#334155", CU = "#f59e0b", O = "#ef4444";
+const NA = CPK.Na, CL = CPK.Cl, C_ = CPK.C, CU = "#d9773f", O = CPK.O;
 
 function nacl(): Pick<Crystal, "atoms" | "bonds"> {
   const atoms: Atom[] = [];
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) {
     const na = (i + j + k) % 2 === 0;
-    atoms.push({ x: i - 1, y: j - 1, z: k - 1, c: na ? NA : CL, r: na ? 0.2 : 0.3, label: na ? "Na⁺" : "Cl⁻" });
+    atoms.push({ x: i - 1, y: j - 1, z: k - 1, c: na ? NA : CL, r: na ? 0.19 : 0.33, label: na ? "Na⁺" : "Cl⁻" });
   }
   return { atoms, bonds: pairs(atoms, 1) };
 }
@@ -121,7 +123,7 @@ export const CRYSTALS: Record<string, Crystal> = {
     type: t("metallic", "մետաղային", "металлическая"),
     nodes: t("positive metal ions in a sea of free electrons", "դրական մետաղական իոններ ազատ էլեկտրոնների «ծովում»", "положительные ионы металла в «море» свободных электронов"),
     props: t("conducts electricity and heat, shiny, can be bent and drawn into wire", "հաղորդում է հոսանք և ջերմություն, փայլուն է, ճկվում է և ձգվում լարի", "проводит ток и тепло, блестит, гнётся и вытягивается в проволоку"),
-    atoms: fcc(CU, 0.26, "Cu⁺"),
+    atoms: fcc(CU, 0.27, "Cu⁺"),
     bonds: [],
     electrons: true,
   },
@@ -141,7 +143,7 @@ export default function Lattice({ spec, lang }: SimProps) {
   const C = CRYSTALS[id];
   const orbit = useOrbit({ yaw: 0.55, pitch: 0.4 });
   const p = useLoop(6, !!C.electrons);
-  const scale = 62;
+  const scale = 57;
   const P = C.atoms.map((a) => project(a, orbit.rot, scale, 160, 105));
   const edges = useMemo(() => {
     const v = [-1, 1];
@@ -150,9 +152,11 @@ export default function Lattice({ spec, lang }: SimProps) {
   }, []);
   type Item = { z: number; el: React.ReactNode };
   const items: Item[] = [];
+  // what is farther away fades into the background
+  const far = (z: number, c: string) => `color-mix(in srgb, #fbfcff ${Math.round(clamp(0.22 - z * 0.2, 0, 0.5) * 100)}%, ${c})`;
   C.bonds.forEach(([a, b], k) => {
-    const A = P[a], B = P[b];
-    items.push({ z: Math.min(A.z, B.z) - 0.05, el: <line key={`b${k}`} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" /> });
+    const A = P[a], B = P[b], line = { x1: A.x, y1: A.y, x2: B.x, y2: B.y }, z = (A.z + B.z) / 2;
+    items.push({ z: Math.min(A.z, B.z) - 0.05, el: <g key={`b${k}`}><line {...line} stroke={far(z, "#64748b")} strokeWidth="4" strokeLinecap="round" /><line {...line} stroke={far(z, "#dbe3ec")} strokeWidth="1.5" /></g> });
   });
   C.atoms.forEach((a, k) => {
     const r = a.r * scale;
@@ -160,13 +164,16 @@ export default function Lattice({ spec, lang }: SimProps) {
       z: P[k].z,
       el: (
         <g key={`a${k}`}>
-          <circle cx={P[k].x} cy={P[k].y} r={r} fill={a.c} stroke="#0f172a" strokeOpacity="0.3" />
-          <circle cx={P[k].x - r * 0.3} cy={P[k].y - r * 0.3} r={r * 0.35} fill="#fff" opacity="0.35" />
-          {a.label && r > 11 ? <text x={P[k].x} y={P[k].y + 3} textAnchor="middle" style={{ fontSize: 8, fontWeight: 900 }} fill="#fff">{a.label}</text> : null}
+          <Ball x={P[k].x} y={P[k].y} r={r} color={far(P[k].z, a.c)} />
+          {a.label && r > 10 ? <text x={P[k].x} y={P[k].y + 3} textAnchor="middle" style={{ fontSize: r > 14 ? 9.5 : 8, fontWeight: 900 }} fill="#fff">{a.label}</text> : null}
         </g>
       ),
     });
   });
+  if (C.electrons) for (let i = 0; i < 26; i++) {
+    const q = project({ x: Math.sin(p * 6.283 + i * 2.1) * 1.1, y: Math.cos(p * 6.283 * (i % 3 ? 1 : -1) + i * 1.3) * 1.1, z: Math.sin(p * 6.283 + i * 0.7) * 1.1 }, orbit.rot, scale, 160, 105);
+    items.push({ z: q.z, el: <g key={`e${i}`}>{electron(q.x, q.y, 3.4)}</g> });
+  }
   items.sort((a, b) => a.z - b.z);
   return (
     <ArtFrame kind="look" title={`${L(W.title, lang)}: ${L(C.name, lang)}`} body={spec.body || L(W.hint, lang)}>
@@ -174,12 +181,6 @@ export default function Lattice({ spec, lang }: SimProps) {
         <rect width="320" height="210" fill="#fbfcff" />
         {cell ? edges.map(([a, b], i) => { const A = project(a, orbit.rot, scale, 160, 105), B = project(b, orbit.rot, scale, 160, 105); return <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke="#4f46e5" strokeDasharray="4 3" />; }) : null}
         {items.map((it) => it.el)}
-        {C.electrons
-          ? Array.from({ length: 26 }, (_, i) => {
-              const q = project({ x: Math.sin(p * 6.283 + i * 2.1) * 1.1, y: Math.cos(p * 6.283 * (i % 3 ? 1 : -1) + i * 1.3) * 1.1, z: Math.sin(p * 6.283 + i * 0.7) * 1.1 }, orbit.rot, scale, 160, 105);
-              return <circle key={`e${i}`} cx={q.x} cy={q.y} r="3" fill="#38bdf8" stroke="#fff" />;
-            })
-          : null}
         <text x="8" y="202" className="sim-axis is-name">{L(UI.rotate, lang)}</text>
       </svg>
       <EqList items={[[L(W.type, lang), L(C.type, lang), "#4f46e5"], [L(W.nodes, lang), L(C.nodes, lang)], [L(W.props, lang), L(C.props, lang)]]} />

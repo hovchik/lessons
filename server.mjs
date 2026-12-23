@@ -1,10 +1,15 @@
 // Production server with one Next.js worker per CPU core you give it.
-//   WEB_CONCURRENCY=2 node server.mjs   (default 1; `npm start` is the same as 1 worker)
+//   WEB_CONCURRENCY=2 node server.mjs   (default 1; `npm start` runs this too)
 // Next renders each page on one core, so a 2- or 4-core server needs this to use all its cores.
 // The workers share data/lessons.db; SQLite lets them write one at a time (busy_timeout in db/client.ts).
 import cluster from "node:cluster";
 import http from "node:http";
 
+try {
+  process.loadEnvFile(".env.local"); // so PORT and TRUST_PROXY can be set there too; real variables win
+} catch {
+  // No such file (Docker), or Node older than 20.12.
+}
 const workers = Math.max(1, Number(process.env.WEB_CONCURRENCY) || 1);
 const port = Number(process.env.PORT) || 3000;
 const hostname = process.env.LISTEN_HOST || "0.0.0.0"; // not HOSTNAME: Docker sets that to the container id
@@ -21,6 +26,7 @@ if (cluster.isPrimary && workers > 1) {
     cluster.fork();
   });
 } else {
+  process.env.NODE_ENV ??= "production"; // a bare `npm start`
   const { default: next } = await import("next");
   const app = next({ dev: false, hostname, port });
   const handle = app.getRequestHandler();

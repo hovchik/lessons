@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { examPick, quizPick } from "./shown";
 
 // A throw-away database; the client reads DATABASE_PATH when it is first imported.
@@ -41,7 +42,7 @@ before(async () => {
   await db.insert(schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a finished quiz logs one answer per question and schedules each one", async () => {
   const res = await m.progress.recordQuizResult({ userId: "u1", lessonId: "math-1-counting", answers: [0, 0, 2].map((a, i) => quizPick("math-1-counting", i, a, 3)) });

@@ -4,9 +4,11 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import { cn } from "@/lib/utils";
 import type { SimProps } from "../sim-block";
-import { Beaker, chemText } from "../chem-draw";
-import { Choice, Note, Readouts, Slider, Stage, fmt } from "../kit";
+import { chemText } from "../chem-draw";
+import { Choice, Note, Readouts, Slider, Stage, fmt, useLoop } from "../kit";
 import { L, t, un } from "../labels";
+import { Ball, Block, Shadow } from "../mech/draw";
+import { Beaker, Bench, Glass, Surface, TAU } from "./flame";
 import { mr } from "./mole";
 
 const W = {
@@ -46,14 +48,50 @@ const W = {
   between: t("The mixture is always between the two: closer to the one you poured more of.", "Խառնուրդը միշտ երկուսի միջև է՝ ավելի մոտ նրան, որից շատ ես լցրել։", "Смесь всегда между двумя: ближе к тому, которого налили больше."),
   vol: t("Volume of solution", "Լուծույթի ծավալ", "Объём раствора"),
   conc: t("Concentration c", "Կոնցենտրացիա c", "Концентрация c"),
+  full: t("The solution is saturated: the water cannot dissolve any more. The rest lies on the bottom and does not count as dissolved.", "Լուծույթը հագեցած է․ ջուրն այլևս չի կարող լուծել։ Մնացածը հատակին է և լուծված նյութի մեջ չի հաշվվում։", "Раствор насыщен: вода больше не может растворить. Остаток лежит на дне и в растворённое вещество не входит."),
   amount: t("Amount n", "Քանակ n", "Количество n"),
 };
 
 type Mode = "fraction" | "dilute" | "mix" | "molar";
 const SUBST: Record<string, string> = { NaCl: "#e0f2fe", CuSO4: "#3b82f6", KMnO4: "#9333ea", NaOH: "#e0f2fe", "K2Cr2O7": "#f97316" };
 
+/** Grams that dissolve in 100 mL of solution at room temperature. */
+const MOST: Record<string, number> = { NaCl: 31, CuSO4: 20, KMnO4: 6.2, NaOH: 75, K2Cr2O7: 11 };
+
 /** Lighter or deeper tint of a colour by concentration (0..1). */
 const deepen = (c: string, k: number) => `color-mix(in srgb, ${c} ${Math.round(12 + k * 88)}%, #e0f2fe)`;
+
+/** A heap of a powder on the table, as wide as its volume asks for. */
+function Heap({ x, y, g, color = "#f1f5f9", k = 6 }: { x: number; y: number; g: number; color?: string; k?: number }) {
+  const r = k * Math.cbrt(g), h = r * 0.7;
+  if (g <= 0) return null;
+  const d = `M${x - r},${y} Q${x - r * 0.5},${y - h * 0.45} ${x - r * 0.18},${y - h * 0.94} Q${x},${y - h * 1.06} ${x + r * 0.18},${y - h * 0.94} Q${x + r * 0.5},${y - h * 0.45} ${x + r},${y} Z`;
+  return (
+    <g>
+      <path d={d} fill={color} /><path d={d} fill="url(#lit-face)" stroke="#94a3b8" strokeWidth="0.6" />
+      {Array.from({ length: 18 }, (_, i) => { const u = ((i * 0.618) % 1) * 2 - 1, v = ((i * 0.38) % 1) * (1 - Math.abs(u)); return <rect key={i} x={x + u * r * 0.85 - 1} y={y - 2 - v * h * 0.85} width="2" height="2" fill="#fff" stroke="#94a3b8" strokeWidth="0.3" />; })}
+    </g>
+  );
+}
+
+/** A measuring cylinder standing at height y; `k` is how full it is. */
+function Cylinder({ x, y, h, k }: { x: number; y: number; h: number; k: number }) {
+  const top = y - 4 - (h - 8) * k;
+  return (
+    <g>
+      <Shadow x={x} y={y} r={18} />
+      {k > 0 ? <g opacity="0.8"><rect x={x - 11} y={top} width="22" height={y - 4 - top} fill="#bfe3f7" /><Surface x={x} y={top} r={11} color="#bfe3f7" /></g> : null}
+      <Glass d={`M${x - 14},${y - h} L${x - 11},${y - h + 4} V${y - 4} H${x + 11} V${y - h + 4}`} />
+      <Block x={x - 17} y={y - 4} w={34} h={4} color="#cbd8e6" lit="bar" rx={1.5} stroke="#8294ab" />
+      {Array.from({ length: 10 }, (_, i) => <line key={i} x1={x + 11} x2={x + (i % 5 ? 6 : 2)} y1={y - 4 - ((h - 8) * (i + 1)) / 10} y2={y - 4 - ((h - 8) * (i + 1)) / 10} stroke="#64748b" strokeWidth="0.8" />)}
+    </g>
+  );
+}
+
+/** Solid that did not dissolve, lying on the bottom of the beaker. */
+const Rest = ({ x, y, w, g, color = "#fff" }: { x: number; y: number; w: number; g: number; color?: string }) => (
+  <g>{Array.from({ length: Math.min(70, Math.ceil(g * 2)) }, (_, i) => { const row = Math.floor(i / 24); return <Block key={i} x={x + 6 + (((i * 0.618) % 1) * (w - 18))} y={y - 5 - row * 3 - (i % 3) * 0.7} w={4} h={4} color={color} stroke="#94a3b8" />; })}</g>
+);
 
 export default function Solution({ spec, lang }: SimProps) {
   const init = (["fraction", "dilute", "mix", "molar"] as Mode[]).find((m) => m === spec.opts.mode) ?? "fraction";
@@ -73,24 +111,25 @@ type P = { lang: SimProps["lang"] };
 function Fraction({ lang }: P) {
   const [salt, setSalt] = useState(20);
   const [water, setWater] = useState(80);
-  const w = salt / (salt + water || 1);
+  const solved = Math.min(salt, water * 0.36), rest = salt - solved; // 100 g of water dissolves 36 g of NaCl
+  const w = solved / (solved + water);
   return (
     <>
-      <Stage w={320} h={140} label={L(W.fraction, lang)}>
-        <Beaker x={110} y={14} w={100} h={110} level={0.2 + ((salt + water) / 250) * 0.7} color={deepen("#22d3ee", w / 0.5)} />
-        <text x={160} y={10} textAnchor="middle" className="sim-small">w = {fmt(w * 100, 1, lang)}%</text>
-        <g>
-          <rect x={20} y={70} width={60} height={54} rx="6" fill="#fff" stroke="#cbd5e1" />
-          <text x={50} y={92} textAnchor="middle" className="sim-tag">{fmt(salt, 0, lang)} {un("g", lang)}</text>
-          <text x={50} y={110} textAnchor="middle" className="sim-small">{L(W.salt, lang)}</text>
-          <rect x={240} y={70} width={60} height={54} rx="6" fill="#e0f2fe" stroke="#93c5fd" />
-          <text x={270} y={92} textAnchor="middle" className="sim-tag">{fmt(water, 0, lang)} {un("g", lang)}</text>
-          <text x={270} y={110} textAnchor="middle" className="sim-small">{L(W.water, lang)}</text>
-        </g>
+      <Stage w={320} h={166} label={L(W.fraction, lang)}>
+        <Bench y={136} h={30} />
+        <Beaker x={110} y={22} w={100} h={116} level={0.14 + ((salt + water) / 250) * 0.72} color={deepen("#22d3ee", w / 0.3)}>
+          <Rest x={110} y={138} w={100} g={rest} />
+        </Beaker>
+        <text x={160} y={13} textAnchor="middle" className="sim-tag">w = {fmt(w * 100, 1, lang)}%</text>
+        <Shadow x={50} y={139} r={32} /><Heap x={50} y={139} g={salt} />
+        <Cylinder x={270} y={139} h={100} k={water / 200} />
+        <text x={50} y={155} textAnchor="middle" className="sim-tag">{L(W.salt, lang)}: {fmt(salt, 0, lang)} {un("g", lang)}</text>
+        <text x={270} y={155} textAnchor="middle" className="sim-tag">{L(W.water, lang)}: {fmt(water, 0, lang)} {un("g", lang)}</text>
       </Stage>
       <Slider label={L(W.salt, lang)} value={salt} min={0} max={60} step={1} unit={un("g", lang)} lang={lang} onChange={setSalt} />
       <Slider label={L(W.water, lang)} value={water} min={20} max={190} step={1} unit={un("g", lang)} lang={lang} onChange={setWater} />
-      <Readouts items={[[L(W.solMass, lang), `${fmt(salt + water, 0, lang)} ${un("g", lang)}`], ["w", `${fmt(salt, 0, lang)} / ${fmt(salt + water, 0, lang)} = ${fmt(w * 100, 1, lang)}%`, "#0891b2"]]} />
+      <Readouts items={[[L(W.solMass, lang), `${fmt(solved + water, 1, lang)} ${un("g", lang)}`], ["w", `${fmt(solved, 1, lang)} / ${fmt(solved + water, 1, lang)} = ${fmt(w * 100, 1, lang)}%`, "#0891b2"]]} />
+      {rest > 0 ? <Note>{L(W.full, lang)}</Note> : null}
     </>
   );
 }
@@ -98,17 +137,19 @@ function Fraction({ lang }: P) {
 function Dilute({ lang }: P) {
   const [add, setAdd] = useState(0);
   const total = 100 + add;
-  const w = 20 / total;
+  const w = 20 / total, level = 0.25 + (add / 300) * 0.62;
+  const p = useLoop(5);
   return (
     <>
-      <Stage w={320} h={140} label={L(W.dilute, lang)}>
-        <Beaker x={110} y={14} w={100} h={110} level={0.25 + (add / 300) * 0.65} color={deepen("#22d3ee", w / 0.2)}>
-          {Array.from({ length: 20 }, (_, i) => <circle key={i} cx={120 + ((i * 37) % 80)} cy={120 - ((i * 53) % Math.round(20 + (add / 300) * 70))} r="2.2" fill="#0e7490" />)}
+      <Stage w={320} h={160} label={L(W.dilute, lang)}>
+        <Bench y={130} h={30} />
+        <Beaker x={110} y={16} w={100} h={116} level={level} color={deepen("#22d3ee", w / 0.3)}>
+          {Array.from({ length: 20 }, (_, i) => <Ball key={i} x={118 + ((i * 0.618) % 1) * 84 + 2 * Math.sin(TAU * p + i * 2)} y={126 - ((i + 0.5) / 20) * (114 * level - 14) + 2 * Math.cos(TAU * p + i * 3)} r={2.8} color="#0e7490" />)}
         </Beaker>
-        <text x={50} y={70} textAnchor="middle" className="sim-tag">+ {fmt(add, 0, lang)} {un("g", lang)}</text>
-        <text x={50} y={86} textAnchor="middle" className="sim-small">{L(W.water, lang)}</text>
-        <text x={270} y={70} textAnchor="middle" className="sim-tag">20 {un("g", lang)}</text>
-        <text x={270} y={86} textAnchor="middle" className="sim-small">{L(W.salt, lang)}</text>
+        <Cylinder x={50} y={133} h={100} k={add / 310} />
+        <text x={50} y={149} textAnchor="middle" className="sim-tag">{L(W.water, lang)}: + {fmt(add, 0, lang)} {un("g", lang)}</text>
+        <Shadow x={270} y={133} r={22} /><Heap x={270} y={133} g={20} />
+        <text x={270} y={149} textAnchor="middle" className="sim-tag">{L(W.salt, lang)}: 20 {un("g", lang)}</text>
       </Stage>
       <Slider label={L(W.added, lang)} value={add} min={0} max={300} step={10} unit={un("g", lang)} lang={lang} onChange={setAdd} />
       <Readouts items={[[L(W.solMass, lang), `${fmt(total, 0, lang)} ${un("g", lang)}`], ["w", `20 / ${fmt(total, 0, lang)} = ${fmt(w * 100, 1, lang)}%`, "#0891b2"]]} />
@@ -126,14 +167,15 @@ function Mix({ lang }: P) {
   const col = (x: number) => deepen("#22d3ee", x / 50);
   return (
     <>
-      <Stage w={320} h={130} label={L(W.mix, lang)}>
+      <Stage w={320} h={136} label={L(W.mix, lang)}>
+        <Bench y={108} h={28} />
         <Beaker x={14} y={30} w={70} h={80} level={m1 / 220} color={col(w1)} />
-        <text x={49} y={124} textAnchor="middle" className="sim-small">{fmt(w1, 0, lang)}%</text>
+        <text x={49} y={124} textAnchor="middle" className="sim-tag">{fmt(w1, 0, lang)}%</text>
         <text x={100} y={74} textAnchor="middle" className="sim-tag">+</text>
         <Beaker x={116} y={30} w={70} h={80} level={m2 / 220} color={col(w2)} />
-        <text x={151} y={124} textAnchor="middle" className="sim-small">{fmt(w2, 0, lang)}%</text>
+        <text x={151} y={124} textAnchor="middle" className="sim-tag">{fmt(w2, 0, lang)}%</text>
         <text x={204} y={74} textAnchor="middle" className="sim-tag">=</text>
-        <Beaker x={222} y={14} w={86} h={96} level={(m1 + m2) / 420} color={col(w)} />
+        <Beaker x={222} y={16} w={86} h={94} level={(m1 + m2) / 420} color={col(w)} />
         <text x={265} y={124} textAnchor="middle" className="sim-tag">{fmt(w, 1, lang)}%</text>
       </Stage>
       <div className="sim-layout is-even">
@@ -157,12 +199,15 @@ function Molar({ lang }: P) {
   const [m, setM] = useState(16);
   const [v, setV] = useState(500);
   const M = mr(sub);
-  const n = m / M;
+  const solved = Math.min(m, (MOST[sub] * v) / 100), n = solved / M;
   const c = n / (v / 1000);
   return (
     <>
-      <Stage w={320} h={140} label={L(W.molar, lang)}>
-        <Beaker x={115} y={14} w={90} h={110} level={v / 1100} color={deepen(SUBST[sub], Math.min(1, c / 1))} />
+      <Stage w={320} h={150} label={L(W.molar, lang)}>
+        <Bench y={128} h={22} />
+        <Beaker x={110} y={16} w={100} h={114} level={v / 1100} color={deepen(SUBST[sub], Math.min(1, c))}>
+          <Rest x={110} y={130} w={100} g={m - solved} color={sub === "NaCl" || sub === "NaOH" ? "#fff" : SUBST[sub]} />
+        </Beaker>
         <text x={50} y={60} textAnchor="middle" className="sim-tag">{chemText(sub)}</text>
         <text x={50} y={78} textAnchor="middle" className="sim-small">M = {fmt(M, 1, lang)}</text>
         <text x={270} y={60} textAnchor="middle" className="sim-tag">{fmt(c, 2, lang)}</text>
@@ -170,7 +215,8 @@ function Molar({ lang }: P) {
       </Stage>
       <Slider label={`m(${chemText(sub)})`} value={m} min={1} max={80} step={1} unit={un("g", lang)} lang={lang} onChange={setM} />
       <Slider label={L(W.vol, lang)} value={v} min={100} max={1000} step={50} unit={un("mL", lang)} lang={lang} onChange={setV} />
-      <Readouts items={[[L(W.amount, lang), `${fmt(m, 0, lang)} / ${fmt(M, 1, lang)} = ${fmt(n, 3, lang)} ${un("mol", lang)}`], [L(W.conc, lang), `${fmt(n, 3, lang)} / ${fmt(v / 1000, 2, lang)} = ${fmt(c, 2, lang)} ${un("mol", lang)}/${un("L", lang)}`, "#0891b2"]]} />
+      <Readouts items={[[L(W.amount, lang), `${fmt(solved, 1, lang)} / ${fmt(M, 1, lang)} = ${fmt(n, 3, lang)} ${un("mol", lang)}`], [L(W.conc, lang), `${fmt(n, 3, lang)} / ${fmt(v / 1000, 2, lang)} = ${fmt(c, 2, lang)} ${un("mol", lang)}/${un("L", lang)}`, "#0891b2"]]} />
+      {m > solved ? <Note>{L(W.full, lang)}</Note> : null}
       <div className="art-chips">
         {Object.keys(SUBST).map((s) => <button key={s} type="button" className={cn("art-chip", s === sub && "is-active")} onClick={() => setSub(s)}>{chemText(s)}</button>)}
       </div>

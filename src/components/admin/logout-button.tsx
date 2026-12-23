@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { send } from "@/components/admin/send";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -9,7 +10,8 @@ export function LogoutButton() {
     <button
       type="button"
       onClick={async () => {
-        await fetch("/api/admin/logout", { method: "POST" });
+        const { ok, data } = await send("/api/admin/logout", "POST");
+        if (!ok) return alert(data.error ?? "Could not log out");
         router.push("/admin/login");
         router.refresh();
       }}

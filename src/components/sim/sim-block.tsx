@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import { parseArtSpec, type ArtLang, type ArtSpec } from "@/lib/art/spec";
+import { SimVisible } from "./kit";
 
 export type SimProps = { spec: ArtSpec; lang: ArtLang };
 
@@ -106,14 +107,26 @@ export function SimBlock({ source, lang }: { source: string; lang: ArtLang }) {
   // server and the browser, so they render only in the browser (no hydration mismatches).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    if (!box.current) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "80px" });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [mounted]);
   const spec = parseArtSpec(source);
   const Widget = WIDGETS[spec.widget];
   if (!Widget) return <pre className="art-unknown">{source}</pre>;
   const placeholder = <div className="art-frame art-loading" aria-hidden="true" />;
   if (!mounted) return placeholder;
   return (
-    <Suspense fallback={placeholder}>
-      <Widget spec={spec} lang={lang} />
-    </Suspense>
+    <div ref={box} className="sim-slot">
+      <SimVisible value={visible}>
+        <Suspense fallback={placeholder}>
+          <Widget spec={spec} lang={lang} />
+        </Suspense>
+      </SimVisible>
+    </div>
   );
 }

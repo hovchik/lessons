@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, fmt, Note, Readouts, Slider, Stage, Toggle } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Note, rad, Readouts, Slider, Stage, Toggle } from "../kit";
 import { L, t, UI } from "../labels";
+import { Ball, Block, Shadow } from "../mech/draw";
+import { Hook, Rope, useSettle } from "../physics-kit";
 
 const W = {
   lever: t("Experiment: balance the lever", "Փորձ․ հավասարակշռի՛ր լծակը", "Опыт: уравновесь рычаг"),
@@ -48,38 +50,39 @@ function Lever({ spec, lang }: SimProps) {
   const [n2, setN2] = useState(1);
   const [p2, setP2] = useState(4);
   const m1 = n1 * p1, m2 = n2 * p2;
-  const tilt = Math.max(-14, Math.min(14, (m2 - m1) * 2)); // degrees, right side down when positive
+  const tilt = useSettle(clamp((m2 - m1) * 2, -12, 12), 5, 0.25); // degrees, right side down when positive
   const N = L(U.N, lang);
   const unit = 22;
+  const c = Math.cos(rad(tilt)), sn = Math.sin(rad(tilt));
   const stack = (side: -1 | 1, n: number, p: number, color: string) => {
-    const x = 160 + side * p * unit;
+    // the hook hangs from the turned beam, but the weights stay plumb
+    const x = 160 + side * p * unit * c - 5 * sn, y = 86 + side * p * unit * sn + 5 * c;
     return (
       <g>
-        <line x1={x} y1={90} x2={x} y2={104} stroke="#475569" strokeWidth="1.5" />
-        {Array.from({ length: n }, (_, i) => (
-          <g key={i}>
-            <rect x={x - 9} y={104 + i * 15} width="18" height="13" rx="3" fill={color} stroke="#1e1b4b" strokeWidth="1" />
-          </g>
-        ))}
+        <line x1={x} y1={y} x2={x} y2={y + 14} stroke="#475569" strokeWidth="1.5" />
+        {Array.from({ length: n }, (_, i) => <Block key={i} x={x - 10} y={y + 13 + i * 11.4} w={20} h={11} rx={3} lit="rod" color={color} stroke="#1e1b4b" />)}
       </g>
     );
   };
   return (
     <ArtFrame kind="experiment" title={L(W.lever, lang)} body={spec.body || L(W.leverHint, lang)}>
       <Stage w={320} h={210} label={L(W.lever, lang)}>
-        <polygon points="160,92 146,200 174,200" fill="#94a3b8" />
-        <g transform={`rotate(${tilt} 160 90)`} style={{ transition: "transform 600ms ease" }}>
-          <rect x="40" y="84" width="240" height="8" rx="3" fill="#a16207" />
+        <Block x={0} y={198} w={320} h={12} color="#d9b98a" />
+        <Shadow x={160} y={199} r={42} />
+        <path d="M118 199Q118 190 134 190H186Q202 190 202 199Z" fill="#64748b" /><path d="M118 199Q118 190 134 190H186Q202 190 202 199Z" fill="url(#lit-bar)" />
+        <Block x={155} y={78} w={10} h={113} rx={3} lit="rod" color="#94a3b8" />
+        <g transform={`rotate(${tilt} 160 86)`}>
+          <Block x={38} y={80} w={244} h={12} rx={2} color="#c08a4a" stroke="#7c4a21" />
           {Array.from({ length: 11 }, (_, i) => (
             <g key={i}>
-              <circle cx={160 + (i - 5) * unit} cy="88" r="2" fill="#fde68a" />
-              {i !== 5 ? <text x={160 + (i - 5) * unit} y="80" textAnchor="middle" className="sim-axis">{Math.abs(i - 5)}</text> : null}
+              <circle cx={160 + (i - 5) * unit} cy="89" r="1.8" fill="#3f2a14" />
+              {i !== 5 ? <text x={160 + (i - 5) * unit} y="75" textAnchor="middle" className="sim-axis">{Math.abs(i - 5)}</text> : null}
             </g>
           ))}
-          {stack(-1, n1, p1, "#4f46e5")}
-          {stack(1, n2, p2, "#e11d48")}
         </g>
-        <circle cx="160" cy="90" r="4" fill="#1e1b4b" />
+        {stack(-1, n1, p1, "#4f46e5")}
+        {stack(1, n2, p2, "#e11d48")}
+        <Ball x={160} y={86} r={6} color="#475569" />
       </Stage>
       {m1 === m2 ? <Note tone="good">{L(UI.balanced, lang)} {n1}·{p1} = {n2}·{p2}</Note> : <Note>{L(W.tilt, lang)}</Note>}
       <Readouts items={[["M₁ = F₁·l₁", `${n1} ${N} · ${p1} = ${m1}`, "#4f46e5"], ["M₂ = F₂·l₂", `${n2} ${N} · ${p2} = ${m2}`, "#e11d48"]]} />
@@ -99,11 +102,16 @@ function Lever({ spec, lang }: SimProps) {
   );
 }
 
-function Wheel({ x, y, r = 14 }: { x: number; y: number; r?: number }) {
+/** A pulley with a groove and spokes, turned by `a` radians; its yoke hangs from or holds what is `yoke` px away. */
+function Wheel({ x, y, r = 14, a, yoke }: { x: number; y: number; r?: number; a: number; yoke: number }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={r} fill="#e2e8f0" stroke="#475569" strokeWidth="2.5" />
-      <circle cx={x} cy={y} r="3" fill="#475569" />
+      <circle cx={x} cy={y} r={r} fill="#94a3b8" />
+      <circle cx={x} cy={y} r={r} fill="url(#lit-ball)" opacity="0.7" />
+      <circle cx={x} cy={y} r={r * 0.72} fill="#e2e8f0" stroke="#64748b" />
+      <path d={[0, 1, 2].map((k) => { const b = a + (k * Math.PI) / 3, c = Math.cos(b) * r * 0.7, s = Math.sin(b) * r * 0.7; return `M${x - c} ${y - s}L${x + c} ${y + s}`; }).join("")} stroke="#64748b" strokeWidth={r * 0.13} />
+      <line x1={x} y1={y} x2={x} y2={y + yoke} stroke="#334155" strokeWidth="3.5" strokeLinecap="round" />
+      <Ball x={x} y={y} r={3} color="#334155" />
     </g>
   );
 }
@@ -119,50 +127,68 @@ function Pulleys({ spec, lang }: SimProps) {
   const s = h * n;
   const eff = (P * h) / (F * s);
   const N = L(U.N, lang), cm = L(U.cm, lang), J = L(U.J, lang);
-  const ly = 170 - h * 1.6; // load top
-  const loadBox = <rect x="120" y={ly} width="60" height="26" rx="4" fill="#4f46e5" />;
+  const floor = 196, up = useSettle(h, 7) * 1.2; // px the load has risen, 1.2 px to a cm
+  const ly = floor - 26 - up; // load top
+  const rope = up * n; // px of rope pulled through
+  const x = kind === "fixed" ? 128 : kind === "movable" ? 134 : 130;
+  const arc = (cx: number, cy: number, r: number, over: boolean) => <path d={`M${cx - r} ${cy}A${r} ${r} 0 0 ${over ? 1 : 0} ${cx + r} ${cy}`} fill="none" stroke="#a87c40" strokeWidth="2.6" />;
+  const hand = (hx: number, hy: number, dir: 1 | -1) => (
+    <g>
+      <Arrow x1={hx} y1={hy + dir * 6} x2={hx} y2={hy + dir * (17 + F / 15)} color="#e11d48" />
+      <text x={hx + 10} y={hy + dir * 14 + 3} className="sim-tag" fill="#e11d48">F {fmt(F, 0, lang)} {N}</text>
+      <Block x={hx - 6} y={hy - 5} w={12} h={11} rx={4.5} color="#f2c39b" stroke="#b7794e" />
+      <path d={`M${hx - 5} ${hy - 1.5}h7M${hx - 5} ${hy + 1.5}h7`} stroke="#b7794e" strokeWidth="0.8" />
+    </g>
+  );
+  const w1 = ly - 26, l1 = ly - 22; // height of the movable wheels
   return (
     <ArtFrame kind="experiment" title={L(W.pulley, lang)} body={spec.body || L(W.pulleyHint, lang)}>
       <Stage w={320} h={210} label={L(W.pulley, lang)}>
-        <rect x="40" y="6" width="240" height="8" fill="#475569" />
+        <Block x={0} y={floor} w={320} h={14} color="#cbd5e1" />
+        <Block x={40} y={4} w={kind === "movable" ? 88 : 200} h={10} rx={2} lit="bar" color="#64748b" />
+        <Shadow x={x} y={floor + 3} r={32} height={up} />
         {kind === "fixed" ? (
           <>
-            <line x1="150" y1="14" x2="150" y2="34" stroke="#475569" strokeWidth="2" />
-            <line x1="136" y1="34" x2="136" y2={ly} stroke="#a16207" strokeWidth="2" />
-            <line x1="164" y1="34" x2="164" y2={110 + s * 0.4} stroke="#a16207" strokeWidth="2" />
-            <Wheel x={150} y={34} />
-            <Arrow x1={164} y1={110 + s * 0.4} x2={164} y2={130 + s * 0.4 + F / 12} color="#e11d48" label={`F ${fmt(F, 0, lang)} ${N}`} />
-            <rect x="106" y={ly} width="60" height="26" rx="4" fill="#4f46e5" />
+            <Wheel x={150} y={40} r={22} a={rope / 22} yoke={-28} />
+            {arc(150, 40, 22, true)}
+            <Rope x1={128} y1={ly - 8} x2={128} y2={40} off={rope} />
+            <Rope x1={172} y1={40} x2={172} y2={92 + rope} off={rope} />
+            {hand(172, 92 + rope, 1)}
           </>
         ) : kind === "movable" ? (
           <>
-            <line x1="120" y1="14" x2="120" y2={ly - 18} stroke="#a16207" strokeWidth="2" />
-            <line x1="180" y1="14" x2="180" y2="0" stroke="none" />
-            <line x1="148" y1={ly - 18} x2="148" y2="40" stroke="#a16207" strokeWidth="2" />
-            <Wheel x={134} y={ly - 18} />
-            <line x1="134" y1={ly - 18} x2="134" y2={ly} stroke="#475569" strokeWidth="2" />
-            <Arrow x1={148} y1={40} x2={148} y2={40 - 14 - F / 15} color="#e11d48" label={`F ${fmt(F, 0, lang)} ${N}`} />
-            <g transform="translate(-16 0)">{loadBox}</g>
+            <Rope x1={118} y1={14} x2={118} y2={w1} />
+            <Wheel x={134} y={w1} r={16} a={-up / 16} yoke={20} />
+            {arc(134, w1, 16, false)}
+            <Rope x1={150} y1={w1} x2={150} y2={142 - rope} off={rope - up} />
+            {hand(150, 142 - rope, -1)}
           </>
         ) : (
           <>
-            <line x1="150" y1="14" x2="150" y2="34" stroke="#475569" strokeWidth="2" />
-            {[128, 140, 160, 172].map((x) => <line key={x} x1={x} y1={34} x2={x} y2={ly - 24} stroke="#a16207" strokeWidth="2" />)}
-            <line x1="186" y1="34" x2="186" y2={120 + s * 0.15} stroke="#a16207" strokeWidth="2" />
-            <Wheel x={140} y={34} r={12} />
-            <Wheel x={170} y={34} r={16} />
-            <Wheel x={134} y={ly - 24} r={6} />
-            <Wheel x={166} y={ly - 24} r={6} />
-            <rect x="126" y={ly - 20} width="48" height="6" rx="2" fill="#475569" />
-            <line x1="150" y1={ly - 14} x2="150" y2={ly} stroke="#475569" strokeWidth="2" />
-            <Arrow x1={186} y1={120 + s * 0.15} x2={186} y2={136 + s * 0.15 + F / 10} color="#e11d48" label={`F ${fmt(F, 0, lang)} ${N}`} />
-            <rect x="120" y={ly} width="60" height="26" rx="4" fill="#4f46e5" />
+            <Rope x1={103} y1={36} x2={103} y2={l1} />
+            <Rope x1={121} y1={l1} x2={121} y2={42} off={2 * up} />
+            <Rope x1={139} y1={42} x2={139} y2={l1} off={2 * up} />
+            <Rope x1={157} y1={l1} x2={157} y2={42} off={4 * up} />
+            <Rope x1={175} y1={42} x2={175} y2={floor + 1} off={4 * up} />
+            {Array.from({ length: Math.floor(rope / 36) + 1 }, (_, i) => <ellipse key={i} cx={179} cy={floor + 3 - i * 2.2} rx={11} ry={3} fill="none" stroke="#a87c40" strokeWidth="2.2" />)}
+            <Block x={98} y={22} w={82} h={6} rx={2} lit="bar" color="#475569" />
+            <path d="M130 14V24M103 26V37" stroke="#334155" strokeWidth="3" />
+            <Wheel x={130} y={42} r={9} a={(2 * up) / 9} yoke={-16} />
+            <Wheel x={166} y={42} r={9} a={(4 * up) / 9} yoke={-16} />
+            {arc(130, 42, 9, true)}{arc(166, 42, 9, true)}
+            <Wheel x={112} y={l1} r={9} a={-up / 9} yoke={14} />
+            <Wheel x={148} y={l1} r={9} a={(-3 * up) / 9} yoke={14} />
+            {arc(112, l1, 9, false)}{arc(148, l1, 9, false)}
+            <Block x={106} y={l1 + 12} w={48} h={5} rx={2} lit="bar" color="#475569" />
+            {hand(175, 104, 1)}
           </>
         )}
-        <text x={kind === "fixed" ? 136 : kind === "movable" ? 134 : 150} y={ly + 17} textAnchor="middle" className="sim-tag is-plain" fill="#fff">{P} {N}</text>
-        <line x1="30" x2="300" y1="196" y2="196" stroke="#94a3b8" />
-        <line x1="40" x2="40" y1="196" y2={196 - h * 1.6} stroke="#059669" strokeWidth="3" />
-        <text x="46" y={194 - h * 0.8} className="sim-tag" fill="#059669">h = {h} {cm}</text>
+        {kind === "movable" ? null : <Hook x={x} y={ly - 9} />}
+        <Block x={x - 30} y={ly} w={60} h={26} rx={3} color="#4f46e5" stroke="#312e81" />
+        <text x={x} y={ly + 17} textAnchor="middle" className="sim-tag is-plain" fill="#fff">{P} {N}</text>
+        <path d={`M34 ${floor}V${floor - up}M29 ${floor}h10M29 ${floor - up}h10`} stroke="#059669" strokeWidth="2.5" />
+        <line x1="40" x2={x - 32} y1={floor - up} y2={floor - up} stroke="#059669" strokeWidth="0.8" strokeDasharray="3 3" />
+        <text x="8" y={floor - up - 7} className="sim-tag" fill="#059669">h = {h} {cm}</text>
       </Stage>
       <Choice value={kind} options={[["fixed", L(W.fixed, lang)], ["movable", L(W.movable, lang)], ["tackle", L(W.tackle, lang)]]} onChange={setKind} />
       <Readouts

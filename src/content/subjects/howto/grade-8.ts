@@ -186,6 +186,7 @@ safety level=care
 - Practise only where your hands go. Never really hit or squeeze a friend who is not choking.
 - After abdominal thrusts, the person must see a doctor: the thrusts can hurt inside.
 - For a baby under 1 year, the method is different: hold them face down along your arm and use back blows and chest thrusts. Ask an adult to show you on a doll.
+- For a pregnant woman, push on the middle of the chest instead of the belly.
 ~~~
 
 ## Mild or serious?
@@ -234,6 +235,7 @@ safety level=care
 - Վարժվի՛ր միայն ձեռքերի դիրքերը։ Երբեք իսկապես մի՛ հարվածիր և մի՛ սեղմիր ընկերոջդ, որը շնչահեղձ չի լինում։
 - Որովայնին հրումներից հետո մարդը պետք է բժշկի դիմի․ հրումները կարող են ներսից վնասել։
 - Մինչև 1 տարեկան երեխայի դեպքում եղանակն այլ է․ նրան պահում են երեսնիվայր ձեռքի վրա և հարվածում մեջքին ու սեղմում կրծքին։ Խնդրի՛ր մեծահասակին ցույց տալ տիկնիկի վրա։
+- Հղի կնոջ դեպքում հրումներն անում են ոչ թե որովայնին, այլ կրծքավանդակի մեջտեղին։
 ~~~
 
 ## Թեթև՞, թե՞ ծանր
@@ -282,6 +284,7 @@ safety level=care
 - Тренируй только положение рук. Никогда по-настоящему не бей и не сжимай друга, который не подавился.
 - После толчков в живот человеку нужно показаться врачу: толчки могут повредить что-то внутри.
 - Для младенца до 1 года способ другой: его кладут лицом вниз на руку и делают удары по спине и толчки в грудь. Попроси взрослого показать на кукле.
+- Беременной женщине толчки делают не в живот, а в середину груди.
 ~~~
 
 ## Лёгкое или тяжёлое?

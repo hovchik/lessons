@@ -23,7 +23,10 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid body", issues: parsed.error.issues }, { status: 400 });
   // The newer kinds are always written in all three languages, and their parts must fit together (gap marks, answers that can be typed).
-  const problems = (parsed.data.quiz ?? []).flatMap((q, i) => (q.kind && q.kind !== "choice" ? questionProblems(q, ["en", "hy", "ru"]).map((p) => `quiz ${i + 1}: ${p}`) : []));
+  const problems = (parsed.data.quiz ?? []).flatMap((q, i) => {
+    const bad = q.kind && q.kind !== "choice" ? questionProblems(q, ["en", "hy", "ru"]) : q.answer >= q.options.length ? ["answer index is out of range (the first option is 0)"] : [];
+    return bad.map((p) => `quiz ${i + 1}: ${p}`);
+  });
   if (problems.length) return NextResponse.json({ error: "Invalid quiz", problems }, { status: 400 });
   const db = await getDb();
   const existing = await db.select({ id: schema.lessons.id }).from(schema.lessons).where(eq(schema.lessons.id, id)).get();

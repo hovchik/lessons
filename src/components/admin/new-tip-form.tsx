@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 
 /** Small inline form on the admin course page that creates an empty draft tip. */
@@ -16,14 +17,9 @@ export function NewTipForm({ courseId }: { courseId: string }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/admin/tips", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ courseId, slug: slug.trim().toLowerCase() }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await send("/api/admin/tips", "POST", { courseId, slug: slug.trim().toLowerCase() });
     setBusy(false);
-    if (res.ok) router.push(`/admin/tips/${data.tip.id}`);
+    if (ok) router.push(`/admin/tips/${data.tip.id}`);
     else setError(data.error ?? "Could not create tip");
   }
 

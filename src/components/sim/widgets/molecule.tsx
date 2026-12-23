@@ -8,6 +8,7 @@ import { CPK, layout, parseSmiles, SIZE } from "@/lib/sim/molecule";
 import type { SimProps } from "../sim-block";
 import { fmt, Note, Readouts, Toggle } from "../kit";
 import { L, t, un, UI } from "../labels";
+import { Atom, Bond } from "./flame";
 import { project, useOrbit } from "../three";
 
 const W = {
@@ -85,6 +86,8 @@ export const MOLECULES: Record<string, Preset> = {
   urea: { smiles: "NC(=O)N", f: "CO(NH₂)₂", name: t("urea", "միզանյութ", "мочевина") },
 };
 
+const tint = (e: string) => (e === "H" ? "#e2e8f0" : CPK[e] ?? "#a3a3a3");
+
 export default function Molecule({ spec, lang }: SimProps) {
   const ids = list(spec.opts.set, spec.args.length ? spec.args : ["h2o", "co2", "ch4", "nh3"]).filter((k) => MOLECULES[k]);
   const [id, setId] = useState(ids[0] ?? "h2o");
@@ -106,32 +109,21 @@ export default function Molecule({ spec, lang }: SimProps) {
       if (!pairs || fill) return;
       const g = B.ghost ? b.b : b.a, c = B.ghost ? b.a : b.b;
       const dx = P[g].x - P[c].x, dy = P[g].y - P[c].y;
-      items.push({ z: P[g].z, el: <ellipse key={`lp${k}`} cx={P[c].x + dx * 1.2} cy={P[c].y + dy * 1.2} rx={Math.max(4, Math.hypot(dx, dy) * 0.5)} ry="6" transform={`rotate(${(Math.atan2(dy, dx) * 180) / Math.PI} ${P[c].x + dx * 1.2} ${P[c].y + dy * 1.2})`} fill="#f472b6" opacity="0.35" /> });
+      items.push({ z: P[g].z, el: <ellipse key={`lp${k}`} cx={P[c].x + dx * 1.2} cy={P[c].y + dy * 1.2} rx={Math.max(5, Math.hypot(dx, dy) * 0.55)} ry="7" transform={`rotate(${(Math.atan2(dy, dx) * 180) / Math.PI} ${P[c].x + dx * 1.2} ${P[c].y + dy * 1.2})`} fill="#f472b6" opacity="0.35" /> });
       return;
     }
     if (fill) return;
-    const p1 = P[b.a], p2 = P[b.b];
-    const dx = p2.x - p1.x, dy = p2.y - p1.y, l = Math.hypot(dx, dy) || 1;
-    const nx = -dy / l, ny = dx / l;
-    const offs = b.order === 1 ? [0] : b.order === 2 ? [-3, 3] : [-5, 0, 5];
-    items.push({
-      z: (p1.z + p2.z) / 2,
-      el: <g key={`b${k}`}>{offs.map((o) => <line key={o} x1={p1.x + nx * o} y1={p1.y + ny * o} x2={p2.x + nx * o} y2={p2.y + ny * o} stroke="#94a3b8" strokeWidth={b.order === 1 ? 5 : 3.2} strokeLinecap="round" />)}</g>,
-    });
+    // the stick starts at the surface of the ball, not at its centre, so it never lies over the ball
+    const long = Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) || 1;
+    const end = (p: number, q: number) => { const k = ((SIZE[mol.atoms[p].el] ?? 0.45) * 0.9) / long; return [P[p].x + (P[q].x - P[p].x) * k, P[p].y + (P[q].y - P[p].y) * k]; };
+    items.push({ z: (P[b.a].z + P[b.b].z) / 2, el: <Bond key={`b${k}`} a={end(b.a, b.b)} b={end(b.b, b.a)} order={b.order} w={6} /> });
   });
   mol.atoms.forEach((a, k) => {
     if (a.ghost) return;
     const r = (fill ? (SIZE[a.el] ?? 0.45) * 2.6 : SIZE[a.el] ?? 0.45) * scale;
-    const c = CPK[a.el] ?? "#a3a3a3";
     items.push({
       z: P[k].z + 0.01,
-      el: (
-        <g key={`a${k}`}>
-          <circle cx={P[k].x} cy={P[k].y} r={r} fill={c} stroke={a.el === "H" ? "#94a3b8" : "#0f172a"} strokeOpacity="0.35" strokeWidth="1" />
-          <circle cx={P[k].x - r * 0.3} cy={P[k].y - r * 0.3} r={r * 0.35} fill="#fff" opacity="0.35" />
-          {!fill && a.el !== "H" && a.el !== "C" ? <text x={P[k].x} y={P[k].y + 3.5} textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{a.el}</text> : null}
-        </g>
-      ),
+      el: <Atom key={`a${k}`} x={P[k].x} y={P[k].y} r={r} c={tint(a.el)} label={!fill && a.el !== "H" && a.el !== "C" ? a.el : undefined} />,
     });
   });
   items.sort((p, q) => p.z - q.z);
@@ -144,7 +136,7 @@ export default function Molecule({ spec, lang }: SimProps) {
         <g transform="translate(8 196)">
           {els.map((e, k) => (
             <g key={e} transform={`translate(${k * 34} 0)`}>
-              <circle cx="6" cy="0" r="5" fill={CPK[e] ?? "#a3a3a3"} stroke="#94a3b8" />
+              <Atom x={6} y={0} r={5.5} c={tint(e)} />
               <text x="14" y="3.5" className="sim-axis is-name">{e}</text>
             </g>
           ))}
