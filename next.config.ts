@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import path from "node:path";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -40,6 +41,10 @@ const nextConfig: NextConfig = {
   // app's CPU for rendering. Run on its own (npm start, start.mjs), Next compresses them itself.
   compress: process.env.NEXT_COMPRESS !== "off",
   poweredByHeader: false,
+  webpack(config) {
+    config.module.rules.push({ test: /react-dom-client\.(production|development)\.js$/, loader: path.resolve("patches/react-hydration-replay.cjs") });
+    return config;
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
