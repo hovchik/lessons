@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { weakPassword } from "@/lib/account";
 import { getDb, schema } from "./db/client";
+import { joinedClasses } from "./classes";
+import { getQuest } from "./classwork";
 import { clientIp, LIMITS, refund, take } from "./rate-limit";
 import { findUserById, hashPassword, MIN_PASSWORD, verifyPassword } from "./user-auth";
 import type { User } from "./db/schema";
@@ -52,5 +54,6 @@ export async function setPassword(userId: string, password: string): Promise<Use
 /** Deletes the account and, through the foreign keys, everything kept about it. */
 export async function deleteAccount(userId: string) {
   const db = await getDb();
+  for (const c of await joinedClasses(userId)) await getQuest(c.id); // writes down wins this pupil helped to reach
   await db.delete(schema.users).where(eq(schema.users.id, userId)).run();
 }

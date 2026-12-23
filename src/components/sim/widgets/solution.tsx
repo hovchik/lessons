@@ -5,7 +5,7 @@ import { ArtFrame } from "@/components/art/frame";
 import { cn } from "@/lib/utils";
 import type { SimProps } from "../sim-block";
 import { chemText } from "../chem-draw";
-import { Choice, Note, Readouts, Slider, Stage, fmt, useLoop } from "../kit";
+import { Choice, Note, Readouts, Slider, Stage, fmt, useLoop, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { Beaker, Bench, Glass, Surface, TAU } from "./flame";
@@ -113,6 +113,7 @@ function Fraction({ lang }: P) {
   const [water, setWater] = useState(80);
   const solved = Math.min(salt, water * 0.36), rest = salt - solved; // 100 g of water dissolves 36 g of NaCl
   const w = solved / (solved + water);
+  useSimReport({ mass: solved + water, share: w });
   return (
     <>
       <Stage w={320} h={166} label={L(W.fraction, lang)}>

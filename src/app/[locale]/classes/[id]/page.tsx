@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Link, redirect } from "@/i18n/navigation";
 import { CopyButton, DeleteClassButton } from "@/components/site/class-actions";
+import { TeacherWork } from "@/components/site/class-work";
 import { localShown } from "@/lib/questions";
 import { cn, pick } from "@/lib/utils";
 import { classReport, ownedClass } from "@/server/classes";
@@ -135,6 +136,7 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
         </>
       )}
 
+      <TeacherWork classId={c.id} className={c.name} pupils={report.pupils.length} />
       <div className="flex justify-end">
         <DeleteClassButton classId={c.id} />
       </div>

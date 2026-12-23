@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { Link, redirect } from "@/i18n/navigation";
 import { CreateClassForm, JoinClassForm, LeaveClassButton, ParentLinkCard } from "@/components/site/class-actions";
+import { PupilWorkCard } from "@/components/site/class-work";
 import { getParentLink, joinedClasses, ownClasses } from "@/server/classes";
 import { getCurrentUser } from "@/server/user-auth";
 
@@ -35,6 +36,8 @@ export default async function ClassesPage({ params, searchParams }: { params: Pr
         <h1 className="mt-4 text-2xl font-black sm:text-4xl">{t("title")}</h1>
         <p className="mt-2 text-muted-foreground">{t("intro")}</p>
       </header>
+
+      <PupilWorkCard userId={u.id} />
 
       <section aria-labelledby="join-title" className="clay space-y-4 p-5 sm:p-7">
         <h2 id="join-title" className="flex items-center gap-2 text-xl font-extrabold">

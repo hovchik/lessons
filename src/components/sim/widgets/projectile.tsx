@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper } from "../kit";
+import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { bounce, Outdoors, Rope, SpinBall, Tyre } from "../physics-kit";
@@ -67,6 +67,7 @@ function Throw({ spec, lang }: SimProps) {
   };
   const range = vx * T, hmax = (vy0 * vy0) / (2 * g);
   const landed = s >= T && clock.t > 0;
+  useSimReport({ landed, range, top: hmax });
   const after = landed ? bounce(clock.t - T, vx, vy0, g) : null;
   const bx = X(after ? range + after.x : x), by = Y(after ? after.y : y);
   const smoke = clock.t > 0 && clock.t < 0.9 ? clock.t / 0.9 : 0;

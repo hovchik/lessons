@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Controls, fmt, Graph, Note, Readouts, Slider, Stage, Toggle, reducedMotion, useFrames, useLoop } from "../kit";
+import { Controls, fmt, Graph, Note, Readouts, Slider, Stage, Toggle, reducedMotion, useFrames, useLoop, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { Ball, Block, Glow } from "../mech/draw";
 
@@ -208,6 +208,7 @@ function Ohm({ spec, lang }: SimProps) {
   const [u, setU] = useState(Number(spec.opts.u ?? 6));
   const [r, setR] = useState(Number(spec.opts.r ?? 10));
   const i = u / r;
+  useSimReport({ i, p: u * i });
   const off = useFlow([i * 40]);
   const v = L(U.V, lang), a = L(U.A, lang), o = L(U.Ohm, lang);
   const line: Array<[number, number]> = [[0, 0], [12, 12 / r]];
@@ -251,6 +252,7 @@ function Bulbs({ spec, lang, parallel }: SimProps & { parallel: boolean }) {
     rt = r1 + r2;
     i1 = i2 = u / rt;
   }
+  useSimReport({ lit: Number(in1) + Number(in2), r1, r2, total: rt });
   const it = parallel ? i1 + i2 : i1;
   const off = useFlow(parallel ? [it * 40, i1 * 40, i2 * 40] : [it * 40]);
   const main: P[] = parallel ? [[40, 108], [40, 160], [250, 160]] : LOOP;

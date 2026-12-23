@@ -10,6 +10,7 @@ import { ReviewCard } from "@/components/site/review-card";
 import { ScheduleToday } from "@/components/site/schedule-today";
 import { SubjectIcon } from "@/components/ui/subject-icon";
 import { buttonClasses } from "@/components/ui/button";
+import { PupilWorkCard } from "@/components/site/class-work";
 import { cn, pick } from "@/lib/utils";
 import { getHowtos } from "@/server/howto";
 import { getStats, getSubjectGradeRanges, getSubjects } from "@/server/queries";
@@ -47,6 +48,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           subjects={subjects.filter((s) => classes.some((c) => c.subjectId === s.id)).map((s) => ({ id: s.id, name: pick(s.name, l), color: s.color, icon: s.icon }))}
         />
       )}
+      {user && <PupilWorkCard userId={user.id} />}
       {motivation?.hasActivity && <MotivationCard m={motivation} />}
       {user && <PuzzleCard card={puzzle} />}
       {recap && recap.answers > 0 && <RecapTeaser recap={recap} />}

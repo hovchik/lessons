@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, fmt, Graph, Note, PlayBar, Readouts, Slider, Stage, useClock } from "../kit";
+import { Arrow, Choice, Controls, fmt, Graph, Note, PlayBar, Readouts, Slider, Stage, useClock, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { Coil, Tyre } from "../physics-kit";
@@ -83,6 +83,7 @@ function Carts({ spec, lang }: SimProps) {
   const clock = useClock({ until: run.until });
   const { xa, xb, v1, v2, squeeze, over } = run.at(clock.t);
   const hit = squeeze > 0 || over;
+  useSimReport({ over, sticky: kind === "sticky", u1, u2, after: Math.max(Math.abs(v1), Math.abs(v2)) });
   const X = (m: number) => 10 + m * 25;
   const p1 = m1 * v1, p2 = m2 * v2, sum = p1 + p2;
   const ke = (m1 * v1 * v1 + m2 * v2 * v2) / 2;

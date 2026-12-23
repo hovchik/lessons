@@ -646,6 +646,55 @@ export const classMembers = sqliteTable(
   (t) => [primaryKey({ columns: [t.classId, t.userId] }), index("class_members_user").on(t.userId)],
 );
 
+/** An experiment mission (src/content/missions.ts) a pupil has solved. */
+export const missionResults = sqliteTable(
+  "mission_results",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    missionId: text("mission_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.missionId] })],
+);
+
+/** A week's shared goal of a class (src/server/classwork.ts). Days are UTC. */
+export const classQuests = sqliteTable(
+  "class_quests",
+  {
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    startDay: text("start_day").notNull(),
+    goal: integer("goal").notNull(),
+    /** Set once the goal is reached, so a pupil leaving later takes nothing away. */
+    completedAt: text("completed_at"),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.startDay] })],
+);
+
+export type AssignmentKind = "lesson" | "mission";
+
+/** Work a teacher set for a class. Who has done it is read from lesson_progress and mission_results. */
+export const assignments = sqliteTable(
+  "assignments",
+  {
+    id: text("id").primaryKey(),
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<AssignmentKind>().notNull(),
+    /** Lesson or mission id. No foreign key: missions live in code, and a removed lesson is just not shown. */
+    refId: text("ref_id").notNull(),
+    dueDay: text("due_day").notNull(),
+    /** Set from "Teach this again": only counts once done after `createdAt`, since these pupils finished it before. */
+    redo: integer("redo", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("assignments_class_ref").on(t.classId, t.kind, t.refId)],
+);
+
 /** A read-only link a pupil gives a parent: anyone with the token sees the pupil's progress. One per pupil. */
 export const parentLinks = sqliteTable("parent_links", {
   userId: text("user_id")

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper } from "../kit";
+import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper, SimReport, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Glow } from "../mech/draw";
 import { Globe } from "../physics-kit";
@@ -84,6 +84,8 @@ function Cannon({ spec, lang }: SimProps) {
       return { x, y, vx, vy, turn, done, path };
     },
   );
+  const mission = useContext(SimReport) !== null; // the right speed is not on a button there
+  useSimReport({ v: v0, round: Math.abs(b.turn) > 2 * Math.PI });
   const P = (q: [number, number]) => `${(cx + q[0] * sc).toFixed(1)},${(cy - q[1] * sc).toFixed(1)}`;
   const alt = Math.max(0, Math.hypot(b.x, b.y) - RE);
   const kind = v0 < 7.85 ? W.fell : v0 < 8 ? W.circle : v0 < 11.1 ? W.ellipse : W.escape;
@@ -113,7 +115,7 @@ function Cannon({ spec, lang }: SimProps) {
         <Slider label={L(W.speed, lang)} value={v0} min={2} max={12} step={0.1} unit={un("kms", lang)} lang={lang} onChange={change} />
       </Controls>
       <div className="art-chips">
-        {[4, 6, 7.9, 9.5, 11.2].map((v) => <button key={v} type="button" className="art-chip" onClick={() => change(v)}>{fmt(v, 1, lang)} {un("kms", lang)}</button>)}
+        {[4, 6, 7.9, 9.5, 11.2].filter((v) => !mission || v !== 7.9).map((v) => <button key={v} type="button" className="art-chip" onClick={() => change(v)}>{fmt(v, 1, lang)} {un("kms", lang)}</button>)}
       </div>
       <PlayBar clock={clock} lang={lang} onReset={() => setOld([])} />
     </ArtFrame>

@@ -1,0 +1,1 @@
+ALTER TABLE `assignments` ADD `redo` integer DEFAULT false NOT NULL;

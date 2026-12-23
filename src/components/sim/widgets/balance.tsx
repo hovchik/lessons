@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { ArtFrame } from "@/components/art/frame";
 import { list } from "@/lib/art/spec";
 import { parseFormula } from "@/lib/sim/elements";
 import { cn } from "@/lib/utils";
 import type { SimProps } from "../sim-block";
-import { Note } from "../kit";
+import { Note, SimReport, useSimReport } from "../kit";
 import { L, t, UI } from "../labels";
 import { CPK } from "@/lib/sim/molecule";
 
@@ -76,6 +76,8 @@ export default function Balance({ spec, lang }: SimProps) {
   const els = Array.from(new Set([...Object.keys(left), ...Object.keys(right)]));
   const ok = els.every((e) => left[e] === right[e]);
   const g = k.reduce((a, b) => gcd(a, b));
+  const mission = useContext(SimReport) !== null; // no answer to look up there
+  useSimReport({ balanced: ok, smallest: g === 1 });
   const pick = (n: string) => { setId(n); setK([...REACTIONS[n].l, ...REACTIONS[n].r].map(() => 1)); };
   const max = Math.max(...els.map((e) => Math.max(left[e] ?? 0, right[e] ?? 0)), 1);
   const species = (f: string, i: number) => (
@@ -105,9 +107,11 @@ export default function Balance({ spec, lang }: SimProps) {
         ))}
       </div>
       {ok ? <Note tone="good">{g > 1 ? L(W.simplify, lang) : L(UI.balanced, lang)}</Note> : null}
-      <div className="art-row">
-        <button type="button" className="art-btn" onClick={() => setK(R.k)}>{L(W.show, lang)}</button>
-      </div>
+      {!mission && (
+        <div className="art-row">
+          <button type="button" className="art-btn" onClick={() => setK(R.k)}>{L(W.show, lang)}</button>
+        </div>
+      )}
       {ids.length > 1 ? (
         <div className="art-chips">
           {ids.map((n) => <button key={n} type="button" className={cn("art-chip", n === id && "is-active")} onClick={() => pick(n)}>{REACTIONS[n].l.map(sub).join(" + ")} →</button>)}

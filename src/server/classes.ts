@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "./db/client";
+import { getQuest } from "./classwork";
 import { resolveItems, type ReviewItem } from "./review";
 import { newId } from "./user-auth";
 import { cleanText } from "@/lib/account";
@@ -56,6 +57,7 @@ export async function removeMember(actorId: string, classId: string, userId: str
   const db = await getDb();
   const c = await db.select({ ownerId: schema.classes.ownerId }).from(schema.classes).where(eq(schema.classes.id, classId)).get();
   if (!c || (actorId !== userId && actorId !== c.ownerId)) return false;
+  await getQuest(classId); // writes down a win this pupil helped to reach
   await db.delete(schema.classMembers).where(and(eq(schema.classMembers.classId, classId), eq(schema.classMembers.userId, userId))).run();
   return true;
 }
