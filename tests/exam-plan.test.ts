@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { applyAnswer, bandOf, closures, DIAG_MAX, nextSkill, startState, type DiagSkill, type DiagState } from "../src/lib/diagnostic";
 import { addDays, buildPlan, daysBetween, markDone, type Plan } from "../src/lib/exam-plan";
 import { EXAM_SCOPE, examScope } from "../src/content/exam-scope";
@@ -143,7 +144,7 @@ before(async () => {
   await db.insert(schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a plan starts with the placement test and turns into days of tasks", async () => {
   const now = new Date("2026-11-02T09:00:00Z");

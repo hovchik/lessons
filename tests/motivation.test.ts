@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { bestStreak, streakOf, tierOf, weekOf, weekStart } from "../src/lib/motivation";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-motivation-"));
@@ -71,7 +72,7 @@ before(async () => {
   await db.insert(m.client.schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("points reward right answers once a day, recall double, and a first unit pass", async () => {
   const db = await m.client.getDb();

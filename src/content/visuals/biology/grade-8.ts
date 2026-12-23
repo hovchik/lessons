@@ -216,4 +216,5 @@ export const grade8: VisualMap[number] = {
     "diagram insect",
     "diagram bird",
   ],
+  "domestic-animals": [{ at: 3, spec: "bars set=domestication" }],
 };

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { reducedMotion, useFrames } from "./kit";
 
 /** Minimal 3D for molecules, crystals and solids: turn by dragging, orthographic projection. */
 
@@ -29,20 +30,7 @@ export function useOrbit(init: Rot = { yaw: 0.6, pitch: 0.35 }, auto = true) {
   const [rot, setRot] = useState(init);
   const [spin, setSpin] = useState(auto);
   const drag = useRef<{ x: number; y: number; r: Rot } | null>(null);
-  useEffect(() => {
-    if (!spin) return;
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let id = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      setRot((r) => ({ ...r, yaw: r.yaw + dt * 0.5 }));
-      id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [spin]);
+  useFrames(spin && !reducedMotion(), (dt) => setRot((r) => ({ ...r, yaw: r.yaw + dt * 0.5 })));
   const handlers = {
     onPointerDown: (e: React.PointerEvent<SVGSVGElement>) => {
       setSpin(false);

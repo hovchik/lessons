@@ -149,7 +149,7 @@ function EntryForm({ draft, subjects, onDone }: { draft: EntryDraft; subjects: S
         if (!d.subjectId && !d.title.trim()) return setError(errors.title);
         setBusy(true);
         setError(null);
-        const body = { subjectId: d.subjectId || null, title: d.title, start: d.start, end: d.end, place: d.place, note: d.note, remind: d.remind || null };
+        const body = { subjectId: d.subjectId || null, title: d.title, start: d.start, end: d.end, place: d.place, note: d.note, remind: d.id && d.remind === draft.remind ? undefined : d.remind || null };
         const r = d.id ? await send(`/api/schedule/entries/${d.id}`, "PUT", { ...body, day: d.days[0] }) : await send("/api/schedule/entries", "POST", { ...body, days: d.days });
         setBusy(false);
         if (!r.ok) return setError(errors[String(r.data.error)] ?? t("errorGeneric"));
@@ -361,7 +361,7 @@ function ReminderForm({ draft, subjects, onDone }: { draft: ReminderDraft; subje
 }
 
 /** On/off switch for one reminder. */
-function ReminderSwitch({ r }: { r: Reminder }) {
+function ReminderSwitch({ r, title }: { r: Reminder; title: string }) {
   const t = useTranslations("schedule");
   const [on, setOn] = useState(r.enabled);
   useEffect(() => setOn(r.enabled), [r.enabled]);
@@ -370,7 +370,7 @@ function ReminderSwitch({ r }: { r: Reminder }) {
       type="button"
       role="switch"
       aria-checked={on}
-      aria-label={t("toggleLabel")}
+      aria-label={`${t("toggleLabel")}: ${title}`}
       onClick={async () => {
         setOn(!on);
         const res = await send(`/api/schedule/reminders/${r.id}`, "PUT", { enabled: !on });
@@ -596,6 +596,7 @@ export function ScheduleBoard({ entries, reminders, subjects }: { entries: Entry
               const next = now && r.enabled ? f.nextLabel(r, entries, now) : null;
               const passed = now && r.kind === "once" && !f.nextLabel(r, entries, now);
               const entry = entries.find((e) => e.id === r.entryId);
+              const title = r.kind === "class" && entry ? f.titleOf(entry) : r.title;
               return (
                 <li key={r.id} className={cn("flex items-center gap-2 px-3 py-2 sm:px-4", !r.enabled && "opacity-60")}>
                   <button
@@ -606,19 +607,19 @@ export function ScheduleBoard({ entries, reminders, subjects }: { entries: Entry
                         : setReminderDraft({ id: r.id, kind: r.kind === "once" ? "once" : "weekly", title: r.title, days: r.kind === "weekly" ? daysOf(r.days) : [...WORK_DAYS], date: r.date ?? "", time: r.time ?? "18:00" })
                     }
                     className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
-                    aria-label={`${t("edit")}: ${r.kind === "class" && entry ? f.titleOf(entry) : r.title}`}
+                    aria-label={`${t("edit")}: ${title}`}
                   >
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                       {r.kind === "class" ? <Clock className="size-5" aria-hidden="true" /> : <Bell className="size-5" aria-hidden="true" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold">{r.kind === "class" && entry ? f.titleOf(entry) : r.title}</span>
+                      <span className="block truncate font-bold">{title}</span>
                       <span className="block text-sm text-muted-foreground">{f.describe(r, entries)}</span>
                       {next && <span className="block text-xs font-bold text-primary">{t("nextAt", { when: next })}</span>}
                       {passed && <span className="block text-xs font-bold text-muted-foreground">{t("passed")}</span>}
                     </span>
                   </button>
-                  <ReminderSwitch r={r} />
+                  <ReminderSwitch r={r} title={title} />
                 </li>
               );
             })}

@@ -1,14 +1,12 @@
 "use client";
 
-import type { ArtLang } from "@/lib/art/spec";
-import { L, t } from "../labels";
-import { ease, scatter, Tag } from "./draw";
+import { t } from "../labels";
+import { Ball, ease, Glow, scatter, Tag } from "./draw";
+import { lerp, T } from "./shape";
 import type { Mech } from "./types";
 
 /* Step-by-step primary science: the phases of the Moon. */
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const T = (lang: ArtLang, en: string, hy: string, ru: string) => L(t(en, hy, ru), lang);
 const rad = (d: number) => (d * Math.PI) / 180;
 
 /* ---------------- moon phases ---------------- */
@@ -16,21 +14,25 @@ const rad = (d: number) => (d * Math.PI) / 180;
 /** Where the Moon is, as an angle round the Earth (0 = away from the Sun, anticlockwise as seen from the north). */
 const MOON_AT = [180, 225, 270, 360, 450];
 const DAY = [0, 4, 7, 15, 22];
-const EX = 112, EY = 112, R = 64;
+const EX = 116, EY = 108, R = 62;
+
+/** The dark seas and bright craters of the near side, for a disc of radius 1. */
+const SEAS = [[-0.36, -0.4, 0.27], [0.12, -0.42, 0.2], [0.34, -0.2, 0.2], [0.5, 0.04, 0.17], [-0.5, 0.02, 0.27], [-0.22, 0.3, 0.17], [0.68, -0.3, 0.11], [0.04, -0.12, 0.12]];
+const CRATERS = [[-0.12, 0.72, 0.09], [-0.28, -0.06, 0.06], [0.3, 0.5, 0.07], [0.1, 0.42, 0.05], [0.5, 0.5, 0.06], [-0.4, 0.6, 0.05], [-0.62, -0.18, 0.04]];
 
 /** The Moon as seen from the Earth (northern hemisphere): e is the angle from the Sun, 0 = new, 180 = full. */
 function Phase({ x, y, r, e }: { x: number; y: number; r: number; e: number }) {
   const ee = ((e % 360) + 360) % 360;
   const waxing = ee <= 180;
   const c = Math.cos(rad(ee));
-  const rx = Math.max(0.01, r * Math.abs(c));
-  const s1 = waxing ? 1 : 0;
-  const s2 = waxing ? (c > 0 ? 0 : 1) : (c > 0 ? 1 : 0);
+  // the unlit part: one limb, then back along the edge of the shadow
   return (
-    <g>
-      <circle cx={x} cy={y} r={r} fill="#334155" />
-      <path d={`M${x},${y - r} A${r},${r} 0 0 ${s1} ${x},${y + r} A${rx},${r} 0 0 ${s2} ${x},${y - r} Z`} fill="#fef9c3" />
-      <circle cx={x} cy={y} r={r} fill="none" stroke="#64748b" strokeWidth="1" />
+    <g transform={`translate(${x},${y})`}>
+      <circle r={r} fill="#ece7d3" />
+      {SEAS.map(([u, v, s], j) => <circle key={j} cx={u * r} cy={v * r} r={s * r} fill="#a9a595" opacity="0.75" />)}
+      {CRATERS.map(([u, v, s], j) => <g key={j}><circle cx={u * r} cy={v * r} r={s * r} fill="#fffdf2" /><circle cx={u * r + 0.4} cy={v * r + 0.4} r={s * r * 0.6} fill="#c9c4b0" /></g>)}
+      <path d={`M0,${-r} A${r},${r} 0 0 ${waxing ? 0 : 1} 0,${r} A${Math.max(0.01, r * Math.abs(c))},${r} 0 0 ${(waxing ? c < 0 : c > 0) ? 1 : 0} 0,${-r} Z`} fill="#0b1222" opacity="0.88" />
+      <circle r={r} fill="none" stroke="#475569" strokeWidth="0.8" />
     </g>
   );
 }
@@ -49,6 +51,7 @@ const moonphases: Mech = {
     const k = ease(Math.min(1, p * 1.6));
     const a = lerp(i === 0 ? 135 : MOON_AT[i - 1], MOON_AT[i], k);
     const mx = EX + R * Math.cos(rad(a)), my = EY - R * Math.sin(rad(a));
+    const day = Math.round(lerp(i === 0 ? -4 : DAY[i - 1], DAY[i], k));
     const label = [
       T(lang, "New moon", "Նոր լուսին", "Новолуние"),
       T(lang, "Waxing crescent", "Աճող մահիկ", "Растущий месяц"),
@@ -58,29 +61,31 @@ const moonphases: Mech = {
     ][i];
     return (
       <g>
-        <rect width="320" height="220" fill="#0f172a" />
-        {scatter(36, 0, 0, 320, 220, 5).map((q, j) => <circle key={j} cx={q.x} cy={q.y} r="0.8" fill="#e2e8f0" opacity="0.5" />)}
-        {/* sunlight from the left */}
-        <circle cx="-30" cy="112" r="44" fill="#facc15" />
-        {[40, 76, 112, 148, 184].map((y, j) => (
-          <line key={j} x1="20" y1={y} x2="34" y2={y} stroke="#fde047" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-        ))}
-        <Tag x={8} y={20} color="#fde68a" anchor="start" plain>{T(lang, "Sunlight", "Արևի լույս", "Свет Солнца")}</Tag>
-        <circle cx={EX} cy={EY} r={R} fill="none" stroke="#475569" strokeDasharray="3 4" />
-        {/* the Earth: day on the side facing the Sun */}
-        <circle cx={EX} cy={EY} r="16" fill="#1e3a8a" />
-        <path d={`M${EX},${EY - 16} A16,16 0 0 0 ${EX},${EY + 16} Z`} fill="#60a5fa" />
-        <Tag x={EX} y={EY + 30} color="#bfdbfe" plain>{T(lang, "Earth", "Երկիր", "Земля")}</Tag>
-        {/* the Moon: always lit on the side facing the Sun */}
-        <circle cx={mx} cy={my} r="8" fill="#334155" />
-        <path d={`M${mx},${my - 8} A8,8 0 0 0 ${mx},${my + 8} Z`} fill="#fef9c3" />
-        <line x1={EX} y1={EY} x2={mx} y2={my} stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 3" opacity="0.7" />
-        {/* what we see */}
-        <rect x="200" y="38" width="108" height="136" rx="10" fill="#1e293b" stroke="#334155" />
-        <Tag x={254} y={56} color="#cbd5e1" plain>{T(lang, "From the Earth", "Երկրից", "С Земли")}</Tag>
-        <Phase x={254} y={110} r={34} e={a - 180} />
-        <Tag x={254} y={164} color="#fef08a" plain>{label}</Tag>
-        <Tag x={160} y={212} color="#94a3b8" plain>{T(lang, `day ${DAY[i]} of 29.5`, `օր ${DAY[i]}՝ 29,5-ից`, `день ${DAY[i]} из 29,5`)}</Tag>
+        <rect width="320" height="220" fill="#0b1222" />
+        {scatter(46, 0, 0, 320, 220, 5).map((q, j) => <circle key={j} cx={q.x} cy={q.y} r={0.4 + (j % 3) * 0.35} fill="#e2e8f0" opacity="0.6" />)}
+        <Glow x={-26} y={108} r={86} /><Ball x={-26} y={108} r={44} color="#fbbf24" />
+        {[48, 78, 108, 138, 168].map((y, j) => { const x = 26 + ((p * 24 + j * 5) % 12); return <path key={j} d={`M${x},${y} h13 m-4,-3 l4,3 l-4,3`} fill="none" stroke="#fde047" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />; })}
+        <Tag x={8} y={18} color="#fde68a" anchor="start" plain>{T(lang, "Sunlight", "Արևի լույս", "Свет Солнца")}</Tag>
+        <circle cx={EX} cy={EY} r={R} fill="none" stroke="#64748b" strokeDasharray="3 4" />
+        {/* the Earth from above the North Pole: it turns, the day side stays on the left */}
+        <g transform={`translate(${EX},${EY})`}>
+          <circle r="17" fill="#2f7fd1" />
+          <g transform={`rotate(${-360 * p})`}>
+            <path d="M3,-3 C9,-7 13,-3 15,3 C11,9 6,12 1,10 C3,6 -1,1 3,-3 Z M-4,-4 C-6,-10 -13,-10 -14,-4 C-13,1 -8,4 -5,2 Z M-6,8 l5,3 l-5,3 Z" fill="#5da84f" /><circle r="3.6" fill="#f1f7fb" />
+          </g>
+          <path d="M0,-17 A17,17 0 0 1 0,17 Z" fill="#060b18" opacity="0.72" /><circle r="17" fill="none" stroke="#8ec7f5" strokeOpacity="0.6" strokeWidth="1.4" />
+        </g>
+        <Tag x={EX} y={EY + 31} color="#bfdbfe" plain>{T(lang, "Earth", "Երկիր", "Земля")}</Tag>
+        {/* what a person on the Earth can see of the Moon */}
+        <path d={`M${EX},${EY} L${mx + 9 * Math.sin(rad(a))},${my + 9 * Math.cos(rad(a))} L${mx - 9 * Math.sin(rad(a))},${my - 9 * Math.cos(rad(a))} Z`} fill="#cbd5e1" opacity="0.16" />
+        <circle cx={mx} cy={my} r="9" fill="#e6e1cc" /><circle cx={mx - 3} cy={my - 3} r="2" fill="#bdb8a4" /><circle cx={mx - 4} cy={my + 3} r="1.4" fill="#bdb8a4" /><circle cx={mx + 3} cy={my + 2} r="2.2" fill="#bdb8a4" />
+        <path d={`M${mx},${my - 9} A9,9 0 0 1 ${mx},${my + 9} Z`} fill="#060b18" opacity="0.82" /><circle cx={mx} cy={my} r="9" fill="none" stroke="#64748b" strokeWidth="0.7" />
+        <rect x="200" y="32" width="112" height="148" rx="10" fill="#141d33" stroke="#334155" />
+        <Tag x={256} y={50} color="#cbd5e1" plain>{T(lang, "From the Earth", "Երկրից", "С Земли")}</Tag>
+        <Glow x={256} y={106} r={62} cool opacity={0.35 * (1 - Math.cos(rad(a - 180))) / 2} />
+        <Phase x={256} y={106} r={39} e={a - 180} />
+        <Tag x={256} y={168} color="#fef08a" plain>{label}</Tag>
+        <Tag x={160} y={210} color="#cbd5e1" plain>{T(lang, `day ${(day + 30) % 30} of 29.5`, `օր ${(day + 30) % 30}՝ 29,5-ից`, `день ${(day + 30) % 30} из 29,5`)}</Tag>
       </g>
     );
   },

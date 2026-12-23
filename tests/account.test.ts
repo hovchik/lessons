@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { NextRequest } from "next/server";
 import { cleanText, weakPassword } from "../src/lib/account";
 import { cleanName } from "../src/lib/live-quiz";
@@ -39,7 +40,7 @@ before(async () => {
     .run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("names lose hidden and direction characters, and a name with nothing readable is empty", () => {
   assert.equal(cleanText("  Անի   Պետրոսյան ", 60), "Անի Պետրոսյան");
@@ -132,4 +133,11 @@ test("an API write without a length is refused, so the size limit can't be skipp
   assert.equal(call({ "content-length": "2000000" }).status, 413);
   assert.equal(call({ "content-length": "200" }).status, 200);
   assert.equal(call({ "content-length": "200", origin: "https://evil.example" }).status, 403);
+});
+
+test("the admin finds a pupil by an Armenian name in any case", async () => {
+  const db = await m.client.getDb();
+  await db.insert(m.client.schema.users).values({ id: "hak", username: "hak1", displayName: "Արամ Հակոբյան", passwordHash: "x" }).run();
+  const { getAdminUsers } = await import("../src/server/progress");
+  for (const q of ["Հակ", "հակոբ", "HAK1"]) assert.deepEqual((await getAdminUsers(q)).map((u) => u.id), ["hak"], q);
 });

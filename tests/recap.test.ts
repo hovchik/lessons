@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { bestDay, change, learningDaysIn, recapWeek } from "../src/lib/recap";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-recap-"));
@@ -49,7 +50,7 @@ before(async () => {
   await db.insert(s.gameScores).values({ id: "g1", userId: "u1", gameId: "calc:times:3", mode: "sprint", score: 20, total: 22, createdAt: "2026-10-28T08:00:00Z" }).run();
   await db.insert(s.puzzleResults).values({ userId: "u1", day: "2026-10-28", level: "junior", tries: 1, solved: true, puzzleId: "j01" }).run();
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("the recap counts only the chosen week", async () => {
   const now = new Date("2026-10-28T12:00:00Z");

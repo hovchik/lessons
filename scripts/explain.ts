@@ -14,6 +14,7 @@
  * After it runs: read the new JSON over, `npm run content:check`, `npm run db:seed`.
  * Requires ANTHROPIC_API_KEY (not for --dry-run).
  */
+import "./env";
 import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";

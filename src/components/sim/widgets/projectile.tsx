@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock } from "../kit";
+import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper } from "../kit";
 import { L, t, un } from "../labels";
+import { Ball, Block, Shadow } from "../mech/draw";
+import { bounce, Outdoors, Rope, SpinBall, Tyre } from "../physics-kit";
 
 const W = {
   throw: t("Experiment: a body thrown at an angle", "Փորձ․ անկյան տակ նետված մարմին", "Опыт: тело, брошенное под углом"),
@@ -51,39 +53,63 @@ function Throw({ spec, lang }: SimProps) {
   const a = (al * Math.PI) / 180;
   const vx = v0 * Math.cos(a), vy0 = v0 * Math.sin(a);
   const T = (2 * vy0) / g;
-  const clock = useClock({ until: T });
+  // the flight is measured up to the first touch; then the ball bounces and rolls to rest
+  const clock = useClock({ until: T + bounce(0, vx, vy0, g).end });
   const s = Math.min(clock.t, T);
   const x = vx * s, y = vy0 * s - (g * s * s) / 2;
   const vy = vy0 - g * s;
-  const S = 290 / 46; // px per metre (max range about 46 m)
-  const X = (m: number) => 18 + m * S, Y = (m: number) => 180 - m * S;
-  const curve = (vv: number, aa: number) => {
+  const S = 290 / 56; // px per metre (the longest throw is 45 m, then it rolls)
+  const X = (m: number) => 22 + m * S, Y = (m: number) => 180 - m * S;
+  const curve = (vv: number, aa: number, till?: number) => {
     const r = (aa * Math.PI) / 180;
-    const tt = (2 * vv * Math.sin(r)) / g;
+    const tt = till ?? (2 * vv * Math.sin(r)) / g;
     return Array.from({ length: 41 }, (_, k) => { const q = (k * tt) / 40; return `${X(vv * Math.cos(r) * q).toFixed(1)},${Y(vv * Math.sin(r) * q - (g * q * q) / 2).toFixed(1)}`; }).join(" ");
   };
-  const path = Array.from({ length: 41 }, (_, k) => (k * s) / 40).map((q) => `${X(vx * q).toFixed(1)},${Y(vy0 * q - (g * q * q) / 2).toFixed(1)}`).join(" ");
   const range = vx * T, hmax = (vy0 * vy0) / (2 * g);
   const landed = s >= T && clock.t > 0;
+  const after = landed ? bounce(clock.t - T, vx, vy0, g) : null;
+  const bx = X(after ? range + after.x : x), by = Y(after ? after.y : y);
+  const smoke = clock.t > 0 && clock.t < 0.9 ? clock.t / 0.9 : 0;
+  const kick = clock.t ? 5 * Math.exp(-clock.t * 5) : 0; // the barrel recoils
+  const mx = X(0) + 27 * Math.cos(a), my = Y(0) - 27 * Math.sin(a);
   return (
     <ArtFrame kind="experiment" title={L(W.throw, lang)} body={spec.body || L(W.throwHint, lang)}>
-      <Stage w={320} h={200} label={L(W.throw, lang)}>
-        <rect y="180" width="320" height="20" fill="#bbf7d0" />
-        {[0, 10, 20, 30, 40].map((m) => <text key={m} x={X(m)} y="194" textAnchor="middle" className="sim-axis">{m}</text>)}
-        {trails.map((tr, k) => <polyline key={k} points={curve(tr.v, tr.a)} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />)}
-        <polyline points={path} fill="none" stroke="#4f46e5" strokeWidth="2" />
-        <g transform={`translate(${X(0)} ${Y(0)}) rotate(${-al})`}>
-          <rect x="-4" y="-5" width="26" height="10" rx="3" fill="#334155" />
+      <Stage w={320} h={208} label={L(W.throw, lang)}>
+        <Outdoors w={320} h={208} y={185} />
+        {[0, 10, 20, 30, 40, 50].map((m) => (
+          <g key={m}>
+            <line x1={X(m)} x2={X(m)} y1="185" y2="190" stroke="#14532d" />
+            <text x={X(m)} y="201" textAnchor="middle" className="sim-tag" fill="#14532d">{m}</text>
+          </g>
+        ))}
+        {trails.map((tr, k) => <polyline key={k} points={curve(tr.v, tr.a)} fill="none" stroke="#64748b" strokeDasharray="3 3" />)}
+        <polyline points={curve(v0, al, s)} fill="none" stroke="#4f46e5" strokeWidth="2" />
+        <Shadow x={bx} y={187} r={6} height={180 - by} />
+        <SpinBall x={bx} y={by} r={5.5} spin={((bx - X(0)) / 5.5) * 0.35} sq={after?.sq} />
+        <g transform={`translate(${X(0)} ${Y(0)}) rotate(${-al}) translate(${-kick} 0)`}>
+          <path d="M-9 -6.5Q-12 0 -9 6.5L24 5V-5Z" fill="#475569" />
+          <path d="M-9 -6.5Q-12 0 -9 6.5L24 5V-5Z" fill="url(#lit-bar)" />
+          <Block x={22} y={-6.5} w={4} h={13} rx={1.5} lit="bar" color="#475569" />
         </g>
-        <circle cx={X(x)} cy={Y(y)} r="6" fill="#f97316" />
+        <Tyre x={X(0) - 3} y={179} r={8} a={0.3} />
+        {smoke ? [0, 1, 2, 3].map((k) => (
+          <circle key={k} cx={mx + Math.cos(a + (k - 1.5) * 0.4) * smoke * 16} cy={my - Math.sin(a + (k - 1.5) * 0.4) * smoke * 16 - smoke * 5} r={2.5 + smoke * 6} fill="#fff" stroke="#cbd5e1" strokeWidth="0.5" opacity={0.75 * (1 - smoke)} />
+        )) : null}
+        {landed ? (
+          <g>
+            <line x1={X(range)} x2={X(range)} y1="187" y2="166" stroke="#475569" strokeWidth="1.5" />
+            <path d={`M${X(range)} 166l10 3.5l-10 3.5z`} fill="#4f46e5" />
+          </g>
+        ) : null}
         {vec && !landed ? (
           <>
-            <Arrow x1={X(x)} y1={Y(y)} x2={X(x) + vx * 2.4} y2={Y(y)} color="#059669" label="vₓ" />
-            <Arrow x1={X(x)} y1={Y(y)} x2={X(x)} y2={Y(y) - vy * 2.4} color="#e11d48" label="v_y" />
-            <Arrow x1={X(x)} y1={Y(y)} x2={X(x) + vx * 2.4} y2={Y(y) - vy * 2.4} color="#4f46e5" width={2} />
+            <Arrow x1={bx} y1={by} x2={bx + vx * 2.2} y2={by} color="#059669" label="vₓ" />
+            <Arrow x1={bx} y1={by} x2={bx} y2={by - vy * 2.2} color="#e11d48" />
+            <text x={bx - 8} y={by - vy * 1.1 + 3} textAnchor="end" className="sim-tag" fill="#e11d48">vᵧ</text>
+            <Arrow x1={bx} y1={by} x2={bx + vx * 2.2} y2={by - vy * 2.2} color="#4f46e5" width={2} />
           </>
         ) : null}
-        <text x="310" y="14" textAnchor="end" className="sim-axis is-name">{un("m", lang)}</text>
+        <text x="314" y="201" textAnchor="end" className="sim-tag" fill="#14532d">{un("m", lang)}</text>
       </Stage>
       <Readouts
         items={[
@@ -108,28 +134,36 @@ function Circle({ spec, lang }: SimProps) {
   const [v, setV] = useState(Number(spec.opts.v ?? 2));
   const [cut, setCut] = useState<null | { t: number; ang: number }>(null);
   const clock = useClock({ autoplay: true });
-  const R = 40 + r * 30;
-  const w = v / r; // rad/s
+  const S = 50; // px per metre
+  const R = r * S;
   const s = clock.t;
-  const ang = cut ? cut.ang : w * s;
-  const cx = 160, cy = 110;
-  let bx = cx + R * Math.cos(ang), by = cy - R * Math.sin(ang);
-  if (cut) {
-    const d = (s - cut.t) * v * 30;
-    bx += -Math.sin(ang) * d;
-    by += -Math.cos(ang) * d;
-  }
+  // the angle is summed up, so the ball does not jump when the speed is changed on the way
+  const turned = useStepper(s, () => 0, (p, dt) => p + (v / r) * dt);
+  const ang = cut ? cut.ang : turned;
+  const cx = 160, cy = 122;
   const tx = -Math.sin(ang), ty = -Math.cos(ang);
+  const d = cut ? (s - cut.t) * v * S : 0;
+  const bx = cx + R * Math.cos(ang) + tx * d, by = cy - R * Math.sin(ang) + ty * d;
   const acc = (v * v) / r;
+  const pull = Math.min(96, acc * 4);
   return (
     <ArtFrame kind="experiment" title={L(W.circle, lang)} body={spec.body || L(W.circleHint, lang)}>
-      <Stage w={320} h={220} label={L(W.circle, lang)}>
-        <circle cx={cx} cy={cy} r={R} fill="none" stroke="#cbd5e1" strokeDasharray="4 4" />
-        <circle cx={cx} cy={cy} r="4" fill="#334155" />
-        {cut ? null : <line x1={cx} y1={cy} x2={bx} y2={by} stroke="#64748b" strokeWidth="1.5" />}
-        <circle cx={bx} cy={by} r="8" fill="#f97316" />
-        <Arrow x1={bx} y1={by} x2={bx + tx * v * 16} y2={by + ty * v * 16} color="#059669" label="v" />
-        {cut ? null : <Arrow x1={bx} y1={by} x2={bx + (cx - bx) / R * Math.min(60, acc * 6)} y2={by + (cy - by) / R * Math.min(60, acc * 6)} color="#e11d48" label="a" />}
+      <Stage w={320} h={244} label={L(W.circle, lang)}>
+        <rect width="320" height="244" fill="#dfe7ef" />
+        <rect width="320" height="244" fill="url(#lit-face)" />
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke="#64748b" strokeDasharray="4 4" />
+        {cut ? (
+          <>
+            <line x1={cx + R * Math.cos(ang)} y1={cy - R * Math.sin(ang)} x2={bx} y2={by} stroke="#059669" strokeDasharray="2 4" />
+            <path d={`M${cx} ${cy}q${R * 0.2} -9 ${R * 0.35} 0t${R * 0.35} 3`} fill="none" stroke="#7c5a2e" strokeWidth="1.8" />
+          </>
+        ) : <Rope x1={cx} y1={cy} x2={bx} y2={by} w={2} />}
+        <Shadow x={cx + 2} y={cy + 4} r={7} />
+        <Ball x={cx} y={cy} r={5} color="#64748b" />
+        <ellipse cx={bx + 3} cy={by + 5} rx="11" ry="9" fill="url(#lit-shadow)" />
+        <SpinBall x={bx} y={by} r={9} spin={-ang} />
+        <Arrow x1={bx} y1={by} x2={bx + tx * v * 13} y2={by + ty * v * 13} color="#059669" label="v" />
+        {cut ? null : <Arrow x1={bx} y1={by} x2={bx - Math.cos(ang) * pull} y2={by + Math.sin(ang) * pull} color="#e11d48" label="a" />}
       </Stage>
       <Readouts
         items={[
@@ -143,7 +177,7 @@ function Circle({ spec, lang }: SimProps) {
         <Slider label={L(W.v, lang)} value={v} min={0.5} max={4} step={0.5} unit={un("ms", lang)} lang={lang} onChange={(n) => { setV(n); setCut(null); }} />
       </Controls>
       <div className="art-row">
-        <button type="button" className="art-btn is-primary" onClick={() => (cut ? setCut(null) : setCut({ t: s, ang: w * s }))}>{L(cut ? W.tie : W.cut, lang)}</button>
+        <button type="button" className="art-btn is-primary" onClick={() => (cut ? setCut(null) : setCut({ t: s, ang: turned }))}>{L(cut ? W.tie : W.cut, lang)}</button>
       </div>
       <PlayBar clock={clock} lang={lang} onReset={() => setCut(null)} noSlow />
     </ArtFrame>

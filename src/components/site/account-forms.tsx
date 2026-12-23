@@ -132,7 +132,7 @@ export function DeleteAccountForm() {
         setError(err);
         setArmed(false);
         if (err) return setBusy(false);
-        await leaveOffline();
+        leaveOffline();
         router.push("/");
         notifyChanged();
       }}

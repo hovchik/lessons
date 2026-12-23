@@ -5,6 +5,8 @@ import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
 import { Arrow, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useStepper } from "../kit";
 import { L, t, un } from "../labels";
+import { Ball, Glow } from "../mech/draw";
+import { Globe } from "../physics-kit";
 
 const W = {
   cannon: t("Experiment: Newton's cannon", "Փորձ․ Նյուտոնի թնդանոթը", "Опыт: пушка Ньютона"),
@@ -50,13 +52,18 @@ export default function Orbit({ spec, lang }: SimProps) {
   return <Cannon spec={spec} lang={lang} />;
 }
 
+const Stars = ({ h }: { h: number }) => Array.from({ length: 34 }, (_, k) => <circle key={k} cx={(k * 71) % 320} cy={(k * 43) % h} r={k % 5 ? 0.6 : 1.1} fill="#cbd5e1" />);
+
 type Body = { x: number; y: number; vx: number; vy: number; turn: number; done: boolean; path: Array<[number, number]> };
 
 function Cannon({ spec, lang }: SimProps) {
   const [v0, setV0] = useState(Number(spec.opts.v ?? 6));
   const [old, setOld] = useState<Array<{ v: number; path: Array<[number, number]> }>>([]);
-  const clock = useClock({ until: 12 });
   const r0 = RE + 100;
+  // a closed orbit is watched for one whole turn (1 s on screen = 1500 s)
+  const axis = 1 / (2 / r0 - (v0 * v0) / GM);
+  const until = v0 > 7.85 && axis > 0 ? Math.min(40, (2 * Math.PI * Math.sqrt(axis ** 3 / GM)) / 1500 + 0.1) : 12;
+  const clock = useClock({ until });
   const sc = 44 / RE;
   const cx = 160, cy = 104;
   const b = useStepper<Body>(
@@ -79,7 +86,7 @@ function Cannon({ spec, lang }: SimProps) {
   );
   const P = (q: [number, number]) => `${(cx + q[0] * sc).toFixed(1)},${(cy - q[1] * sc).toFixed(1)}`;
   const alt = Math.max(0, Math.hypot(b.x, b.y) - RE);
-  const kind = v0 < 7.8 ? W.fell : v0 < 8 ? W.circle : v0 < 11.1 ? W.ellipse : W.escape;
+  const kind = v0 < 7.85 ? W.fell : v0 < 8 ? W.circle : v0 < 11.1 ? W.ellipse : W.escape;
   const change = (v: number) => {
     if (clock.t > 0) setOld((o) => [...o.slice(-3), { v: v0, path: b.path }]);
     setV0(v);
@@ -88,16 +95,20 @@ function Cannon({ spec, lang }: SimProps) {
   return (
     <ArtFrame kind="experiment" title={L(W.cannon, lang)} body={spec.body || L(W.cannonHint, lang)}>
       <Stage w={320} h={240} label={L(W.cannon, lang)} bg="#0f172a">
-        {Array.from({ length: 30 }, (_, k) => <circle key={k} cx={(k * 71) % 320} cy={(k * 43) % 240} r="0.8" fill="#cbd5e1" />)}
-        <circle cx={cx} cy={cy} r="44" fill="#2563eb" />
-        <path d={`M ${cx - 30} ${cy - 30} q 10 -8 22 -2 q 8 10 -4 18 q -14 2 -18 -16 Z M ${cx + 6} ${cy + 8} q 16 -6 24 6 q -6 18 -20 12 Z`} fill="#22c55e" opacity="0.8" />
-        <path d={`M ${cx - 6} ${cy - 43} L ${cx} ${cy - 52} L ${cx + 6} ${cy - 43} Z`} fill="#a16207" />
+        <Stars h={240} />
+        <path d={`M ${cx - 9} ${cy - 41} L ${cx - 3} ${cy - 47} L ${cx - 1.5} ${cy - 46.5} L ${cx + 3} ${cy - 45.5} L ${cx + 9} ${cy - 41} Z`} fill="#8b7355" />
+        <Globe x={cx} y={cy} r={44} world="earth" />
         {old.map((o, k) => <polyline key={k} points={o.path.map(P).join(" ")} fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 3" />)}
-        <polyline points={b.path.map(P).join(" ")} fill="none" stroke="#facc15" strokeWidth="2" />
-        <circle cx={cx + b.x * sc} cy={cy - b.y * sc} r="3.5" fill="#facc15" />
+        <polyline points={[...b.path, [b.x, b.y] as [number, number]].map(P).join(" ")} fill="none" stroke="#facc15" strokeWidth="1.8" />
+        <g transform={`translate(${cx} ${cy - r0 * sc})`}>
+          <path d="M-7 -1.8L4 -1.4V1.4L-7 1.8Z" fill="#1e293b" stroke="#f8fafc" strokeWidth="0.6" />
+          <circle cx="-3" cy="1.8" r="1.8" fill="#a16207" stroke="#f8fafc" strokeWidth="0.5" />
+          {clock.t > 0 && clock.t < 0.5 ? <Glow x={7} y={0} r={3 + clock.t * 14} opacity={1 - clock.t * 2} /> : null}
+        </g>
+        <Ball x={cx + b.x * sc} y={cy - b.y * sc} r={3} color="#facc15" />
       </Stage>
       <Readouts items={[[L(W.speed, lang), `${fmt(v0, 1, lang)} ${un("kms", lang)}`, "#facc15"], [L(W.height, lang), `${fmt(alt, 0, lang)} ${un("km", lang)}`]]} />
-      {b.done || clock.t >= 12 ? <Note tone={v0 < 7.8 ? "bad" : "good"}>{L(kind, lang)}</Note> : null}
+      {b.done || clock.t >= until ? <Note tone={v0 < 7.85 ? "bad" : "good"}>{L(kind, lang)}</Note> : null}
       <Controls>
         <Slider label={L(W.speed, lang)} value={v0} min={2} max={12} step={0.1} unit={un("kms", lang)} lang={lang} onChange={change} />
       </Controls>
@@ -120,7 +131,7 @@ function Kepler({ spec, lang }: SimProps) {
   const [areas, setAreas] = useState(true);
   const clock = useClock({ autoplay: true });
   const T = 8;
-  const a = 120, bb = a * Math.sqrt(1 - e * e);
+  const a = 102, bb = a * Math.sqrt(1 - e * e);
   const c = a * e;
   const ox = 160, oy = 115;
   // perihelion (E = 0) is on the right, so the Sun sits at the right focus
@@ -130,18 +141,21 @@ function Kepler({ spec, lang }: SimProps) {
     return { x: ox + a * Math.cos(E), y: oy - bb * Math.sin(E) };
   };
   const pl = P(clock.t);
-  const sectors = Array.from({ length: 8 }, (_, k) => {
-    const pts = Array.from({ length: 12 }, (_, j) => P(((k + j / 11) * T) / 8));
+  const sectors = [0, 2, 4, 6].map((k) => {
+    const pts = Array.from({ length: 16 }, (_, j) => P(((k + j / 15) * T) / 8));
     return `M ${sun.x} ${sun.y} ${pts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")} Z`;
   });
   return (
     <ArtFrame kind="look" title={L(W.kepler, lang)} body={spec.body || L(W.keplerHint, lang)}>
       <Stage w={320} h={230} label={L(W.kepler, lang)} bg="#0f172a">
-        <ellipse cx={ox} cy={oy} rx={a} ry={bb} fill="none" stroke="#475569" />
-        {areas ? sectors.map((d, k) => (k % 2 ? null : <path key={k} d={d} fill="#38bdf8" opacity="0.4" />)) : null}
-        <circle cx={sun.x} cy={sun.y} r="9" fill="#facc15" />
-        <circle cx={pl.x} cy={pl.y} r="6" fill="#22c55e" />
+        <Stars h={230} />
+        {areas ? sectors.map((d) => <path key={d} d={d} fill="#38bdf8" stroke="#7dd3fc" strokeWidth="0.8" opacity="0.4" />) : null}
+        <ellipse cx={ox} cy={oy} rx={a} ry={bb} fill="none" stroke="#64748b" />
         <line x1={sun.x} y1={sun.y} x2={pl.x} y2={pl.y} stroke="#e2e8f0" strokeWidth="1" />
+        <Glow x={sun.x} y={sun.y} r={26} />
+        <circle cx={sun.x} cy={sun.y} r="9" fill="#fde047" />
+        <circle cx={sun.x} cy={sun.y} r="9" fill="url(#mat-glow-warm)" />
+        <Globe x={pl.x} y={pl.y} r={7.5} world="earth" sun={Math.atan2(sun.y - pl.y, sun.x - pl.x)} />
       </Stage>
       <Readouts items={[[L(W.ratio, lang), fmt((1 + e) / (1 - e), 2, lang), "#22c55e"], ["e", fmt(e, 2, lang)]]} />
       <Controls>
@@ -165,11 +179,14 @@ function Gravity({ spec, lang }: SimProps) {
   return (
     <ArtFrame kind="experiment" title={L(W.gravity, lang)} body={spec.body || L(W.gravityHint, lang)}>
       <Stage w={320} h={150} label={L(W.gravity, lang)} bg="#0f172a">
-        <circle cx={x1} cy="70" r={rad(m1)} fill="#38bdf8" />
-        <circle cx={x2} cy="70" r={rad(m2)} fill="#f59e0b" />
-        <Arrow x1={x1} y1={70} x2={x1 + len} y2={70} color="#e11d48" />
-        <Arrow x1={x2} y1={70} x2={x2 - len} y2={70} color="#e11d48" />
-        <line x1={x1} x2={x2} y1="124" y2="124" stroke="#94a3b8" />
+        <Stars h={150} />
+        <Globe x={x1} y={70} r={rad(m1)} world="earth" />
+        <Globe x={x2} y={70} r={rad(m2)} world="mars" />
+        <Arrow x1={x1} y1={65} x2={x1 + len} y2={65} color="#fb7185" />
+        <Arrow x1={x2} y1={75} x2={x2 - len} y2={75} color="#fb7185" />
+        <Ball x={x1} y={65} r={2.5} color="#fff" />
+        <Ball x={x2} y={75} r={2.5} color="#fff" />
+        <path d={`M${x1} 124H${x2}M${x1} 119v10M${x2} 119v10`} stroke="#94a3b8" />
         <text x="160" y="140" textAnchor="middle" className="sim-tag" fill="#e2e8f0">r = {fmt(r, 1, lang)}·10⁸ {un("m", lang)}</text>
         <text x="160" y="20" textAnchor="middle" className="sim-tag" fill="#e2e8f0">F = G·m₁·m₂ / r²</text>
       </Stage>

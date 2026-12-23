@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import {
   CALC_GRADES,
   CALC_TOPICS,
@@ -134,7 +135,7 @@ before(async () => {
   const db = await m.client.getDb();
   await db.insert(m.client.schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("rounds are saved and the best is the pupil's own", async () => {
   const { saveRound, getBests } = m.games;

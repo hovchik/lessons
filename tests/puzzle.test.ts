@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { PUZZLES } from "../src/content/puzzles";
 import { questionProblems } from "../src/content/questions/validate";
 import { isMate, legalMoves, parseFen, parseMove, play, inCheck } from "../src/components/sim/chess-core";
@@ -80,7 +81,7 @@ before(async () => {
   const db = await m.client.getDb();
   await db.insert(m.client.schema.users).values({ id: "u1", username: "ani", displayName: "Ani", passwordHash: "x" }).run();
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 const at = new Date("2026-10-28T10:00:00Z");
 const wrongFor = (key: ReturnType<typeof m.puzzle.puzzleOf>["key"]) => (key.kind === "choice" ? (key.answer + 1) % 2 : key.kind === "number" ? "999999" : null);
@@ -118,4 +119,10 @@ test("a pupil's tries are counted on the server, with the hint and then the answ
 test("an answer that does not fit the puzzle is refused", async () => {
   const level = (["junior", "senior"] as const).find((l) => m.puzzle.puzzleOf("2026-10-28", l).key.kind === "choice");
   if (level) assert.equal(await m.puzzle.answerPuzzle({ userId: "u1", level, response: 99, now: at }), null);
+});
+
+test("an answer to yesterday's puzzle is not checked against today's", async () => {
+  const { POST } = await import("../src/app/api/puzzle/answer/route");
+  const res = await POST(new Request("http://x/api/puzzle/answer", { method: "POST", body: JSON.stringify({ day: "2020-01-01", level: "junior", response: 0 }) }));
+  assert.equal(res.status, 409);
 });

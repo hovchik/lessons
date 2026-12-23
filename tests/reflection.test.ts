@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { RELEVANCE, relevanceFor } from "../src/content/relevance";
 import { courses } from "../src/content";
 
@@ -36,7 +37,7 @@ before(async () => {
     .run();
   await db.insert(s.units).values({ id: "math-1-u1", courseId: "math-1", position: 1, title: t, summary: t }).run();
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a pupil's sentence is saved, tidied, replaced and removed", async () => {
   const { saveReflection, getReflections, REFLECTION_MAX } = m.reflection;

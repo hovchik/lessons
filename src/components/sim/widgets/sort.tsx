@@ -104,7 +104,7 @@ export default function Sort({ spec, lang }: SimProps) {
           </div>
         </div>
       ) : null}
-      <div className="howto-sort-bins" style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }}>
+      <div className={cn("howto-sort-bins", bins.length > 2 && "is-many")} style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }}>
         {bins.map((b, k) => (
           <button key={k} type="button" className={cn("howto-sort-bin", wrongBin === k && "is-wrong")} onClick={() => choose(k)} disabled={done}>
             <span className="howto-sort-bin-name">{b}</span>

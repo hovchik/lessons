@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { quizPick } from "./shown";
 import { answerText, leaks, lessonForPrompt, rightText, secrets, tutorPrompt } from "../src/lib/tutor";
 
@@ -75,7 +76,7 @@ before(async () => {
   await db.insert(schema.lessons).values({ id: "photo", unitId: "science-5-u1", courseId: "science-5", position: 1, slug: "photo", title: tx("Photosynthesis"), objectives: { en: [], hy: [], ru: [] }, content: tx("Leaves give off **oxygen** in sunlight."), quiz, status: "published" }).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a hint is asked once per wrong answer, a leaking hint is replaced, and level 2 sees level 1", async () => {
   const wrong = quizPick("photo", 0, 1, 3); // the shown position of "nitrogen"

@@ -1,48 +1,143 @@
 "use client";
 
-import type { ArtLang } from "@/lib/art/spec";
-import { L, t } from "../labels";
-import { ease, Photon, Tag } from "./draw";
+import type { ReactNode } from "react";
+import { t } from "../labels";
+import { Ball, ease, Glow, Photon, scatter, Tag } from "./draw";
+import { along, curve, dOf, lerp, Lit, seg, T } from "./shape";
 import type { Mech } from "./types";
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const rad = (a: number) => (a * Math.PI) / 180;
-const T = (lang: ArtLang, en: string, hy: string, ru: string) => L(t(en, hy, ru), lang);
+/* ---------------- cells and chromosomes ---------------- */
 
-/** One chromatid: a rounded rod, optionally with a swapped tip after crossing over. */
-function Chromatid({ x, y, len, c, tip }: { x: number; y: number; len: number; c: string; tip?: string }) {
+const RED = "#dc2626", PINK = "#f49ac8", BLUE = "#2563eb", SKY = "#6cc5f0";
+const SET = [{ c: RED, len: 30 }, { c: PINK, len: 30 }, { c: BLUE, len: 21 }, { c: SKY, len: 21 }];
+const INK = "#1e1b4b";
+
+/** One chromatid held at its centromere (x, y); a positive bend lets both arms trail to the right. */
+function Chromatid({ x, y, len, c, tip, bend = 0 }: { x: number; y: number; len: number; c: string; tip?: string; bend?: number }) {
+  const at = (s: number) => [x + bend * len * 0.45 * Math.abs(s) ** 1.4, y + (s * len * (1 - 0.35 * Math.abs(bend))) / 2];
+  const d = dOf([-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map(at));
   return (
-    <g>
-      <rect x={x - 3.5} y={y - len / 2} width="7" height={len} rx="3.5" fill={c} />
-      {tip ? <rect x={x - 3.5} y={y + len * 0.12} width="7" height={len * 0.38} rx="3.5" fill={tip} /> : null}
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} stroke={INK} strokeOpacity="0.45" strokeWidth="7.4" />
+      <path d={d} stroke={c} strokeWidth="5.8" />
+      {tip ? <path d={dOf([0.45, 0.7, 1].map(at))} stroke={tip} strokeWidth="5.8" /> : null}
+      <path d={d} stroke="#fff" strokeOpacity="0.4" strokeWidth="1.6" transform="translate(-1.1,-0.5)" />
     </g>
   );
 }
 
-/** A doubled chromosome: two sister chromatids held at the centromere. */
-function Chromo({ x, y, len, c, tips = [] }: { x: number; y: number; len: number; c: string; tips?: Array<string | undefined> }) {
+type Strand = [c: string, tip?: string];
+
+/** A chromosome of one or two sister chromatids. */
+function Chromo({ x, y, len, s, bend = 0 }: { x: number; y: number; len: number; s: Strand[]; bend?: number }) {
   return (
     <g>
-      <Chromatid x={x - 4} y={y} len={len} c={c} tip={tips[0]} />
-      <Chromatid x={x + 4} y={y} len={len} c={c} tip={tips[1]} />
-      <circle cx={x} cy={y} r="3" fill="#1e1b4b" />
+      {s.map(([c, tip], j) => <Chromatid key={j} x={x + (s.length > 1 ? (j ? 3.4 : -3.4) : 0)} y={y} len={len} c={c} tip={tip} bend={bend + (s.length > 1 ? (j ? 0.18 : -0.18) : 0)} />)}
+      <circle cx={x} cy={y} r="2.4" fill={INK} />
     </g>
   );
 }
 
-const RED = "#dc2626", PINK = "#f9a8d4", BLUE = "#2563eb", SKY = "#7dd3fc";
-const SET = [
-  { c: RED, len: 30 },
-  { c: PINK, len: 30 },
-  { c: BLUE, len: 20 },
-  { c: SKY, len: 20 },
-];
+/** Outline of a cell a × b around 0,0; m = 0 an ellipse, m = 1 pinched into two round cells. */
+const cellPath = (a: number, b: number, m: number, gap: number) => {
+  const half = (g: number) => {
+    const up = Array.from({ length: 19 }, (_, j) => {
+      const x = (a * (1 - Math.cos((j / 18) * Math.PI))) / 2;
+      const h = lerp(b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)), Math.sqrt(Math.max(0, x * (a - x))), m);
+      return [g * (x + gap), h];
+    });
+    return [...up.map(([x, h]) => [x, -h]), ...up.reverse()];
+  };
+  return gap > 0 ? `${dOf(half(-1))}Z${dOf(half(1))}Z` : `${dOf([...half(1), ...half(-1).reverse()])}Z`;
+};
 
-function Cell({ cx, cy, rx, ry }: { cx: number; cy: number; rx: number; ry: number }) {
-  return <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#ecfdf5" stroke="#10b981" strokeWidth="2.5" />;
+const Mito = ({ x, y, a }: { x: number; y: number; a: number }) => (
+  <g transform={`translate(${x},${y}) rotate(${a})`}>
+    <ellipse rx="8" ry="4" fill="#f0a868" stroke="#c2703a" strokeWidth="0.8" />
+    <path d="M-5,1.5 l2,-3.5 l2,3.5 l2,-3.5 l2,3.5 l2,-3.5" fill="none" stroke="#b45f2a" strokeWidth="0.8" />
+  </g>
+);
+const MITO = [[-0.34, -0.62, 30], [0.36, 0.62, 20], [-0.3, 0.66, -35], [0.33, -0.66, -30]];
+
+function Cell({ d, r, stretch = 1, flat = 1, children }: { d: string; r: number; stretch?: number; flat?: number; children?: ReactNode }) {
+  return (
+    <g>
+      <path d={d} fill="#cdeee0" />
+      <path d={d} fill="url(#lit-ball)" opacity="0.4" />
+      <path d={d} fill="none" stroke="#3f9f7d" strokeWidth="3.4" />
+      <path d={d} fill="none" stroke="#e3f8ee" strokeWidth="1" />
+      {MITO.map(([x, y, a], j) => <Mito key={j} x={x * r * stretch} y={y * r * flat} a={a} />)}
+      {children}
+    </g>
+  );
+}
+
+function Nucleus({ x = 0, y = 0, r, o = 1, broken }: { x?: number; y?: number; r: number; o?: number; broken?: boolean }) {
+  return (
+    <g opacity={o}>
+      <circle cx={x} cy={y} r={r} fill="#ebe5fd" />
+      <circle cx={x} cy={y} r={r} fill="url(#lit-ball)" opacity="0.25" />
+      <circle cx={x} cy={y} r={r} fill="none" stroke="#9a86d8" strokeWidth="2.4" strokeDasharray={broken ? "7 6" : "12 1.5"} />
+    </g>
+  );
+}
+
+/** A centrosome: two centrioles at right angles in a star of short fibres. */
+function Centrosome({ x, y, o = 1 }: { x: number; y: number; o?: number }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <path opacity={o} d={Array.from({ length: 9 }, (_, j) => `M0,0 L${(11 * Math.cos(j * 0.698)).toFixed(1)},${(11 * Math.sin(j * 0.698)).toFixed(1)}`).join("")} stroke="#6b8f80" strokeWidth="0.7" />
+      <rect x="-4" y="-3.4" width="8" height="3.2" rx="1" fill="#f59e0b" stroke="#92400e" strokeWidth="0.6" />
+      <rect x="-1.6" y="0.4" width="3.2" height="5" rx="1" fill="#f59e0b" stroke="#92400e" strokeWidth="0.6" />
+    </g>
+  );
+}
+
+type Pair = { y: number; len: number; l: Strand[]; r: Strand[]; from: number[] };
+
+/**
+ * A cell dividing left and right around 0,0. `come` 0→1: the chromosomes travel to the equator;
+ * k 0→0.5: they are pulled apart and the cell stretches; 0.5→1: nuclei form and the cell pinches in two.
+ */
+function Dividing({ R, come, k, pairs }: { R: number; come: number; k: number; pairs: Pair[] }) {
+  const e = seg(k, 0, 0.5), m = seg(k, 0.45, 0.92), gap = seg(k, 0.88, 1) * R * 0.05;
+  const a = R * (1 + 0.6 * e), b = R * (1 - 0.16 * e), pole = R * lerp(0.78, 1.24, e), home = 0.8 * R + gap;
+  const fibres = come * (1 - seg(k, 0.5, 0.75)), bend = 0.9 * seg(k, 0, 0.12) * (1 - m);
+  const put = (q: Pair, j: number, g: number) => {
+    const half = q.l.length > 1 ? 9 : 3.4;
+    const out = lerp(half, R * 0.92, e);
+    return { x: lerp(lerp(q.from[0] + g * half, g * out, come), g * home + (j - (pairs.length - 1) / 2) * 10.5, m), y: lerp(lerp(q.from[1], q.y * (1 - 0.25 * e), come), 0, m) };
+  };
+  return (
+    <Cell d={cellPath(a, b, m, gap)} r={R} stretch={1 + 0.6 * e} flat={1 - 0.16 * e}>
+      {m > 0 ? [-1, 1].map((g) => <Nucleus key={g} x={g * home} r={R * 0.38} o={m} />) : null}
+      <g opacity={fibres} fill="none" stroke="#6b8f80" strokeWidth="0.9">
+        {[-0.62, -0.3, 0.3, 0.62].map((y) => <path key={y} d={`M${-pole},0 Q0,${2 * y * R} ${pole},0`} strokeOpacity="0.5" />)}
+        {pairs.map((q, j) => [-1, 1].map((g) => { const c = put(q, j, g); return <path key={`${j}${g}`} d={`M${g * pole},0 L${c.x},${c.y}`} stroke="#3f6b5a" />; }))}
+      </g>
+      {[-1, 1].map((g) => <Centrosome key={g} x={g * lerp(pole, home + R * 0.52, m)} y={0} o={1 - m} />)}
+      {pairs.map((q, j) => [-1, 1].map((g) => <Chromo key={`${j}${g}`} {...put(q, j, g)} len={q.len} s={g < 0 ? q.l : q.r} bend={-g * bend} />))}
+      {k === 0 ? pairs.map((q, j) => q.l.length < 2 ? <circle key={j} cx={put(q, j, 0).x} cy={put(q, j, 0).y} r="2.8" fill={INK} /> : null) : null}
+    </Cell>
+  );
 }
 
 /* ---------------- mitosis ---------------- */
+
+/** Where the chromosomes appear in prophase, and their rows on the equator. */
+const EARLY = [[-20, -19], [18, -17], [-15, 20], [19, 17]];
+const ROWS = [-43, -10, 19, 43];
+const SISTERS: Pair[] = SET.map(({ c, len }, j) => ({ y: ROWS[j], len, l: [[c]], r: [[c]], from: EARLY[j] }));
+
+/** A long DNA thread of the resting nucleus that coils up into a chromatid as k goes 0→1. */
+function Thread({ j, k, side, grow = 1 }: { j: number; k: number; side: number; grow?: number }) {
+  const { c, len } = SET[j];
+  const pts = Array.from({ length: 13 }, (_, n) => {
+    const s = n / 6 - 1, a = n * (2.1 + j * 0.13) + j * 1.7, r = 8 + 23 * Math.abs(Math.sin(n * 1.9 + j * 1.3));
+    return [lerp(r * Math.cos(a) + side * 1.4, EARLY[j][0] + side * (3.4 + 1.6 * Math.abs(s) ** 1.4), k), lerp(r * Math.sin(a) + side * 1.2, EARLY[j][1] + (s * len) / 2, k)];
+  });
+  return <path d={dOf(curve(pts, 5))} pathLength={1} strokeDasharray={grow < 1 ? `${grow} 1` : undefined} fill="none" stroke={c} strokeWidth={lerp(1.5, 5.8, k ** 2)} strokeLinecap="round" strokeLinejoin="round" />;
+}
 
 const mitosis: Mech = {
   title: t("Mitosis: one cell becomes two", "Միտոզ․ մեկ բջջից՝ երկու", "Митоз: из одной клетки две"),
@@ -55,7 +150,6 @@ const mitosis: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = ease(p);
-    const ys = [52, 88, 128, 164];
     const name = [
       T(lang, "Interphase", "Ինտերֆազ", "Интерфаза"),
       T(lang, "Prophase", "Պրոֆազ", "Профаза"),
@@ -63,69 +157,36 @@ const mitosis: Mech = {
       T(lang, "Anaphase", "Անաֆազ", "Анафаза"),
       T(lang, "Telophase: 2 cells, 2n = 4", "Թելոֆազ․ 2 բջիջ, 2n = 4", "Телофаза: 2 клетки, 2n = 4"),
     ][i];
-    if (i === 4) {
-      return (
-        <g>
-          {[88, 232].map((cx) => (
-            <g key={cx}>
-              <Cell cx={cx} cy={105} rx={lerp(78, 68, k)} ry={78} />
-              <circle cx={cx} cy={105} r="36" fill="#f5f3ff" stroke="#a78bfa" strokeWidth="1.5" />
-              {SET.map((s, j) => <Chromatid key={j} x={cx - 18 + j * 12} y={105} len={s.len} c={s.c} />)}
-            </g>
-          ))}
-          <Tag x={160} y={208}>{name}</Tag>
-        </g>
-      );
-    }
+    const R = i ? 82 : lerp(72, 82, k);
+    const th = lerp(0.1, Math.PI / 2, i ? k : 0), far = lerp(50, 64, i ? k : 0);
     return (
       <g>
-        <Cell cx={160} cy={108} rx={125} ry={86} />
-        {i === 0 ? (
-          <g>
-            <circle cx="160" cy="108" r="55" fill="#f5f3ff" stroke="#a78bfa" strokeWidth="1.5" />
-            {SET.map((s, j) => (
-              <path key={j} d={`M${125 + j * 8},${80 + j * 14} q20,${-14 + j * 4} 34,${8 - j * 2} t36,${6 + j * 3}`} fill="none" stroke={s.c} strokeWidth="2.5" strokeDasharray={k > 0.5 ? "none" : "3 2"} />
-            ))}
-            <Tag x={160} y={185} plain color="#64748b">{k > 0.5 ? "DNA × 2" : "DNA"}</Tag>
-          </g>
-        ) : null}
-        {i === 1 ? (
-          <g>
-            <circle cx="160" cy="108" r="55" fill="none" stroke="#a78bfa" strokeWidth="1.5" strokeDasharray="6 6" opacity={1 - 0.7 * k} />
-            {SET.map((s, j) => <Chromo key={j} x={[132, 186, 142, 190][j]} y={[86, 92, 134, 136][j]} len={s.len * (0.6 + 0.4 * k)} c={s.c} />)}
-            {[40, 280].map((x) => <circle key={x} cx={x} cy={108} r="5" fill="#f59e0b" />)}
-          </g>
-        ) : null}
-        {i >= 2 ? (
-          <g>
-            {[40, 280].map((x) => <circle key={x} cx={x} cy={108} r="5" fill="#f59e0b" />)}
-            {ys.map((y, j) => {
-              const d = i === 3 ? 92 * k : 0;
-              return (
-                <g key={j}>
-                  <line x1="40" y1="108" x2={156 - d} y2={y} stroke="#cbd5e1" />
-                  <line x1="280" y1="108" x2={164 + d} y2={y} stroke="#cbd5e1" />
-                </g>
-              );
-            })}
-            {i === 2 ? <line x1="160" y1="30" x2="160" y2="186" stroke="#94a3b8" strokeDasharray="4 4" /> : null}
-            {ys.map((y, j) => (i === 2 ? (
-              <Chromo key={j} x={160} y={y} len={SET[j].len} c={SET[j].c} />
-            ) : (
-              <g key={j}>
-                <Chromatid x={156 - 92 * k} y={y} len={SET[j].len} c={SET[j].c} />
-                <Chromatid x={164 + 92 * k} y={y} len={SET[j].len} c={SET[j].c} />
-              </g>
-            )))}
-          </g>
-        ) : null}
-        <Tag x={160} y={210}>{name}</Tag>
+        <g transform="translate(160,104)">
+          {i < 2 ? (
+            <Cell d={cellPath(R, R, 0, 0)} r={R}>
+              <Nucleus r={i ? 41 : lerp(37, 41, k)} o={i ? 1 - 0.85 * seg(k, 0.55, 1) : 1} broken={i === 1 && k > 0.5} />
+              {i === 0 ? <circle cx="12" cy="10" r="8" fill="#b9a7ea" /> : null}
+              {SET.map((_, j) => <g key={j}><Thread j={j} k={i ? k : 0} side={-1} /><Thread j={j} k={i ? k : 0} side={1} grow={i ? 1 : k} /></g>)}
+              {i ? EARLY.map(([x, y], j) => <circle key={j} cx={x} cy={y} r="2.8" fill={INK} opacity={seg(k, 0.7, 1)} />) : null}
+              {[-1, 1].map((g) => <Centrosome key={g} x={g * far * Math.sin(th)} y={-far * Math.cos(th)} o={i ? k : 0} />)}
+            </Cell>
+          ) : <Dividing R={82} come={i === 2 ? k : 1} k={i === 2 ? 0 : i === 3 ? k / 2 : 0.5 + k / 2} pairs={SISTERS} />}
+          {i === 2 ? <line y1="-78" y2="78" stroke="#64748b" strokeDasharray="4 4" opacity={0.6 * k} /> : null}
+        </g>
+        {i === 0 ? <Tag x={160} y={171} plain color="#5b4b9a">{T(lang, "DNA", "ԴՆԹ", "ДНК") + (k > 0.95 ? " × 2" : "")}</Tag> : null}
+        <Tag x={160} y={211}>{name}</Tag>
       </g>
     );
   },
 };
 
 /* ---------------- meiosis ---------------- */
+
+const START = [[-26, -20], [24, -22], [-22, 22], [26, 18]];
+const HOMOLOGS: Pair[] = [
+  { y: -22, len: 30, l: [[RED], [RED, PINK]], r: [[PINK, RED], [PINK]], from: [0, -22] },
+  { y: 22, len: 21, l: [[BLUE], [BLUE]], r: [[SKY], [SKY]], from: [0, 22] },
+];
 
 const meiosis: Mech = {
   title: t("Meiosis: four different sex cells", "Մեյոզ․ չորս տարբեր սեռական բջիջ", "Мейоз: четыре разные половые клетки"),
@@ -137,51 +198,35 @@ const meiosis: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = ease(p);
-    if (i === 3) {
-      const cells: Array<Array<[string, string | undefined, number]>> = [
-        [[RED, undefined, 30], [BLUE, undefined, 20]],
-        [[RED, PINK, 30], [BLUE, undefined, 20]],
-        [[PINK, RED, 30], [SKY, undefined, 20]],
-        [[PINK, undefined, 30], [SKY, undefined, 20]],
-      ];
-      return (
-        <g>
-          {cells.map((cs, j) => {
-            const cx = 42 + j * 79;
-            return (
-              <g key={j}>
-                <Cell cx={cx} cy={100} rx={34} ry={lerp(44, 48, k)} />
-                {cs.map(([c, tip, len], m) => <Chromatid key={m} x={cx - 8 + m * 16} y={100} len={len} c={c} tip={tip} />)}
-              </g>
-            );
-          })}
-          <Tag x={160} y={185}>{T(lang, "4 cells, n = 2, all different", "4 բջիջ, n = 2, բոլորը տարբեր", "4 клетки, n = 2, все разные")}</Tag>
-        </g>
-      );
-    }
-    if (i === 2) {
-      return (
-        <g>
-          {[88, 232].map((cx, j) => (
-            <g key={cx}>
-              <Cell cx={cx} cy={100} rx={66} ry={72} />
-              <Chromo x={cx - 16} y={100} len={30} c={j ? PINK : RED} tips={j ? [RED, undefined] : [undefined, PINK]} />
-              <Chromo x={cx + 18} y={100} len={20} c={j ? SKY : BLUE} />
-            </g>
-          ))}
-          <Tag x={160} y={198}>{T(lang, "Meiosis I: 2 cells, n = 2", "Մեյոզ I․ 2 բջիջ, n = 2", "Мейоз I: 2 клетки, n = 2")}</Tag>
-        </g>
-      );
-    }
-    const paired = i === 1 ? k : 0;
+    const near = i ? seg(k, 0, 0.55) : 0, swap = seg(k, 0.6, 1);
+    const at = (j: number) => ({ x: lerp(START[j][0], j % 2 ? 9 : -9, near), y: lerp(START[j][1], j < 2 ? -22 : 22, near) });
+    const turn = seg(p, 0, 0.18), split = seg(p, 0.2, 0.8);
     return (
       <g>
-        <Cell cx={160} cy={105} rx={125} ry={86} />
-        <Chromo x={lerp(110, 140, paired)} y={lerp(80, 105, paired)} len={30} c={RED} tips={[undefined, paired > 0.6 ? PINK : undefined]} />
-        <Chromo x={lerp(200, 157, paired)} y={lerp(78, 105, paired)} len={30} c={PINK} tips={[paired > 0.6 ? RED : undefined, undefined]} />
-        <Chromo x={lerp(120, 190, paired)} y={lerp(140, 105, paired)} len={20} c={BLUE} />
-        <Chromo x={lerp(205, 207, paired)} y={lerp(135, 105, paired)} len={20} c={SKY} />
-        <Tag x={160} y={210}>{i === 0 ? "2n = 4" : T(lang, "Crossing over", "Տրամախաչում", "Кроссинговер")}</Tag>
+        {i < 2 ? (
+          <g transform="translate(160,104)">
+            <Cell d={cellPath(82, 82, 0, 0)} r={82}>
+              <Nucleus r={48} />
+              {SET.map(({ c, len }, j) => <Chromo key={j} {...at(j)} len={len} s={[[c], [c]]} />)}
+              {i && swap > 0 ? [[RED, -5.6, 5.6], [PINK, 5.6, -5.6]].map(([c, a, b]) => {
+                const x = lerp(+a, +b, swap), y = -22 + 5 * Math.sin(swap * Math.PI) * (c === RED ? 1 : -1);
+                return <path key={c} d={`M${x},${y + 7} L${x + (x < 0 ? 0.9 : -0.9)},${y + 15}`} stroke={String(c)} strokeWidth="5.8" strokeLinecap="round" />;
+              }) : null}
+            </Cell>
+          </g>
+        ) : i === 2 ? (
+          <g transform="translate(160,104)"><Dividing R={82} come={1} k={k} pairs={HOMOLOGS} /></g>
+        ) : (["l", "r"] as const).map((side, n) => (
+          <g key={side} transform={`translate(${n ? 229.7 : 90.3},104) rotate(${90 * turn})`}>
+            <Dividing R={lerp(65.6, 57, split)} come={turn} k={split} pairs={HOMOLOGS.map((h, j) => ({ y: j ? 20 : -20, len: h.len, l: [h[side][0]], r: [h[side][1]], from: [j ? 5.2 : -5.2, 0] }))} />
+          </g>
+        ))}
+        <Tag x={160} y={216}>{[
+          "2n = 4",
+          T(lang, "Crossing over", "Տրամախաչում", "Кроссинговер"),
+          T(lang, "Meiosis I: 2 cells, n = 2", "Մեյոզ I․ 2 բջիջ, n = 2", "Мейоз I: 2 клетки, n = 2"),
+          T(lang, "4 cells, n = 2, all different", "4 բջիջ, n = 2, բոլորը տարբեր", "4 клетки, n = 2, все разные"),
+        ][i]}</Tag>
       </g>
     );
   },
@@ -189,25 +234,52 @@ const meiosis: Mech = {
 
 /* ---------------- protein synthesis ---------------- */
 
-const BASE: Record<string, string> = { A: "#ef4444", T: "#f59e0b", U: "#8b5cf6", G: "#22c55e", C: "#3b82f6" };
+const BASE: Record<string, string> = { A: "#ef4444", T: "#f59e0b", U: "#8b5cf6", G: "#16a34a", C: "#3b82f6" };
+const PAIR: Record<string, string> = { T: "A", A: "U", C: "G", G: "C", U: "A" };
 const TEMPLATE = "TACCGTAAACCG";
-const RNA: Record<string, string> = { T: "A", A: "U", C: "G", G: "C" };
-const MRNA = [...TEMPLATE].map((b) => RNA[b]).join("");
+const MRNA = [...TEMPLATE].map((b) => PAIR[b]).join("");
 const AMINO = ["Met", "Ala", "Phe", "Gly"];
 const AMINO_C = ["#f97316", "#14b8a6", "#e11d48", "#6366f1"];
+const X0 = 47, STEP = 18.5;
+const codonX = (c: number) => X0 + c * STEP * 3 + STEP * 1.5;
 
-function Bases({ seq, x, y, n = seq.length }: { seq: string; x: number; y: number; n?: number }) {
+/** One strand: a sugar–phosphate backbone with its bases on one side of it. */
+function StrandOf({ seq, at, c, back }: { seq: string; at: (j: number) => number[]; c: string; back: number }) {
+  const pts = [...seq].map((_, j) => at(j));
   return (
     <g>
-      {[...seq].slice(0, n).map((b, j) => (
+      {pts.length > 1 ? <path d={dOf(curve(pts.map(([x, y]) => [x, y + back]), 4))} fill="none" stroke={c} strokeWidth="4" strokeLinecap="round" /> : null}
+      {pts.map(([x, y], j) => (
         <g key={j}>
-          <rect x={x + j * 20} y={y} width="18" height="16" rx="3" fill={BASE[b]} />
-          <text x={x + j * 20 + 9} y={y + 12} textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{b}</text>
+          <rect x={x - 8} y={y - 7} width="16" height="14" rx="3" fill={BASE[seq[j]]} />
+          <text x={x} y={y + 3.7} textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff">{seq[j]}</text>
         </g>
       ))}
     </g>
   );
 }
+
+function Trna({ c, x, y, o = 1 }: { c: number; x: number; y: number; o?: number }) {
+  return (
+    <g transform={`translate(${x},${y})`} opacity={o}>
+      <path d="M0,-3 V-20 M0,-20 C-15,-14 -17,-28 -5,-27 M0,-20 C15,-14 17,-28 5,-27 M0,-20 V-33" fill="none" stroke="#7c5a1e" strokeWidth="5.4" strokeLinecap="round" />
+      <path d="M0,-3 V-20 M0,-20 C-15,-14 -17,-28 -5,-27 M0,-20 C15,-14 17,-28 5,-27 M0,-20 V-33" fill="none" stroke="#e3b04b" strokeWidth="3.6" strokeLinecap="round" />
+      {[...MRNA.slice(c * 3, c * 3 + 3)].map((b, j) => (
+        <g key={j}>
+          <rect x={(j - 1) * STEP - 8} y="-6" width="16" height="12" rx="3" fill={BASE[PAIR[b]]} />
+          <text x={(j - 1) * STEP} y="3.4" textAnchor="middle" fontSize="9" fontWeight="900" fill="#fff">{PAIR[b]}</text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+const Amino = ({ j, x, y, r = 10.5 }: { j: number; x: number; y: number; r?: number }) => (
+  <g>
+    <Ball x={x} y={y} r={r} color={AMINO_C[j % 4]} />
+    {j < 4 ? <text x={x} y={y + 3} textAnchor="middle" fontSize="8" fontWeight="900" fill="#fff" stroke={INK} strokeWidth="1.6" paintOrder="stroke">{AMINO[j]}</text> : null}
+  </g>
+);
 
 const protein: Mech = {
   title: t("From gene to protein", "Գենից մինչև սպիտակուց", "От гена к белку"),
@@ -219,37 +291,65 @@ const protein: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = ease(p);
-    const x0 = 40;
-    const my = i === 0 ? 70 : i === 1 ? lerp(70, 150, k) : 150;
-    const read = i === 2 ? Math.min(4, Math.floor(k * 4) + 1) : i > 2 ? 4 : 0;
+    // transcription: how many bases the polymerase has passed
+    const pos = i === 0 ? 17 * Math.min(1, p / 0.85) : 99;
+    const baseX = (j: number) => X0 + (j + 0.5) * STEP;
+    const rna = (j: number) => {
+      if (i === 0) return [baseX(j), lerp(37, 80, seg(pos - j, 1.5, 4))];
+      if (i > 1) return [baseX(j), 181];
+      const f = seg(p * 1.75 - j * 0.045, 0, 0.8);
+      return [f < 0.5 ? lerp(baseX(j), 160, seg(f, 0, 0.4)) : lerp(160, baseX(j), seg(f, 0.55, 1)), lerp(80, 181, seg(f, 0.25, 0.95))];
+    };
+    const u = Math.min(3.999, (p / 0.92) * 4), c = Math.floor(u), f = u - c;
+    const head = c - 1 + (c ? seg(f, 0.6, 0.85) : 1);
+    const middle = (n: number) => codonX(Math.max(0.5, n - 0.5));
+    const ribX = lerp(middle(c - 1), middle(c), seg(f, 0, 0.3));
+    const comeIn = seg(f, 0.15, 0.55);
+    const folded = Array.from({ length: 24 }, (_, j) => {
+      const a = 0.95 * Math.sqrt(j * 9 + 4), r = 2.6 * a;
+      return [lerp(j < 4 ? 24 + j * 19 : 60 + j * 10.5, 160 + r * Math.cos(a) * 1.1, k), lerp(156 + 9 * Math.sin(j * 1.15), 157 + r * Math.sin(a) * 0.95, k)];
+    });
     return (
       <g>
-        <rect x="10" y="10" width="300" height="102" rx="14" fill="#f5f3ff" stroke="#a78bfa" strokeWidth="1.5" />
-        <rect x="150" y="105" width="22" height="14" fill="#fbfcff" />
-        <Tag x={26} y={26} anchor="start" color="#7c3aed">{T(lang, "nucleus", "կորիզ", "ядро")}</Tag>
-        <Tag x={26} y={136} anchor="start" color="#047857">{T(lang, "cytoplasm", "ցիտոպլազմա", "цитоплазма")}</Tag>
-        <Bases seq={TEMPLATE} x={x0} y={36} />
-        <text x={x0 + 244} y={48} fontSize="8" fontWeight="800" fill="#475569">DNA</text>
-        {i < 3 ? <Bases seq={MRNA} x={x0} y={my} n={i === 0 ? Math.ceil(12 * k) : 12} /> : null}
-        {i < 3 ? <text x={x0 + 244} y={my + 12} fontSize="8" fontWeight="800" fill="#475569">mRNA</text> : null}
+        <rect width="320" height="220" fill="#fdf6ea" />
+        <path d="M0,0 H320 V98 Q160,108 0,98 Z" fill="#ebe5fd" />
+        {["M0,98 Q72,103 144,103", "M176,103 Q248,103 320,98"].map((d) => <g key={d} fill="none"><path d={d} stroke="#9a86d8" strokeWidth="7" /><path d={d} stroke="#ebe5fd" strokeWidth="2" /></g>)}
+        {[142, 178].map((x) => <Ball key={x} x={x} y={103} r={6.5} color="#7c6bc4" />)}
+        <Tag x={8} y={92} anchor="start" color="#6d4fc0" plain>{T(lang, "nucleus", "կորիզ", "ядро")}</Tag>
+        <Tag x={8} y={120} anchor="start" color="#047857" plain>{T(lang, "cytoplasm", "ցիտոպլազմա", "цитоплазма")}</Tag>
+        {i === 0 ? <g opacity="0.9"><ellipse cx={baseX(pos - 1)} cy="47" rx="37" ry="33" fill="#bfe3c8" /><ellipse cx={baseX(pos - 1)} cy="47" rx="37" ry="33" fill="url(#lit-ball)" opacity="0.5" /></g> : null}
+        <StrandOf seq={TEMPLATE} at={(j) => [baseX(j), 21]} c="#475569" back={-9} />
+        <StrandOf seq={[...TEMPLATE].map((b) => (b === "A" ? "T" : PAIR[b])).join("")} at={(j) => [baseX(j), 37 + 25 * seg(pos - j, -1.2, 0) * (1 - seg(pos - j, 2.5, 4.5))]} c="#475569" back={9} />
+        <Tag x={274} y={33} anchor="start" color="#334155" plain>{T(lang, "DNA", "ԴՆԹ", "ДНК")}</Tag>
         {i === 2 ? (
           <g>
-            <ellipse cx={x0 + (read - 1) * 60 + 29} cy={162} rx="38" ry="16" fill="#fde68a" opacity="0.75" stroke="#d97706" />
-            <ellipse cx={x0 + (read - 1) * 60 + 29} cy={140} rx="30" ry="12" fill="#fde68a" opacity="0.6" stroke="#d97706" />
+            <ellipse cx={ribX} cy="191" rx="50" ry="13" fill="#d8b48a" /><ellipse cx={ribX} cy="191" rx="50" ry="13" fill="url(#lit-ball)" opacity="0.6" />
+            <path d={`M${ribX - 58},172 C${ribX - 66},138 ${ribX - 34},122 ${ribX},124 C${ribX + 34},122 ${ribX + 66},138 ${ribX + 58},172 Z`} fill="#e8c9a0" />
+            <path d={`M${ribX - 58},172 C${ribX - 66},138 ${ribX - 34},122 ${ribX},124 C${ribX + 34},122 ${ribX + 66},138 ${ribX + 58},172 Z`} fill="url(#lit-ball)" opacity="0.55" />
           </g>
         ) : null}
-        {read > 0 ? AMINO.slice(0, read).map((a, j) => {
-          const cx = i === 3 ? 80 + j * 52 + Math.sin(j * 1.7) * 10 * k : x0 + j * 60 + 29;
-          const cy = i === 3 ? 165 + Math.cos(j * 2.1) * 18 * k : 125;
-          return (
-            <g key={a}>
-              {j > 0 ? <line x1={i === 3 ? 80 + (j - 1) * 52 + Math.sin((j - 1) * 1.7) * 10 * k : x0 + (j - 1) * 60 + 29} y1={i === 3 ? 165 + Math.cos((j - 1) * 2.1) * 18 * k : 125} x2={cx} y2={cy} stroke="#475569" strokeWidth="2.5" /> : null}
-              <circle cx={cx} cy={cy} r="13" fill={AMINO_C[j]} />
-              <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#fff">{a}</text>
-            </g>
-          );
-        }) : null}
-        <Tag x={160} y={212}>{[
+        {i < 3 ? <StrandOf seq={i ? MRNA : MRNA.slice(0, Math.max(0, Math.min(12, Math.floor(pos))))} at={rna} c="#c2410c" back={9} /> : null}
+        {i < 3 && (i || pos > 13) ? <Tag x={274} y={i === 0 ? 84 : i === 1 ? lerp(84, 185, seg(p, 0.3, 0.8)) : 185} anchor="start" color="#c2410c" plain>{T(lang, "mRNA", "իՌՆԹ", "иРНК")}</Tag> : null}
+        {i === 2 ? (
+          <g>
+            {c > 1 ? <Trna c={c - 2} x={codonX(c - 2) - 30 * f} y={167 - 26 * f} o={1 - seg(f, 0.05, 0.4)} /> : null}
+            {c > 0 ? <Trna c={c - 1} x={codonX(c - 1)} y={167} /> : null}
+            <Trna c={c} x={lerp(codonX(c) + 70, codonX(c), comeIn)} y={lerp(158, 167, comeIn)} o={seg(f, 0.1, 0.25)} />
+            {head > 0.05 ? <path d={dOf(Array.from({ length: c + 1 }, (_, j) => [j === c && f < 0.6 ? codonX(c - 1) : codonX(head) - (head - j) * 23, 124]))} stroke="#475569" strokeWidth="3" /> : null}
+            {Array.from({ length: c + 1 }, (_, j) => (
+              <g key={j} opacity={j === c ? seg(f, 0.1, 0.25) : 1}>
+                {j === c ? <Amino j={j} x={lerp(codonX(c) + 70, codonX(c), comeIn)} y={lerp(115, 124, comeIn)} /> : <Amino j={j} x={codonX(head) - (head - j) * 23} y={124} />}
+              </g>
+            ))}
+          </g>
+        ) : null}
+        {i === 3 ? (
+          <g>
+            <path d={dOf(folded)} fill="none" stroke="#475569" strokeWidth="3" />
+            {folded.map((_, n) => { const j = 23 - n; return <Amino key={j} j={j} x={folded[j][0]} y={folded[j][1]} r={j < 4 ? 9.5 : 7.5} />; })}
+          </g>
+        ) : null}
+        <Tag x={160} y={214}>{[
           T(lang, "Transcription: DNA → mRNA", "Տրանսկրիպցիա․ ԴՆԹ → իՌՆԹ", "Транскрипция: ДНК → иРНК"),
           T(lang, "mRNA leaves the nucleus", "իՌՆԹ-ն դուրս է գալիս կորիզից", "иРНК выходит из ядра"),
           T(lang, "Translation: codon → amino acid", "Տրանսլյացիա․ կոդոն → ամինաթթու", "Трансляция: кодон → аминокислота"),
@@ -262,14 +362,36 @@ const protein: Mech = {
 
 /* ---------------- photosynthesis ---------------- */
 
-function Mol({ x, y, label, c }: { x: number; y: number; label: string; c: string }) {
+const ATOMS: Record<string, Array<[number, number, number, string]>> = {
+  "H₂O": [[-4.5, 3.5, 3, "#f8fafc"], [4.5, 3.5, 3, "#f8fafc"], [0, 0, 4.6, "#ef4444"]],
+  "O₂": [[-3.4, 0, 4.6, "#ef4444"], [3.4, 0, 4.6, "#ef4444"]],
+  "CO₂": [[-6.4, 0, 4.4, "#ef4444"], [6.4, 0, 4.4, "#ef4444"], [0, 0, 4.4, "#475569"]],
+};
+
+function Mol({ x, y, f, o = 1 }: { x: number; y: number; f: string; o?: number }) {
   return (
-    <g>
-      <rect x={x - 17} y={y - 9} width="34" height="18" rx="9" fill={c} />
-      <text x={x} y={y + 3.5} textAnchor="middle" fontSize="9" fontWeight="900" fill="#fff">{label}</text>
+    <g opacity={o}>
+      {ATOMS[f].map(([dx, dy, r, c], j) => <Ball key={j} x={x + dx} y={y + dy} r={r} color={c} />)}
+      <text x={x} y={y - 7} textAnchor="middle" fontSize="8" fontWeight="900" fill={INK} stroke="#fff" strokeWidth="2.4" paintOrder="stroke">{f}</text>
     </g>
   );
 }
+
+/** Molecules following each other along a path without a visible jump. */
+const Stream = ({ path, f, p, n = 3 }: { path: number[][]; f: string; p: number; n?: number }) => (
+  <g>{Array.from({ length: n }, (_, j) => { const s = (p + j / n) % 1, q = along(path, s); return <Mol key={j} x={q.x} y={q.y} f={f} o={Math.min(1, 8 * s, 8 * (1 - s))} />; })}</g>
+);
+
+const WATER_IN = curve([[60, 130], [82, 112], [94, 98], [98, 76]]);
+const O2_OUT = curve([[142, 84], [166, 112], [204, 132], [222, 164], [206, 196]]);
+const CO2_IN = curve([[292, 194], [240, 178], [228, 160], [218, 124], [196, 84]]);
+const SPONGE = [[112, 124, 15], [140, 146, 14], [168, 128, 15], [174, 153, 9], [262, 126, 16], [290, 146, 15], [262, 154, 9], [300, 116, 11], [106, 151, 11]];
+
+const Chloroplast = ({ x, y, a = 90, on }: { x: number; y: number; a?: number; on?: boolean }) => (
+  <g transform={`translate(${x},${y}) rotate(${a})`}>
+    <ellipse rx="6" ry="3.4" fill={on ? "#22a045" : "#2f8f3f"} /><path d="M-3.5,0 h7" stroke="#14532d" strokeWidth="1.6" strokeDasharray="1.6 1" />
+  </g>
+);
 
 const photosynth: Mech = {
   title: t("Photosynthesis in a leaf", "Ֆոտոսինթեզ տերևում", "Фотосинтез в листе"),
@@ -280,32 +402,48 @@ const photosynth: Mech = {
     t("Using the stored light energy, the chloroplast builds glucose from CO₂ and the hydrogen of water: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂.", "Պահեստավորված լույսի էներգիայով քլորոպլաստը CO₂-ից և ջրի ջրածնից կառուցում է գլյուկոզ․ 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂։", "С помощью запасённой энергии света хлоропласт строит глюкозу из CO₂ и водорода воды: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂."),
   ],
   draw: (i, p, lang) => {
-    const q = (o: number) => (p + o) % 1;
+    const k = ease(p);
+    const lit = Math.max(0, Math.sin(p * Math.PI * 6)) * 0.5 + 0.3;
+    const sugar = along([[146, 86], [128, 110], [84, 128], [70, 140]], seg(p, 0.45, 0.8));
     return (
       <g>
-        <circle cx="32" cy="30" r="18" fill="#facc15" />
-        <path d="M30,125 Q150,25 292,118 Q160,215 30,125 Z" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
-        <path d="M30,125 Q160,118 292,118" fill="none" stroke="#15803d" strokeWidth="2.5" />
-        <line x1="30" y1="125" x2="8" y2="160" stroke="#15803d" strokeWidth="4" />
-        {[[130, 95], [180, 105], [150, 140], [215, 132], [95, 128]].map(([x, y], j) => <ellipse key={j} cx={x} cy={y} rx="10" ry="6" fill="#15803d" opacity="0.7" />)}
-        <Photon x1={48} y1={42} x2={115} y2={88} color="#ef4444" />
-        <Photon x1={52} y1={34} x2={160} y2={80} color="#3b82f6" />
-        <Photon x1={44} y1={50} x2={70} y2={98} color="#22c55e" waves={3} />
-        {i === 0 ? <Photon x1={72} y1={96} x2={40} y2={78} color="#22c55e" waves={2} /> : null}
-        {i >= 1 ? (
-          <g>
-            <Mol x={lerp(14, 70, q(0))} y={lerp(158, 128, q(0))} label="H₂O" c="#0ea5e9" />
-            <Mol x={lerp(200, 250, q(0.3))} y={lerp(150, 200, q(0.3))} label="O₂" c="#ef4444" />
+        <rect width="320" height="220" fill="url(#mat-sky)" />
+        <Glow x={26} y={16} r={34} /><Ball x={26} y={16} r={12} color="#fbbf24" />
+        {/* a leaf cut across: waxy skin, palisade cells, spongy cells with air between them */}
+        <rect y="48" width="320" height="126" fill="#eaf7d5" />
+        <rect y="46" width="320" height="3" fill="#a8cf6a" />
+        {Array.from({ length: 9 }, (_, j) => <rect key={j} x={j * 36 - 2} y="49" width="35" height="10" rx="4" fill="#d5efb0" stroke="#8fbf57" strokeWidth="0.8" />)}
+        {Array.from({ length: 11 }, (_, j) => (
+          <g key={j}>
+            <rect x={j * 29 + 2} y="60" width="27" height="44" rx="8" fill="#b7e08a" stroke="#6aa53c" strokeWidth="1" />
+            {[[7, 72], [7, 90], [21, 78], [21, 95]].map(([x, y], m) => <Chloroplast key={m} x={j * 29 + x} y={y} on />)}
           </g>
-        ) : null}
-        {i >= 2 ? <Mol x={lerp(310, 250, q(0.6))} y={lerp(60, 98, q(0.6))} label="CO₂" c="#475569" /> : null}
+        ))}
+        {SPONGE.map(([x, y, r], j) => (
+          <g key={j}>
+            <circle cx={x} cy={y} r={r} fill="#c3e79b" stroke="#6aa53c" />
+            <Chloroplast x={x - r * 0.55} y={y - 2} a={70} /><Chloroplast x={x + r * 0.4} y={y + r * 0.5} a={-40} />
+          </g>
+        ))}
+        <ellipse cx="54" cy="134" rx="32" ry="24" fill="#d5efb0" stroke="#6aa53c" />
+        {[[42, 124], [56, 121], [69, 127], [49, 133]].map(([x, y], j) => <circle key={j} cx={x} cy={y} r="6" fill="#8ed0f4" stroke="#2b7cb3" strokeWidth="1.8" />)}
+        {[[42, 146], [55, 148], [67, 143]].map(([x, y], j) => <circle key={j} cx={x} cy={y} r="4.6" fill="#f7c98b" stroke="#b7792f" strokeWidth="1.2" />)}
+        {[0, 34, 68, 102, 136, 170, 250, 284].map((x) => <rect key={x} x={x} y="164" width="33" height="10" rx="4" fill="#d5efb0" stroke="#8fbf57" strokeWidth="0.8" />)}
+        {/* the stoma between its two guard cells */}
+        <path d="M205,161 Q222,163 221,178 Q206,182 203,172 Z M249,161 Q232,163 233,178 Q248,182 251,172 Z" fill="#7cc24e" stroke="#3f7d22" />
+        {[[70, 74, "#ef4444"], [128, 72, "#3b82f6"], [186, 78, "#ef4444"]].map(([x, y, c], j) => <g key={j}><Glow x={+x} y={+y + 6} r={13} opacity={lit} /><Photon x1={34 + j * 8} y1={26 - j * 3} x2={+x} y2={+y} color={String(c)} waves={4 + j * 2} /></g>)}
+        <Photon x1={48} y1={13} x2={236} y2={58} color="#22c55e" waves={9} />
+        <Photon x1={236} y1={56} x2={296} y2={14} color="#22c55e" waves={4} />
+        {i >= 1 ? <Stream path={WATER_IN} f="H₂O" p={p} n={2} /> : null}
+        {i >= 1 ? <Stream path={O2_OUT} f="O₂" p={p} /> : null}
+        {i >= 2 ? <Stream path={CO2_IN} f="CO₂" p={p} /> : null}
         {i === 3 ? (
-          <g>
-            <polygon points="170,108 186,98 202,108 202,126 186,136 170,126" fill="#fde047" stroke="#a16207" strokeWidth="1.5" />
-            <text x="186" y="121" textAnchor="middle" fontSize="8" fontWeight="900" fill="#713f12">C₆H₁₂O₆</text>
+          <g transform={`translate(${sugar.x},${sugar.y}) scale(${0.4 + 0.6 * seg(k, 0, 0.5)})`} opacity={seg(p, 0.02, 0.2)}>
+            <polygon points="-13,0 -7,-10 7,-10 13,0 7,10 -7,10" fill="#fde047" stroke="#a16207" strokeWidth="2" /><circle cx="7" cy="-10" r="3" fill="#ef4444" />
+            <text y="20" textAnchor="middle" fontSize="9" fontWeight="900" fill="#713f12" stroke="#fff" strokeWidth="2.6" paintOrder="stroke">C₆H₁₂O₆</text>
           </g>
         ) : null}
-        <Tag x={160} y={212}>{[
+        <Tag x={160} y={213}>{[
           T(lang, "Light is absorbed", "Լույսը կլանվում է", "Свет поглощается"),
           T(lang, "Water in, oxygen out", "Ջուրը ներս, թթվածինը դուրս", "Вода внутрь, кислород наружу"),
           T(lang, "Carbon dioxide in", "Ածխաթթու գազը ներս", "Углекислый газ внутрь"),
@@ -318,15 +456,17 @@ const photosynth: Mech = {
 
 /* ---------------- enzyme ---------------- */
 
-function Substrate({ dx, dy, split = 0 }: { dx: number; dy: number; split?: number }) {
+const HALF = ["M160,82 C150,78 139,83 138,97 C140,117 147,132 160,135 Z", "M160,82 C170,78 181,83 182,97 C180,117 173,132 160,135 Z"];
+
+/** The substrate, shifted by x, y; `split` moves its two halves apart. */
+function Substrate({ x = 0, y = 0, split = 0, lift = 0, a = 0, o }: { x?: number; y?: number; split?: number; lift?: number; a?: number; o?: number }) {
   return (
-    <g>
-      <g transform={`translate(${dx - split},${dy - split * 0.6})`}>
-        <polygon points="128,88 160,88 160,140 140,110 128,110" fill="#f97316" />
-      </g>
-      <g transform={`translate(${dx + split},${dy - split * 0.6})`}>
-        <polygon points="160,88 192,88 192,110 180,110 160,140" fill="#0ea5e9" />
-      </g>
+    <g opacity={o} transform={`translate(${x},${y}) rotate(${a} 160 108)`}>
+      {HALF.map((d, j) => (
+        <g key={j} transform={`translate(${(j ? 1 : -1) * split},${-lift}) rotate(${(j ? 1 : -1) * split * 0.5} 160 108)`}>
+          <Lit d={d} c={j ? "#38a3e0" : "#f58b3c"} lit="ball" stroke={j ? "#1a6fa3" : "#b9581a"} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -341,21 +481,23 @@ const enzyme: Mech = {
   ],
   draw: (i, p, lang) => {
     const k = ease(p);
+    const hug = i === 1 ? seg(p, 0.45, 0.7) : i === 2 ? 1 - seg(p, 0.25, 0.5) : 0;
+    const l = 132 + 5 * hug, r = 188 - 5 * hug;
+    const body = `M${l},94 C${l + 1},116 144,138 160,139 C176,138 ${r - 1},116 ${r},94 C212,82 250,100 247,138 C250,176 204,195 160,193 C116,196 72,178 74,140 C70,102 106,82 ${l},94 Z`;
+    const sway = Math.sin(p * Math.PI * 2) * 2;
     return (
       <g>
-        <rect x="90" y="110" width="140" height="80" rx="34" fill="#a78bfa" />
-        <polygon points={i === 1 ? `140,${110 - 2 * k} 160,140 180,${110 - 2 * k}` : "138,109 160,142 182,109"} fill="#fbfcff" />
-        <Tag x={160} y={170} plain color="#fff">{T(lang, "enzyme", "ֆերմենտ", "фермент")}</Tag>
-        {i === 0 ? <Substrate dx={lerp(110, 60, 1 - k)} dy={lerp(-60, -30, k)} /> : null}
-        {i === 1 ? <Substrate dx={0} dy={lerp(-25, 0, Math.min(1, k * 1.6))} /> : null}
-        {i === 2 ? <Substrate dx={0} dy={-30 * k} split={50 * k} /> : null}
-        {i === 3 ? (
-          <g>
-            <Substrate dx={0} dy={-60} split={95} />
-            <g opacity={k}><Substrate dx={120 - 40 * k} dy={-70} /></g>
-          </g>
-        ) : null}
-        <Tag x={160} y={212}>{[
+        <rect width="320" height="220" fill="#eef6fd" />
+        {scatter(26, 6, 6, 308, 190, 9).map((q, j) => <circle key={j} cx={q.x + 3 * Math.sin(p * 6.283 + j)} cy={q.y + 3 * Math.cos(p * 6.283 + 2 * j)} r="2.2" fill="#b9dcf5" opacity="0.7" />)}
+        <Lit d={body} c="#9b87e8" lit="ball" stroke="#5b46b8" w={1.4} />
+        <g opacity="0.22">{[[98, 122, 15], [100, 156, 16], [130, 172, 15], [164, 164, 14], [196, 172, 15], [222, 152, 16], [222, 118, 15]].map(([x, y, s], j) => <circle key={j} cx={x} cy={y} r={s} fill="url(#lit-ball)" />)}</g>
+        <Tag x={160} y={168} plain color="#fff">{T(lang, "enzyme", "ֆերմենտ", "фермент")}</Tag>
+        {i === 0 ? <Substrate x={lerp(112, 0, k)} y={lerp(-52, -36, k) + sway} a={lerp(70, 0, k)} /> : null}
+        {i === 1 ? <Substrate y={lerp(-36, 0, seg(p, 0, 0.5))} /> : null}
+        {i === 2 ? <Substrate split={2.5 * seg(p, 0.1, 0.25) + 52 * seg(p, 0.35, 0.8)} lift={38 * seg(p, 0.35, 0.75)} /> : null}
+        {i === 2 && p < 0.4 ? <path d="M160,84 L156,97 L164,107 L157,119 L160,133" fill="none" stroke="#fde047" strokeWidth="2.4" opacity={seg(p, 0.05, 0.15) * (1 - seg(p, 0.28, 0.4))} /> : null}
+        {i === 3 ? <g><Substrate split={lerp(54.5, 104, k)} lift={lerp(38, 46, k)} o={1 - 0.45 * k} /><Substrate x={lerp(40, 0, k)} y={lerp(-130, -36, k)} a={lerp(-50, 0, k)} /></g> : null}
+        <Tag x={160} y={211}>{[
           T(lang, "Substrate and active site", "Սուբստրատ և ակտիվ կենտրոն", "Субстрат и активный центр"),
           T(lang, "Enzyme–substrate complex", "Ֆերմենտ–սուբստրատ համալիր", "Фермент-субстратный комплекс"),
           T(lang, "Products released", "Արգասիքներն ազատվում են", "Продукты высвобождаются"),
@@ -368,15 +510,26 @@ const enzyme: Mech = {
 
 /* ---------------- fertilisation and cleavage ---------------- */
 
-function Sperm({ x, y, a, p }: { x: number; y: number; a: number; p: number }) {
-  const tail = Array.from({ length: 9 }, (_, j) => `${-8 - j * 4},${Math.sin(j * 1.1 + p * 12) * 3}`).join(" ");
+/** A sperm cell with its head at x, y, swimming towards angle a; its tail beats eight times per phase. */
+function Sperm({ x, y, a, p, tail = 1 }: { x: number; y: number; a: number; p: number; tail?: number }) {
+  const pts = Array.from({ length: 13 }, (_, j) => [-6 - j * 3 * tail, Math.sin(j * 0.75 - p * Math.PI * 16) * (0.6 + j * 0.32)]);
   return (
-    <g transform={`translate(${x},${y}) rotate(${a})`}>
-      <polyline points={`-4,0 ${tail}`} fill="none" stroke="#64748b" strokeWidth="1.5" />
-      <ellipse cx="0" cy="0" rx="6" ry="4" fill="#3b82f6" />
+    <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${a})`}>
+      {tail > 0.05 ? <path d={dOf(pts)} fill="none" stroke="#51708f" strokeWidth="1.3" strokeLinecap="round" /> : null}
+      {tail > 0.05 ? <path d="M-10,0 H-4" stroke="#3b5a7a" strokeWidth="3" strokeLinecap="round" /> : null}
+      <ellipse rx="6" ry="3.8" fill="#7fa8d6" /><ellipse rx="6" ry="3.8" fill="url(#lit-ball)" /><ellipse cx="-0.6" rx="3.6" ry="2.4" fill="#1d4ed8" />
     </g>
   );
 }
+
+/** Centres of 2, 4 and 8 cells inside the same coat, daughters next to their mother in the list. */
+const CLEAVE = [
+  [[0, 0]],
+  [[-25, 0], [25, 0]],
+  [[-22, -23], [-22, 23], [22, -23], [22, 23]],
+  [[-23, -23], [0, -26], [-23, 23], [-26, 0], [23, -23], [26, 0], [23, 23], [0, 26]],
+];
+const CLEAVE_R = [57, 36, 30, 24];
 
 const fertilize: Mech = {
   title: t("Fertilisation and the first divisions", "Բեղմնավորում և առաջին բաժանումները", "Оплодотворение и первые деления"),
@@ -387,47 +540,51 @@ const fertilize: Mech = {
     t("Cleavage: the zygote divides by mitosis into 2, 4, 8 and more cells without growing, the start of the embryo.", "Ճեղքավորում․ զիգոտը միտոզով բաժանվում է 2, 4, 8 և ավելի բջիջների՝ առանց աճելու։ Սա սաղմի սկիզբն է։", "Дробление: зигота делится митозом на 2, 4, 8 и больше клеток, не увеличиваясь в размере. Так начинается зародыш."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(p);
-    const cells = k < 0.34 ? 2 : k < 0.67 ? 4 : 8;
-    const angles = [200, 160, 235, 125, 300, 60, 20];
+    const angles = [200, 160, 238, 122, 298, 62, 20];
+    const g = Math.min(2.999, (p / 0.9) * 3), now = Math.floor(g), part = seg(g - now, 0.25, 0.85);
+    const cells = 2 ** (part > 0.5 ? now + 1 : now);
+    const inn = i === 1 ? seg(p, 0.05, 0.55) : 1, block = i === 0 ? 0 : i === 1 ? seg(p, 0.3, 0.8) : 1;
+    const pro = (x: number, y: number, r: number, c: string, s: string) => <g><Ball x={x} y={y} r={r} color={c} /><text x={x} y={y + 3.5} textAnchor="middle" fontSize="10" fontWeight="900" fill="#fff" stroke={INK} strokeWidth="2" paintOrder="stroke">{s}</text></g>;
+    const meet = i === 2 ? seg(p, 0.05, 0.5) : 0, fuse = i === 2 ? seg(p, 0.5, 0.75) : 0;
+    const zona = 2 * Math.PI * 67;
     return (
       <g>
-        <circle cx="160" cy="105" r="62" fill="#fef3c7" stroke={i >= 1 ? "#b45309" : "#f59e0b"} strokeWidth={i >= 1 ? 5 : 2} />
-        {i < 3 ? angles.map((a, j) => {
-          const r = rad(a);
-          const dist = i === 0 ? lerp(140, 72, k) : 72 + (j % 3) * 8;
-          if (i >= 1 && j === 6) return null;
-          return <Sperm key={j} x={160 + Math.cos(r) * dist} y={105 + Math.sin(r) * dist} a={a + 180} p={p} />;
-        }) : null}
-        {i === 1 ? <Sperm x={lerp(160 + 72 * Math.cos(rad(20)), 190, k)} y={lerp(105 + 72 * Math.sin(rad(20)), 112, k)} a={200} p={p} /> : null}
-        {i === 1 || i === 2 ? (
+        <rect width="320" height="220" fill="#fdeef0" />
+        <circle cx="160" cy="102" r="67" fill="#f8e3b8" fillOpacity="0.6" stroke="#dba75a" strokeWidth="1.2" />
+        {/* the coat hardens starting from the place where the sperm went in */}
+        {block > 0 ? [1, -1].map((s) => <circle key={s} cx="160" cy="102" r="65" fill="none" stroke="#b9722c" strokeWidth="6" strokeDasharray={`${(zona * block) / 2} ${zona}`} transform={`rotate(20 160 102) scale(1 ${s}) ${s < 0 ? "translate(0 -204)" : ""}`} />) : null}
+        {i < 3 ? (
           <g>
-            <circle cx={i === 2 ? lerp(135, 153, k) : 135} cy={i === 2 ? 105 : 100} r="14" fill="#fca5a5" />
-            <text x={i === 2 ? lerp(135, 153, k) : 135} y={i === 2 ? 109 : 104} textAnchor="middle" fontSize="9" fontWeight="900" fill="#7f1d1d">n</text>
-            {i === 2 || k > 0.9 ? (
-              <g>
-                <circle cx={i === 2 ? lerp(190, 167, k) : 190} cy={i === 2 ? 105 : 112} r="9" fill="#93c5fd" />
-                <text x={i === 2 ? lerp(190, 167, k) : 190} y={i === 2 ? 109 : 116} textAnchor="middle" fontSize="8" fontWeight="900" fill="#1e3a8a">n</text>
-              </g>
-            ) : null}
-            {i === 2 && k > 0.85 ? (
-              <g>
-                <circle cx="160" cy="105" r="18" fill="#c4b5fd" />
-                <text x="160" y="109" textAnchor="middle" fontSize="10" fontWeight="900" fill="#3b0764">2n</text>
-              </g>
-            ) : null}
+            <Ball x={160} y={102} r={57} color="#fbd38d" />
+            {scatter(24, 118, 62, 84, 80, 6).map((q, j) => <circle key={j} cx={q.x} cy={q.y} r="1.6" fill="#d9954a" opacity="0.5" />)}
           </g>
         ) : null}
-        {i === 3 ? Array.from({ length: cells }, (_, j) => {
-          const r = cells === 2 ? 28 : cells === 4 ? 25 : 19;
-          const pos = cells === 2 ? [[-28, 0], [28, 0]][j] : cells === 4 ? [[-25, -25], [25, -25], [-25, 25], [25, 25]][j] : [[-38, -16], [-13, -38], [13, -38], [38, -16], [-38, 16], [-13, 38], [13, 38], [38, 16]][j];
-          return <circle key={`${cells}-${j}`} cx={160 + pos[0]} cy={105 + pos[1]} r={r} fill="#fde68a" stroke="#d97706" strokeWidth="1.5" />;
+        {i < 3 ? angles.map((a, j) => {
+          if (i >= 1 && j === 6) return null;
+          const r = (a * Math.PI) / 180, dist = i === 0 ? lerp(150 + (j % 3) * 12, 75, Math.min(1, p / (0.7 + (j % 4) * 0.08))) : 75;
+          const o = i === 2 ? 1 - seg(p, 0.1, 0.6) : 1;
+          return <g key={j} opacity={o}><Sperm x={160 + Math.cos(r) * dist} y={102 + Math.sin(r) * dist} a={a + 180 + 5 * Math.sin(p * 12.566 + j)} p={p + j / 24} /></g>;
         }) : null}
-        <Tag x={160} y={205}>{[
+        {i < 2 ? pro(142, 96, 14, "#e58a8a", i ? "n" : "") : null}
+        {i === 1 ? <g><g opacity={1 - seg(p, 0.6, 0.8)}><Sperm x={160 + Math.cos(0.349) * lerp(75, 36, inn)} y={102 + Math.sin(0.349) * lerp(75, 36, inn)} a={200} p={p} tail={1 - seg(p, 0.3, 0.6)} /></g><g opacity={seg(p, 0.6, 0.8)}>{pro(193.8, 114.3, 12, "#6b9be0", "n")}</g></g> : null}
+        {i === 2 ? (
+          <g>
+            <g opacity={1 - fuse}>{pro(lerp(142, 151, meet), lerp(96, 101, meet), 14, "#e58a8a", "n")}{pro(lerp(193.8, 171, meet), lerp(114.3, 104, meet), 12, "#6b9be0", "n")}</g>
+            <g opacity={fuse}>{pro(160, 102, 18, "#a78bda", "2n")}</g>
+          </g>
+        ) : null}
+        {i === 3 ? CLEAVE[now + 1].map((_, n, all) => {
+          // the back layer first, then the front one
+          const j = (n * 2) % all.length + (n * 2 >= all.length ? 1 : 0), q = all[j];
+          const m = CLEAVE[now][Math.floor(j / 2)], r = lerp(CLEAVE_R[now], CLEAVE_R[now + 1], part);
+          const x = 160 + lerp(m[0], q[0], part), y = 102 + lerp(m[1], q[1], part);
+          return <g key={j}><circle cx={x} cy={y} r={r + 0.7} fill="#b9722c" opacity={part ? 1 : 0} /><Ball x={x} y={y} r={r} color="#fbd38d" /><circle cx={x} cy={y} r={r * 0.3} fill="#a78bda" opacity="0.75" /></g>;
+        }) : null}
+        <Tag x={160} y={210}>{[
           T(lang, "Sperm (n) and egg (n)", "Սպերմատոզոիդ (n) և ձվաբջիջ (n)", "Сперматозоид (n) и яйцеклетка (n)"),
           T(lang, "One sperm enters", "Ներս է մտնում մեկ սպերմատոզոիդ", "Входит один сперматозоид"),
           T(lang, "Zygote: 2n", "Զիգոտ․ 2n", "Зигота: 2n"),
-          T(lang, `Cleavage: ${cells} cells`, `Ճեղքավորում․ ${cells} բջիջ`, `Дробление: ${cells} клет${cells === 2 || cells === 4 ? "ки" : "ок"}`),
+          cells === 1 ? T(lang, "Zygote: 2n", "Զիգոտ․ 2n", "Зигота: 2n") : T(lang, `Cleavage: ${cells} cells`, `Ճեղքավորում․ ${cells} բջիջ`, `Дробление: ${cells} клет${cells < 5 ? "ки" : "ок"}`),
         ][i]}</Tag>
       </g>
     );
@@ -436,19 +593,35 @@ const fertilize: Mech = {
 
 /* ---------------- immune response ---------------- */
 
-function Microbe({ x, y, o = 1 }: { x: number; y: number; o?: number }) {
-  return <rect x={x - 9} y={y - 4.5} width="18" height="9" rx="4.5" fill="#16a34a" opacity={o} />;
+/** A rod-shaped bacterium with waving flagella. */
+function Microbe({ x, y, p, a = 0, o = 1, s = 1 }: { x: number; y: number; p: number; a?: number; o?: number; s?: number }) {
+  const w = Math.sin(p * Math.PI * 8 + x) * 2.5;
+  return (
+    <g transform={`translate(${x},${y}) rotate(${a}) scale(${s})`} opacity={o}>
+      <path d={`M-9,-1 q-5,${-3 - w} -9,0 t-8,${w} M-9,2 q-5,${3 + w} -9,1 t-7,${-w}`} fill="none" stroke="#3f8f4d" strokeWidth="1" />
+      <rect x="-10" y="-5" width="20" height="10" rx="5" fill="#35a54a" /><rect x="-10" y="-5" width="20" height="10" rx="5" fill="url(#lit-bar)" stroke="#1c6b2c" strokeWidth="0.8" />
+      <path d="M-5,0 q2.5,-2.5 5,0 t5,0" fill="none" stroke="#14532d" strokeWidth="1" />
+    </g>
+  );
 }
 
 function Antibody({ x, y, a = 0 }: { x: number; y: number; a?: number }) {
   return (
-    <g transform={`translate(${x},${y}) rotate(${a})`} stroke="#7c3aed" strokeWidth="2" strokeLinecap="round">
-      <line x1="0" y1="8" x2="0" y2="0" />
-      <line x1="0" y1="0" x2="-5" y2="-6" />
-      <line x1="0" y1="0" x2="5" y2="-6" />
+    <g transform={`translate(${x},${y}) rotate(${a})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M0,10 V1 L-5.5,-6 M0,1 L5.5,-6" stroke="#4c1d95" strokeWidth="3.6" /><path d="M0,10 V1 L-5.5,-6 M0,1 L5.5,-6" stroke="#a78bfa" strokeWidth="1.8" />
     </g>
   );
 }
+
+/** A white cell with a big round nucleus. */
+const Lymph = ({ x, y, r, s }: { x: number; y: number; r: number; s?: string }) => (
+  <g>
+    <Ball x={x} y={y} r={r} color="#cfc3f5" /><Ball x={x + 1} y={y + 1} r={r * 0.68} color="#7c55d0" />
+    {s ? <text x={x + 1} y={y + 5} textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff">{s}</text> : null}
+  </g>
+);
+
+const GERMS = [[104, 100], [136, 124], [166, 98], [122, 158], [188, 134], [160, 164]];
 
 const immune: Mech = {
   title: t("How the body fights an infection", "Ինչպես է օրգանիզմը պայքարում վարակի դեմ", "Как организм борется с инфекцией"),
@@ -459,43 +632,68 @@ const immune: Mech = {
     t("Memory cells stay in the blood for years. Next time the same germ is beaten before you feel ill. A vaccine trains this memory safely.", "Հիշողության բջիջները արյան մեջ մնում են տարիներ։ Հաջորդ անգամ նույն մանրէն հաղթահարվում է, մինչև հիվանդ զգաս։ Պատվաստանյութն այդ հիշողությունը մարզում է անվտանգ կերպով։", "Клетки памяти остаются в крови годами. В следующий раз тот же микроб побеждён раньше, чем ты почувствуешь болезнь. Вакцина безопасно тренирует эту память."),
   ],
   draw: (i, p, lang) => {
-    const k = ease(p);
-    const germs = [[110, 80], [140, 110], [170, 90], [130, 140], [190, 125], [160, 150]];
+    // the phagocyte crawls over the first three bacteria, one after another
+    const px = i === 1 ? lerp(18, 158, seg(p, 0, 0.8)) : 158, py = 108 + 6 * Math.sin((px - 18) / 22);
+    const wob = (j: number) => 4 * Math.sin(p * Math.PI * 4 + j * 2.1);
+    const skin = Array.from({ length: 12 }, (_, j) => {
+      const a = (j / 12) * 2 * Math.PI, r = 33 + (j % 3 === 0 ? 7 : -2) + wob(j);
+      return [px + r * Math.cos(a) * 1.12, py + r * Math.sin(a) * 0.95];
+    });
+    const heal = i === 3 ? 1 : 0;
     return (
       <g>
-        <rect x="0" y="0" width="320" height="34" fill="#fcd9b6" />
-        <path d="M140,0 L150,34 L160,0 Z" fill="#fbfcff" />
-        <rect x="0" y="34" width="320" height="160" fill="#fff1f2" />
-        {i === 0 ? germs.map(([x, y], j) => <Microbe key={j} x={lerp(150, x, Math.min(1, k * 1.3 + (j % 2) * 0.1))} y={lerp(20, y, Math.min(1, k * 1.3))} />) : null}
+        <rect width="320" height="220" fill="#fbdcd6" />
+        {scatter(46, 0, 56, 320, 140, 12).map((q, j) => <ellipse key={j} cx={q.x} cy={q.y} rx="9" ry="3" fill="#f5c3bb" transform={`rotate(${(j * 37) % 60 - 30} ${q.x} ${q.y})`} />)}
+        {/* skin: dead flat cells on top, living ones below */}
+        <path d={heal ? "M0,0 H320 V46 H0 Z" : "M0,0 H136 L150,50 L164,0 H320 V46 Q240,52 158,46 L150,52 L142,46 Q80,52 0,46 Z"} fill="#eeb78e" />
+        {[0, 1, 2].map((r) => Array.from({ length: 12 }, (_, j) => { const x = j * 28 - (r % 2) * 14; return !heal && x > 114 + r * 6 && x < 160 - r * 6 ? null : <ellipse key={`${r}${j}`} cx={x + 14} cy={8 + r * 15} rx="12.5" ry={4 + r * 1.4} fill="#f8d2b0" stroke="#d99a6c" strokeWidth="0.7" />; }))}
+        {i < 3 ? <path d="M136,0 L150,52 L164,0 Z" fill="#fbfcff" /> : null}
+        {i < 3 ? <path d="M136,0 L150,52 L164,0" fill="none" stroke="#d0443e" strokeWidth="2.5" /> : null}
+        {i === 0 ? GERMS.map(([x, y], j) => {
+          // three get in, then each divides in two
+          const s = seg(p, (j % 3) * 0.08, 0.45 + (j % 3) * 0.08), d = seg(p, 0.6, 0.85), m = GERMS[j % 3];
+          return <Microbe key={j} p={p} a={j * 40 - 60} x={lerp(lerp(150, m[0], seg(s, 0.4, 1)), x, d)} y={lerp(lerp(-14, m[1], s), y, d)} />;
+        }) : null}
         {i === 1 ? (
           <g>
-            {germs.map(([x, y], j) => <Microbe key={j} x={x} y={y} o={j < 3 ? 1 - k : 1} />)}
-            <circle cx={lerp(40, 140, k)} cy={95} r="30" fill="#e0e7ff" stroke="#6366f1" strokeWidth="2" opacity="0.9" />
-            <circle cx={lerp(30, 130, k)} cy={92} r="10" fill="#6366f1" />
+            <Lit d={`${dOf(curve([...skin, skin[0]], 5))}Z`} c="#c8d3f7" lit="ball" stroke="#5a6fc4" w={1.5} o={0.92} />
+            {[[-12, -8, 9], [0, 4, 9], [13, -4, 9]].map(([x, y, r], j) => <Ball key={j} x={px + x - 6} y={py + y - 6} r={r} color="#5566c9" />)}
+            {GERMS.map(([x, y], j) => {
+              const eaten = j < 3 ? seg(px, [82, 112, 142][j], [98, 128, 156][j]) : 0;
+              const vx = px + [-14, 6, 22][j % 3], vy = py + [17, 20, 12][j % 3];
+              return (
+                <g key={j}>
+                  {eaten > 0 ? <circle cx={lerp(x, vx, eaten)} cy={lerp(y, vy, eaten)} r={10 * eaten} fill="#fdf2c4" stroke="#8a93cf" /> : null}
+                  <Microbe p={p} a={j * 40 - 60} x={lerp(x, vx, eaten)} y={lerp(y, vy, eaten)} s={1 - 0.45 * eaten} o={1 - 0.5 * eaten * seg(p, 0.6, 0.95)} />
+                </g>
+              );
+            })}
           </g>
         ) : null}
         {i === 2 ? (
           <g>
-            {germs.slice(3).map(([x, y], j) => (
-              <g key={j}>
-                <Microbe x={lerp(x, 175, k)} y={lerp(y, 135 + j * 8, k)} />
-                <Antibody x={lerp(260, x - 6, k)} y={lerp(70, y - 12, k)} a={20} />
-                <Antibody x={lerp(270, x + 8, k)} y={lerp(90, y + 12, k)} a={190} />
-              </g>
-            ))}
-            <circle cx="270" cy="80" r="20" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="2" />
-            <circle cx="270" cy="80" r="13" fill="#7c3aed" />
+            <Lymph x={278} y={84} r={23} />
+            {GERMS.slice(3).map(([x, y], j) => {
+              const c = seg(p, 0.5, 0.85), cx = lerp(x, [152, 176, 162][j], c), cy = lerp(y, [134, 142, 158][j], c), a = lerp(j * 40 + 60, [10, 80, 150][j], c);
+              return (
+                <g key={j}>
+                  <Microbe p={p} a={a} x={cx} y={cy} />
+                  {[[-9, -12, 180 - 25], [10, 11, -25]].map(([dx, dy, b], m) => { const f = seg(p, 0.05 + j * 0.05 + m * 0.08, 0.5); return <Antibody key={m} x={lerp(262, cx + dx, f)} y={lerp(94, cy + dy, f)} a={lerp(b + 160, b, f)} />; })}
+                </g>
+              );
+            })}
           </g>
         ) : null}
         {i === 3 ? (
           <g>
-            {[[80, 90], [150, 120], [230, 95]].map(([x, y], j) => (
-              <g key={j}>
-                <circle cx={x} cy={y} r="16" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="2" />
-                <text x={x} y={y + 4} textAnchor="middle" fontSize="11" fontWeight="900" fill="#5b21b6">M</text>
-              </g>
-            ))}
-            <g opacity={k}>{[[110, 60], [200, 150]].map(([x, y], j) => <g key={j}><Microbe x={x} y={y} /><Antibody x={x - 7} y={y - 12} a={20} /><Antibody x={x + 8} y={y + 12} a={190} /></g>)}</g>
+            <rect y="66" width="320" height="104" fill="#e8908c" /><rect y="66" width="320" height="104" fill="url(#lit-bar)" opacity="0.5" />
+            <path d="M0,66 H320 M0,170 H320" stroke="#b8453f" strokeWidth="5" />
+            {Array.from({ length: 9 }, (_, j) => { const x = ((j * 40 + p * 40) % 360) - 20, y = [84, 150, 118][j % 3]; return <g key={j}><ellipse cx={x} cy={y} rx="11" ry="7" fill="#c9302c" /><ellipse cx={x} cy={y} rx="5.5" ry="3" fill="#a32420" /></g>; })}
+            {[[62, 100], [262, 142]].map(([x, y], j) => <Lymph key={j} x={x} y={y + 2 * Math.sin(p * 6.283 + j)} r={18} s="M" />)}
+            {(() => {
+              const come = seg(p, 0, 0.4), x = lerp(330, 164, come), y = 112;
+              return <g><Microbe p={p} x={x} y={y} a={180} o={1 - 0.6 * seg(p, 0.75, 0.95)} />{[[-6, -13, 180], [7, -13, 180], [-6, 13, 0], [8, 13, 0]].map(([dx, dy, a], j) => { const f = seg(p, 0.25 + j * 0.04, 0.6); return <Antibody key={j} x={lerp(j % 2 ? 250 : 74, x + dx, f)} y={lerp(j % 2 ? 132 : 104, y + dy, f)} a={a} />; })}</g>;
+            })()}
           </g>
         ) : null}
         <Tag x={160} y={212}>{[

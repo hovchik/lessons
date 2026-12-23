@@ -182,7 +182,7 @@ scripts/generate.ts          npm run generate
 | Command | What it does |
 |---|---|
 | `npm run dev` | development server |
-| `npm run build` / `npm start` | production build and server |
+| `npm run build` / `npm start` | production build and server (`PORT` picks the port; set `TRUST_PROXY=1` behind your own reverse proxy, so log-in limits see real addresses) |
 | `npm run db:seed` | load or refresh content into SQLite |
 | `npm run db:generate` | regenerate Drizzle migrations after a schema change |
 | `npm run generate` | bulk lesson generation with Claude |

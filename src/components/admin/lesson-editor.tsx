@@ -4,6 +4,7 @@ import { Eye, Loader2, Save, Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Lesson, QuizQuestion } from "@/server/db/schema";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/site/markdown";
 import { cn } from "@/lib/utils";
@@ -37,21 +38,16 @@ export function LessonEditor({ lesson: initial, siteUrl, claudeReady }: { lesson
     }
     setSaving(true);
     setMessage(null);
-    const res = await fetch(`/api/admin/lessons/${lesson.id}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        title: lesson.title,
-        objectives: lesson.objectives,
-        content: lesson.content,
-        quiz,
-        durationMin: lesson.durationMin,
-        status: status ?? lesson.status,
-      }),
+    const { ok, data } = await send(`/api/admin/lessons/${lesson.id}`, "PUT", {
+      title: lesson.title,
+      objectives: lesson.objectives,
+      content: lesson.content,
+      quiz,
+      durationMin: lesson.durationMin,
+      status: status ?? lesson.status,
     });
     setSaving(false);
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
+    if (ok) {
       setLesson(data.lesson);
       setMessage({ kind: "ok", text: status === "published" ? "Published." : status === "draft" ? "Unpublished." : "Saved." });
       startTransition(() => router.refresh());
@@ -64,10 +60,9 @@ export function LessonEditor({ lesson: initial, siteUrl, claudeReady }: { lesson
     if (!confirm("Ask Claude to write this lesson in all three languages? Existing text for this lesson will be replaced.")) return;
     setGenerating(true);
     setMessage(null);
-    const res = await fetch(`/api/admin/lessons/${lesson.id}/generate`, { method: "POST" });
-    const data = await res.json().catch(() => ({}));
+    const { ok, data } = await send(`/api/admin/lessons/${lesson.id}/generate`, "POST");
     setGenerating(false);
-    if (res.ok) {
+    if (ok) {
       setLesson(data.lesson);
       setQuizJson(JSON.stringify(data.lesson.quiz, null, 2));
       setMessage({ kind: "ok", text: "Generated. Review the text, then publish." });
@@ -85,7 +80,7 @@ export function LessonEditor({ lesson: initial, siteUrl, claudeReady }: { lesson
           <h1 className="text-xl font-black sm:text-2xl">{lesson.title.en}</h1>
           <p className="text-sm text-muted-foreground">
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", lesson.status === "published" ? "bg-emerald-100 text-emerald-900" : "bg-muted")}>{lesson.status}</span>{" "}
-            · source: {lesson.source} · updated {new Date(lesson.updatedAt).toLocaleString()}
+            · source: {lesson.source} · updated {lesson.updatedAt.slice(0, 16).replace("T", " ")} UTC
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

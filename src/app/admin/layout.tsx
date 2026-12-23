@@ -4,6 +4,7 @@ import Link from "next/link";
 import { isAdmin } from "@/server/auth";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { NavProgress } from "@/components/site/nav-progress";
+import { SimDefs } from "@/components/sim/defs";
 import "../globals.css";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </head>
       <body className="min-h-dvh">
         <NavProgress />
+        <SimDefs />
         {authed ? (
           <div className="flex min-h-dvh flex-col md:flex-row">
             <aside className="pt-safe-2 sticky top-0 z-30 flex items-center gap-1 border-b border-border/60 bg-card px-3 pb-3 sm:gap-2 sm:px-4 md:static md:w-60 md:flex-col md:items-stretch md:gap-1 md:border-b-0 md:border-r md:px-4 md:py-6">

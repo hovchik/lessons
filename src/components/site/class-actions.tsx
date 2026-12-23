@@ -9,9 +9,13 @@ import { useRouter } from "@/i18n/navigation";
 const inputClass = "mt-1 h-12 w-full rounded-[12px] border border-border bg-card px-3 text-base focus-visible:outline-primary";
 
 async function send(url: string, method: "POST" | "DELETE", body?: unknown) {
-  const res = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return { ok: res.ok, status: res.status, data };
+  try {
+    const res = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: {} as Record<string, unknown> }; // no connection
+  }
 }
 
 export function CreateClassForm() {
@@ -70,7 +74,7 @@ export function JoinClassForm({ initialCode = "" }: { initialCode?: string }) {
         } else
           setMsg({
             ok: false,
-            text: r.status === 429 ? t("errorTooMany") : r.data.error === "own" ? t("errorOwn") : r.data.error === "full" ? t("errorFull") : t("errorCode"),
+            text: r.status === 0 ? t("errorGeneric") : r.status === 429 ? t("errorTooMany") : r.data.error === "own" ? t("errorOwn") : r.data.error === "full" ? t("errorFull") : t("errorCode"),
           });
       }}
     >

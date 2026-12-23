@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-classes-"));
 process.env.DATABASE_PATH = path.join(dir, "test.db");
@@ -28,7 +29,7 @@ before(async () => {
   ]).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a class is joined by its code, typed any old way, and only once", async () => {
   const res = await m.classes.createClass("teacher", "  3A   Monday ");

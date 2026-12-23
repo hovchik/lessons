@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { removeDir } from "./tmp";
 import { quizPick } from "./shown";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-warmup-"));
@@ -80,7 +81,7 @@ before(async () => {
   ]).run();
 });
 
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => removeDir(dir));
 
 test("a warm-up draws from the nearest earlier published lessons, one question each", async () => {
   const items = await m.warmup.getWarmup("m4", null);

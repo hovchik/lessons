@@ -4,6 +4,7 @@ import { Eye, Save } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Exam, ExamQuestion } from "@/server/db/schema";
+import { send } from "@/components/admin/send";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/site/markdown";
 import { cn } from "@/lib/utils";
@@ -37,23 +38,18 @@ export function ExamEditor({ exam: initial, siteUrl }: { exam: Exam; siteUrl: st
     }
     setSaving(true);
     setMessage(null);
-    const res = await fetch(`/api/admin/exams/${exam.id}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        title: exam.title,
-        description: exam.description,
-        format: exam.format,
-        questions,
-        durationMin: exam.durationMin,
-        passPercent: exam.passPercent,
-        scale: exam.scale,
-        status: status ?? exam.status,
-      }),
+    const { ok, data } = await send(`/api/admin/exams/${exam.id}`, "PUT", {
+      title: exam.title,
+      description: exam.description,
+      format: exam.format,
+      questions,
+      durationMin: exam.durationMin,
+      passPercent: exam.passPercent,
+      scale: exam.scale,
+      status: status ?? exam.status,
     });
     setSaving(false);
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
+    if (ok) {
       setExam(data.exam);
       setQuestionsJson(JSON.stringify(data.exam.questions, null, 2));
       setMessage({ kind: "ok", text: status === "published" ? "Published." : status === "draft" ? "Unpublished." : "Saved." });
@@ -72,7 +68,7 @@ export function ExamEditor({ exam: initial, siteUrl }: { exam: Exam; siteUrl: st
           <h1 className="text-xl font-black sm:text-2xl">{exam.title.en}</h1>
           <p className="text-sm text-muted-foreground">
             <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", exam.status === "published" ? "bg-emerald-100 text-emerald-900" : "bg-muted")}>{exam.status}</span>{" "}
-            · {exam.kind} · {exam.system} · grade {exam.grade} · {exam.questions.length} questions, {total} points · source: {exam.source} · updated {new Date(exam.updatedAt).toLocaleString()}
+            · {exam.kind} · {exam.system} · grade {exam.grade} · {exam.questions.length} questions, {total} points · source: {exam.source} · updated {exam.updatedAt.slice(0, 16).replace("T", " ")} UTC
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

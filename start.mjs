@@ -243,10 +243,10 @@ const url = `http://localhost:${PORT}`;
 log(`${DEV ? "Starting the development server" : "Starting"} at ${url}  (admin panel: ${url}/admin)`);
 console.log("  Press Ctrl+C in this window to stop.\n");
 
-const server = spawn(npm, ["run", DEV ? "dev" : "start", "--", "-p", PORT], {
+const server = spawn(npm, ["run", DEV ? "dev" : "start"], {
   stdio: "inherit",
   shell: isWin,
-  env: { ...process.env, NODE_ENV: DEV ? "development" : "production" },
+  env: { ...process.env, PORT, NODE_ENV: DEV ? "development" : "production" },
 });
 
 const openBrowser = () => {

@@ -51,7 +51,14 @@ export const REACTIONS: Record<string, R> = {
 };
 
 const sub = (f: string) => f.replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
-const barColor = (e: string) => (e === "H" ? "#94a3b8" : CPK[e] ?? "#94a3b8");
+/** A row of `n` lit balls, one for each atom. */
+const balls = (n: number, max: number, e: string) => {
+  const c = e === "H" ? "#cbd5e1" : CPK[e] ?? "#94a3b8";
+  return {
+    width: `min(${n * 1.1}rem, ${(n / max) * 100}%)`, borderRadius: 0, backgroundSize: `${100 / Math.max(1, n)}% 100%`,
+    backgroundImage: `radial-gradient(circle closest-side at 38% 34%, rgb(255 255 255 / 0.85), transparent), radial-gradient(circle closest-side, ${c} 55%, color-mix(in srgb, ${c} 65%, #0f172a) 92%, transparent 97%)`,
+  };
+};
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
 export default function Balance({ spec, lang }: SimProps) {
@@ -91,9 +98,9 @@ export default function Balance({ spec, lang }: SimProps) {
       <div className="sim-bars">
         {els.map((e) => (
           <div key={e} className="sim-bal-row">
-            <span className="sim-bar is-left"><i style={{ width: `${((left[e] ?? 0) / max) * 100}%`, background: barColor(e) }} /></span>
+            <span className="sim-bar is-left"><i style={balls(left[e] ?? 0, max, e)} /></span>
             <span className={cn(left[e] === right[e] ? "is-ok" : "is-off")}>{left[e] ?? 0} · <b>{e}</b> · {right[e] ?? 0}</span>
-            <span className="sim-bar"><i style={{ width: `${((right[e] ?? 0) / max) * 100}%`, background: barColor(e) }} /></span>
+            <span className="sim-bar"><i style={balls(right[e] ?? 0, max, e)} /></span>
           </div>
         ))}
       </div>

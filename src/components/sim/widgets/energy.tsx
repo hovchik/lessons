@@ -5,6 +5,8 @@ import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
 import { Arrow, clamp, Controls, EnergyBars, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, useClock, useDrag, useStepper } from "../kit";
 import { L, t, un, UI } from "../labels";
+import { Ball, Block, Shadow } from "../mech/draw";
+import { Hook, Outdoors } from "../physics-kit";
 
 const W = {
   track: t("Experiment: energy on a skate ramp", "Փորձ․ էներգիան սահնակի թեքահարթակում", "Опыт: энергия на рампе"),
@@ -57,52 +59,61 @@ function Track({ spec, lang }: SimProps) {
     clock.t,
     () => ({ x: x0, v: 0, q: 0 }),
     (p, dt) => {
-      const th = Math.atan(slope(p.x));
-      let a = -g * Math.sin(th);
-      const fn = mu * g * Math.cos(th);
-      if (Math.abs(p.v) < 0.02 && Math.abs(a) <= fn) return { ...p, v: 0 };
-      a -= (p.v !== 0 ? Math.sign(p.v) : Math.sign(a)) * fn;
-      const v = p.v + a * dt;
-      const ds = v * dt;
-      return { x: clamp(p.x + ds * Math.cos(th), -5, 5), v, q: p.q + m * fn * Math.abs(ds) };
+      // the curve presses the skater harder than the weight alone: N = m(g·cosθ + v²/R)
+      const rub = (c: number, v: number) => mu * (g * c + 0.32 * c ** 3 * v * v);
+      const th = Math.atan(slope(p.x)), c = Math.cos(th), pull = -g * Math.sin(th);
+      if (Math.abs(p.v) < 0.02 && Math.abs(pull) <= rub(c, p.v)) return { ...p, v: 0 };
+      const vm = p.v + ((pull - Math.sign(p.v || pull) * rub(c, p.v)) * dt) / 2;
+      const x = clamp(p.x + vm * dt * Math.cos(Math.atan(slope(p.x + (vm * dt * c) / 2))), -5, 5);
+      const te = Math.atan(slope(x)), fn = rub(Math.cos(te), vm);
+      const v = vm + ((-g * Math.sin(te) - Math.sign(vm) * fn) * dt) / 2;
+      return { x, v, q: p.q + m * fn * Math.abs(vm * dt) };
     },
   );
   const X = (x: number) => 160 + x * 28;
-  const Y = (y: number) => 176 - y * 32;
+  const Y = (y: number) => 184 - y * 32;
   const drag = useDrag<"s">(
-    (p) => (!clock.playing && Math.hypot(p.x - X(s.x), p.y - (Y(yOf(s.x)) - 14)) < 26 ? "s" : null),
+    (p) => (!clock.playing && Math.hypot(p.x - X(s.x), p.y - (Y(yOf(s.x)) - 18)) < 28 ? "s" : null),
     (_, p) => { clock.reset(); setX0(clamp(Math.round(((p.x - 160) / 28) * 10) / 10, -5, 5)); },
   );
   const y = yOf(s.x);
   const ke = (m * s.v * s.v) / 2;
   const pe = m * g * y;
   const total = m * g * yOf(x0);
-  const th = Math.atan(slope(s.x));
+  const tilt = Math.atan((slope(s.x) * 32) / 28); // the slope as drawn: heights are stretched a little
   const path = Array.from({ length: 51 }, (_, k) => { const x = -5 + k * 0.2; return `${X(x).toFixed(1)},${Y(yOf(x)).toFixed(1)}`; }).join(" ");
   const cx = X(s.x), cy = Y(y);
   return (
     <ArtFrame kind="experiment" title={L(W.track, lang)} body={spec.body || L(W.trackHint, lang)}>
       <div className="sim-layout is-split">
-        <Stage w={320} h={200} label={L(W.track, lang)} svgRef={drag.ref} onPointerDown={drag.onPointerDown}>
+        <Stage w={320} h={204} label={L(W.track, lang)} svgRef={drag.ref} onPointerDown={drag.onPointerDown}>
+          <Outdoors w={320} h={204} y={186} />
+          <polygon points={`${path} ${X(5)},192 ${X(-5)},192`} fill="#d3a66c" />
+          <polygon points={`${path} ${X(5)},192 ${X(-5)},192`} fill="url(#lit-face)" />
+          {[-4, -3, -2, 2, 3, 4].map((x) => <line key={x} x1={X(x)} x2={X(x)} y1={Y(yOf(x)) + 3} y2="192" stroke="#8a5a2b" strokeWidth="1.2" opacity="0.55" />)}
+          <polyline points={path} fill="none" stroke="#6b4423" strokeWidth="5" strokeLinecap="round" />
+          <polyline points={path} fill="none" stroke="#e8c793" strokeWidth="1.6" strokeLinecap="round" />
           {[0, 1, 2, 3, 4].map((k) => (
             <g key={k}>
-              <line x1="14" x2="306" y1={Y(k)} y2={Y(k)} stroke="#eef0f6" />
-              <text x="10" y={Y(k) + 3} textAnchor="end" className="sim-axis">{k}</text>
+              <line x1="16" x2="304" y1={Y(k)} y2={Y(k)} stroke="#475569" strokeWidth="0.6" strokeDasharray="2 4" opacity="0.6" />
+              <text x="12" y={Y(k) + 3} textAnchor="end" className="sim-axis" style={{ fill: "#1e293b" }}>{k}</text>
             </g>
           ))}
-          <polyline points={`${path} ${X(5)},196 ${X(-5)},196`} fill="#e0e7ff" stroke="none" />
-          <polyline points={path} fill="none" stroke="#4f46e5" strokeWidth="4" strokeLinecap="round" />
-          <line x1={X(x0) - 12} x2={X(x0) + 12} y1={Y(yOf(x0))} y2={Y(yOf(x0))} stroke="#e11d48" strokeDasharray="3 3" />
-          <g transform={`translate(${cx} ${cy}) rotate(${(-th * 180) / Math.PI})`}>
-            <rect x="-11" y="-4" width="22" height="4" rx="2" fill="#1e1b4b" />
-            <circle cx="-7" cy="1" r="2" fill="#64748b" />
-            <circle cx="7" cy="1" r="2" fill="#64748b" />
-            <line x1="0" y1="-4" x2="0" y2="-16" stroke="#f97316" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="0" cy="-21" r="5" fill="#fdba74" />
-            <line x1="0" y1="-12" x2={-6 * Math.sign(s.v || 1)} y2="-8" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
+          <line x1={X(x0) - 13} x2={X(x0) + 13} y1={Y(yOf(x0))} y2={Y(yOf(x0))} stroke="#e11d48" strokeWidth="1.5" strokeDasharray="3 3" />
+          <g transform={`translate(${cx} ${cy - 2.5}) rotate(${(-tilt * 180) / Math.PI}) scale(${s.v < 0 ? -1 : 1} 1)`} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M-9 -29Q-4 -26 -1 -22M-1 -22Q6 -21 11 -25" stroke="#fb923c" strokeWidth="3.6" />
+            <path d="M-3 -14L-7 -9L-7 -5" stroke="#1e3a8a" strokeWidth="5" />
+            <path d="M-3 -14L5 -11L6 -5" stroke="#2549a8" strokeWidth="5" />
+            <path d="M-8 -4H-4M5 -4H9" stroke="#e11d48" strokeWidth="3.4" />
+            <path d="M-3 -15L0 -24" stroke="#f97316" strokeWidth="7.5" />
+            <circle cx="-9" cy="-29" r="1.8" fill="#f2c39b" /><circle cx="11.5" cy="-25.5" r="1.8" fill="#f2c39b" />
+            <Ball x={2} y={-32} r={5.2} color="#f2c39b" />
+            <path d="M-3.8 -32A5.8 5.8 0 0 1 7.6 -33.5Z" fill="#e11d48" stroke="#e11d48" />
+            <path d="M-14 -4.5L-11 -2H11L14 -4.5" stroke="#1e1b4b" strokeWidth="2.4" />
+            <circle cx="-8" cy="0.4" r="2.1" fill="#facc15" /><circle cx="8" cy="0.4" r="2.1" fill="#facc15" />
           </g>
           {Math.abs(s.v) > 0.1 ? (
-            <Arrow x1={cx} y1={cy - 34} x2={cx + s.v * 6 * Math.cos(th)} y2={cy - 34 - s.v * 6 * Math.sin(th)} color="#059669" label="v" />
+            <Arrow x1={cx} y1={cy - 46} x2={cx + s.v * 6 * Math.cos(tilt)} y2={cy - 46 - s.v * 6 * Math.sin(tilt)} color="#059669" label="v" />
           ) : null}
           <text x={6} y={12} className="sim-axis is-name">h, {un("m", lang)}</text>
         </Stage>
@@ -146,23 +157,37 @@ function Crane({ spec, lang }: SimProps) {
   const done = clock.t / T;
   const F = m * g;
   const A = F * h * done;
-  const Y = (v: number) => 186 - (v / 20) * 150;
+  const Y = (v: number) => 186 - v * 6.4; // 20 m of height
   const yb = Y(h * done);
+  const lattice = (n: number, step: number, wd: number) => Array.from({ length: n }, (_, k) => `M${k * step} 0L${(k + 1) * step} ${wd}M${k * step} ${wd}L${(k + 1) * step} 0`).join("") + `M0 0H${n * step}M0 ${wd}H${n * step}`;
   return (
     <ArtFrame kind="experiment" title={L(W.work, lang)} body={spec.body || L(W.workHint, lang)}>
       <div className="sim-layout is-split">
-        <Stage w={320} h={200} label={L(W.work, lang)}>
-          <rect y="186" width="320" height="14" fill="#cbd5e1" />
-          <rect x="40" y="20" width="10" height="166" fill="#f59e0b" />
-          <rect x="40" y="18" width="200" height="8" fill="#f59e0b" />
-          <rect x="20" y="30" width="20" height="16" fill="#334155" />
-          <line x1="200" x2="200" y1="26" y2={yb - 18} stroke="#334155" strokeWidth="1.5" />
-          <rect x="186" y={yb - 18} width="28" height="18" fill="#a16207" stroke="#713f12" />
-          <text x="200" y={yb - 6} textAnchor="middle" className="sim-small" fill="#fff">{m}</text>
-          <line x1="262" x2="262" y1={Y(0)} y2={Y(h)} stroke="#e11d48" strokeDasharray="4 3" />
-          <text x="266" y={Y(h / 2)} className="sim-tag" fill="#e11d48">h</text>
-          <Arrow x1={226} y1={yb - 9} x2={226} y2={yb - 9 - Math.min(60, F / 50)} color="#059669" label="F" />
-          {[0, 5, 10, 15, 20].map((v) => <text key={v} x="306" y={Y(v) + 3} textAnchor="end" className="sim-axis">{v}</text>)}
+        <Stage w={320} h={204} label={L(W.work, lang)}>
+          <Outdoors w={320} h={204} y={186} />
+          <Block x={36} y={180} w={40} h={9} color="#94a3b8" />
+          <g fill="none" stroke="#b45309" strokeWidth="1.8" strokeLinejoin="round">
+            <path d={lattice(16, 9.6, 11)} transform="translate(61.5 27) rotate(90)" />
+            <path d={lattice(21, 9, 8)} transform="translate(61 18)" />
+            <path d={lattice(5, 9, 8)} transform="translate(5 18)" />
+            <path d="M56 18L56 4L240 18M56 4L10 18" strokeWidth="1.2" stroke="#475569" />
+          </g>
+          <Block x={6} y={26} w={24} h={16} rx={1} color="#64748b" />
+          <Block x={64} y={27} w={15} h={14} rx={2} color="#f59e0b" stroke="#b45309" />
+          <rect x="68" y="29" width="9" height="6" rx="1" fill="#bfe3fa" />
+          <Block x={190} y={25} w={20} h={5} rx={1.5} lit="bar" color="#475569" />
+          <path d={`M197 30V${yb - 27}M203 30V${yb - 27}`} stroke="#334155" strokeWidth="1" />
+          <Hook x={200} y={yb - 27} s={0.6} />
+          <path d={`M200 ${yb - 24}L184 ${yb - 17}M200 ${yb - 24}L216 ${yb - 17}`} stroke="#334155" strokeWidth="1.2" />
+          <Shadow x={200} y={190} r={17} height={186 - yb} />
+          <Block x={183} y={yb - 18} w={34} h={18} color="#b97f42" stroke="#713f12" />
+          <path d={`M183 ${yb - 13.5}h34M183 ${yb - 4.5}h34`} stroke="#713f12" strokeWidth="0.7" opacity="0.6" />
+          <text x="200" y={yb - 6} textAnchor="middle" className="sim-tag is-plain" fill="#fff">{m}</text>
+          <line x1="262" x2="262" y1={Y(0)} y2={Y(h)} stroke="#e11d48" strokeWidth="1.5" strokeDasharray="4 3" />
+          <path d={`M257 ${Y(h)}h10M257 ${Y(0)}h10`} stroke="#e11d48" strokeWidth="1.5" />
+          <text x="268" y={Y(h / 2) + 3} className="sim-tag" fill="#e11d48">h</text>
+          <Arrow x1={230} y1={yb - 4} x2={230} y2={yb - 4 - F / 85} color="#059669" label="F" />
+          {[0, 5, 10, 15, 20].map((v) => <text key={v} x="308" y={Y(v) + 3} textAnchor="end" className="sim-axis" style={{ fill: "#1e293b" }}>{v}</text>)}
         </Stage>
         <Readouts
           items={[

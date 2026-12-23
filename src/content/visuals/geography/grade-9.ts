@@ -154,4 +154,48 @@ export const grade9: VisualMap[number] = {
   ],
   "regional-differences": ["bars set=armcities", "bars set=marzes"],
   "environment-sustainability": ["mechanism greenhouse", "mechanism solar"],
+  "services-economy": [
+    {
+      at: 2,
+      spec: "sort",
+      prompt: {
+        en: `Which sector of the economy does each job belong to?
+# Primary | Secondary | Tertiary (services)
+- A shepherd on the slopes of Aragats = 1
+- A miner in a copper mine = 1
+- A grape grower in the Ararat Plain = 1
+- A brandy maker at a factory = 2
+- A builder of apartment blocks = 2
+- An engineer at a power plant = 2
+- A programmer in Gyumri = 3
+- A nurse in a hospital = 3
+- A tour guide in Garni = 3
+> One product often passes through all three: grapes are grown (primary), made into brandy (secondary) and sold or served (tertiary).`,
+        hy: `Տնտեսության ո՞ր հատվածին է պատկանում յուրաքանչյուր աշխատանք։
+# Առաջնային | Երկրորդային | Երրորդային (ծառայություններ)
+- Հովիվ Արագածի լանջերին = 1
+- Հանքափոր պղնձի հանքում = 1
+- Խաղողագործ Արարատյան դաշտում = 1
+- Կոնյակագործ գործարանում = 2
+- Բազմաբնակարան շենքերի շինարար = 2
+- Էլեկտրակայանի ինժեներ = 2
+- Ծրագրավորող Գյումրիում = 3
+- Բուժքույր հիվանդանոցում = 3
+- Զբոսավար Գառնիում = 3
+> Նույն ապրանքը հաճախ անցնում է երեք հատվածներով էլ․ խաղողն աճեցնում են (առաջնային), դարձնում կոնյակ (երկրորդային) և վաճառում կամ մատուցում (երրորդային)։`,
+        ru: `К какому сектору экономики относится каждая работа?
+# Первичный | Вторичный | Третичный (услуги)
+- Пастух на склонах Арагаца = 1
+- Шахтёр на медном руднике = 1
+- Виноградарь в Араратской долине = 1
+- Мастер на коньячном заводе = 2
+- Строитель жилых домов = 2
+- Инженер на электростанции = 2
+- Программист в Гюмри = 3
+- Медсестра в больнице = 3
+- Экскурсовод в Гарни = 3
+> Один и тот же товар часто проходит все три сектора: виноград выращивают (первичный), делают из него коньяк (вторичный), продают или подают (третичный).`,
+      },
+    },
+  ],
 };

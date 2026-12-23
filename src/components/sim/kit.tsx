@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Snail } from "lucide-react";
 import type { ArtLang, Tr } from "@/lib/art/spec";
 import { cn } from "@/lib/utils";
@@ -20,41 +20,50 @@ export function fmt(v: number, digits = 1, lang: ArtLang = "en") {
 export const deg = (rad: number) => (rad * 180) / Math.PI;
 export const rad = (d: number) => (d * Math.PI) / 180;
 
+/* ---------- frames ---------- */
+
+/** False while the simulation is scrolled out of sight (set by SimBlock): nothing moves that nobody sees. */
+export const SimVisible = createContext(true);
+
+export const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Calls `step` with the seconds since the last frame while `on` and in sight. */
+export function useFrames(on: boolean, step: (dt: number) => void) {
+  const run = useContext(SimVisible) && on;
+  const fn = useRef(step);
+  useEffect(() => { fn.current = step; });
+  useEffect(() => {
+    if (!run) return;
+    let last = performance.now();
+    let id = requestAnimationFrame(function tick(now) {
+      fn.current(Math.min(0.05, Math.max(0, now - last) / 1000));
+      last = now;
+      id = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [run]);
+}
+
 /* ---------- animation clock (PhET pattern: play, pause, reset, slow motion) ---------- */
 
 export function useClock(opts: { autoplay?: boolean; until?: number } = {}) {
   const [t, setT] = useState(0);
-  const [playing, setPlaying] = useState(!!opts.autoplay);
+  const [playing, setPlaying] = useState(() => !!opts.autoplay && !reducedMotion());
   const [slow, setSlow] = useState(false);
-  const last = useRef<number | null>(null);
   const until = opts.until;
-  useEffect(() => {
-    if (!playing) {
-      last.current = null;
-      return;
-    }
-    let id = 0;
-    const tick = (now: number) => {
-      const dt = last.current == null ? 0 : Math.min(0.05, (now - last.current) / 1000);
-      last.current = now;
-      setT((v) => {
-        const nv = v + dt * (slow ? 0.25 : 1);
-        if (until != null && nv >= until) {
-          setPlaying(false);
-          return until;
-        }
-        return nv;
-      });
-      id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [playing, slow, until]);
+  useFrames(playing, (dt) => setT((v) => Math.min(until ?? Infinity, v + dt * (slow ? 0.25 : 1))));
+  const ended = until != null && t >= until;
+  useEffect(() => { if (ended) setPlaying(false); }, [ended, playing]);
+  /** Play at the end runs the experiment again from the start. */
+  const play = (on: boolean) => {
+    if (on && ended) setT(0);
+    setPlaying(on);
+  };
   const reset = useCallback(() => {
     setT(0);
     setPlaying(false);
   }, []);
-  return { t, setT, playing, setPlaying, slow, setSlow, reset };
+  return { t, setT, playing, setPlaying: play, slow, setSlow, reset };
 }
 
 export function PlayBar({ clock, lang, onReset, noSlow }: { clock: ReturnType<typeof useClock>; lang: ArtLang; onReset?: () => void; noSlow?: boolean }) {
@@ -342,9 +351,10 @@ export function StepPlayer({
       setAuto(false);
       return;
     }
-    const id = setTimeout(() => setI(i + 1), 2600);
+    // Long enough to read the caption (about 18 letters a second) and to see the action through.
+    const id = setTimeout(() => setI(i + 1), clamp(1500 + L(caps[i], lang).length * 55, 3600, 14000));
     return () => clearTimeout(id);
-  }, [auto, i, n, setI]);
+  }, [auto, i, n, setI, caps, lang]);
   const last = i === n - 1;
   return (
     <div className="sim-steps">
@@ -385,21 +395,16 @@ export function StepPlayer({
   );
 }
 
-/** Loops 0→1 while mounted; for always-moving pictures (flows, waves, electrons). */
-export function useLoop(period = 2, on = true) {
-  const [p, setP] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    let id = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      setP((((now - start) / 1000) % period) / period);
-      id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [period, on]);
-  return p;
+/**
+ * Loops 0→1 while in sight; for always-moving pictures (flows, waves, electrons). Starts again
+ * when `restart` changes. With reduced motion it rests at the end, where every action is complete.
+ */
+export function useLoop(period = 2, on = true, restart?: unknown) {
+  const [s, setS] = useState({ p: 0, restart });
+  if (s.restart !== restart) setS({ p: 0, restart });
+  const still = reducedMotion();
+  useFrames(on && !still, (dt) => setS((v) => ({ ...v, p: (v.p + dt / period) % 1 })));
+  return still ? 0.999 : s.restart === restart ? s.p : 0;
 }
 
 /**

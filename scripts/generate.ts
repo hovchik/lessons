@@ -9,6 +9,7 @@
  *
  * Requires ANTHROPIC_API_KEY. Lessons with source = "admin" are never overwritten.
  */
+import "./env";
 import { and, asc, eq } from "drizzle-orm";
 import { contentChanged } from "../src/server/content-cache";
 import { getDb, schema } from "../src/server/db/client";
