@@ -4,6 +4,7 @@ import { packedJson } from "./packed";
 import { TIP_CATEGORIES, type TipCategory } from "../../lib/tip-categories";
 import type { QuizResponse } from "../../lib/questions";
 import type { DiagState } from "../../lib/diagnostic";
+import type { Look } from "../../content/character";
 
 export { TIP_CATEGORIES, type TipCategory };
 
@@ -158,6 +159,8 @@ export const users = sqliteTable(
     lastSeenAt: text("last_seen_at"),
     /** Learning days a week the pupil aims for: 3, 5 or 7 (src/lib/motivation.ts). */
     weeklyGoal: integer("weekly_goal").notNull().default(5),
+    /** The pupil's drawn character (src/content/character.ts); null until they make one. */
+    character: text("character", { mode: "json" }).$type<Look>(),
   },
   (t) => [index("users_created").on(t.createdAt)],
 );

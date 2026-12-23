@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, Calculator, CalendarDays, Compass, FlaskConical, Gamepad2, Languages, Layers, LogIn, Lightbulb, Presentation, Radio, Search, Swords, type LucideIcon } from "lucide-react";
+import { ArrowRight, Calculator, CalendarDays, Compass, FlaskConical, Gamepad2, Languages, Layers, LogIn, Lightbulb, MapPinned, Presentation, Radio, Search, Swords, UserRound, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PuzzleCard } from "@/components/fun/puzzle-card";
@@ -74,7 +74,7 @@ function Tile({
 export default async function PlayPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [user, t, tg, tc, tl, tr, th, tm, td, tw, ty] = await Promise.all([
+  const [user, t, tg, tc, tl, tr, th, tm, td, tw, ty, ta, tk] = await Promise.all([
     getCurrentUser(),
     getTranslations("play"),
     getTranslations("games"),
@@ -86,6 +86,8 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
     getTranslations("duels"),
     getTranslations("whatif"),
     getTranslations("mysteries"),
+    getTranslations("armenia"),
+    getTranslations("character"),
   ]);
   if (user) await syncCards(user.id);
   const [puzzle, bests, album, solved] = await Promise.all([
@@ -118,6 +120,8 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
         <Tile href="/missions" icon={FlaskConical} color="subject-cyan" title={tm("title")} text={tm("tile")} stat={solved ? tm("count", { n: solved.size, total: MISSIONS.length }) : null} />
         <Tile href="/whatif" icon={Lightbulb} color="subject-amber" title={tw("title")} text={tw("tile")} />
         <Tile href="/mysteries" icon={Search} color="subject-violet" title={ty("title")} text={ty("tile")} />
+        <Tile href="/armenia" icon={MapPinned} color="subject-orange" title={ta("title")} text={ta("tile")} />
+        {user && <Tile href="/character" icon={UserRound} color="subject-indigo" title={tk("title")} text={tk("tile")} />}
         {user && <Tile href="/duels" icon={Swords} color="subject-rose" title={td("title")} text={td("tile")} />}
         <Tile
           href="/play/calc"

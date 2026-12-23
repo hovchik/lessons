@@ -1344,6 +1344,9 @@ button.math-pv-digit.is-active { background: #fff; outline: 3px solid #e11d48; }
 .answer-select:disabled { cursor: default; background-image: none; padding-right: 0.75rem; }
 
 /* "Close the book" (recall-prompt.tsx): the lesson text is hidden while the pupil recalls it. */
+/* The sentence the voice is on (read-aloud.tsx). */
+.being-read { background: #fef3c7; box-shadow: 0 0 0 6px #fef3c7; border-radius: 4px; scroll-margin-block: 9rem; }
+
 .recall-hidden {
   filter: blur(9px);
   user-select: none;
