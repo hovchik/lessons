@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { ArrowRight, CircleAlert, Users } from "lucide-react";
+import { ArrowRight, CircleAlert, Users, Swords } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Link, redirect } from "@/i18n/navigation";
 import { CopyButton, DeleteClassButton } from "@/components/site/class-actions";
+import { DuelSwitch } from "@/components/site/duel-switch";
 import { TeacherWork } from "@/components/site/class-work";
 import { localShown } from "@/lib/questions";
 import { cn, pick } from "@/lib/utils";
@@ -22,7 +23,7 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
   if (!user) redirect({ href: `/login?next=/classes/${id}`, locale });
   const c = await ownedClass(user!.id, id);
   if (!c) notFound();
-  const [t, tg, l, report, h] = await Promise.all([getTranslations("classes"), getTranslations("grade"), getLocale(), classReport(c.id), headers()]);
+  const [t, td, tg, l, report, h] = await Promise.all([getTranslations("classes"), getTranslations("duels"), getTranslations("grade"), getLocale(), classReport(c.id), headers()]);
   const joinUrl = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/classes?code=${c.code}`;
   const dateFmt = new Intl.DateTimeFormat(l, { day: "numeric", month: "short" });
   const seen = (s: string | null) => (s ? dateFmt.format(new Date(s.includes("T") ? s : `${s.replace(" ", "T")}Z`)) : "–");
@@ -137,6 +138,12 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
       )}
 
       <TeacherWork classId={c.id} className={c.name} pupils={report.pupils.length} />
+
+      <section aria-labelledby="duels-title" className="clay space-y-3 p-5 sm:p-7">
+        <h2 id="duels-title" className="flex items-center gap-2 text-xl font-extrabold"><Swords className="size-6 text-primary" aria-hidden="true" />{td("title")}</h2>
+        <p className="text-muted-foreground">{td("teacherText")}</p>
+        <DuelSwitch classId={c.id} on={c.duels} />
+      </section>
       <div className="flex justify-end">
         <DeleteClassButton classId={c.id} />
       </div>

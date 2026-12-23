@@ -120,6 +120,20 @@
       "when": 1798052283957,
       "tag": "0016_classwork_redo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798057056392,
+      "tag": "0017_duels",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798057448361,
+      "tag": "0018_duel_seed",
+      "breakpoints": true
     }
   ]
 }
