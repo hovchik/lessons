@@ -51,6 +51,19 @@ export function ReadAloud({ bodyId, lang }: { bodyId: string; lang: string }) {
   }, []);
   useEffect(() => quiet, [quiet]);
 
+  // The pupil closes the book to write from memory (recall-prompt.tsx): stop at once, not after the sentence.
+  useEffect(() => {
+    const body = document.getElementById(bodyId);
+    if (state === "idle" || !body) return;
+    const watch = new MutationObserver(() => {
+      if (!body.hasAttribute("inert")) return;
+      quiet();
+      setState("idle");
+    });
+    watch.observe(body, { attributes: true, attributeFilter: ["inert"] });
+    return () => watch.disconnect();
+  }, [state, bodyId, quiet]);
+
   const stop = () => {
     quiet();
     at.current = 0;
@@ -59,7 +72,6 @@ export function ReadAloud({ bodyId, lang }: { bodyId: string; lang: string }) {
   const speak = () => {
     const mine = run.current;
     const body = document.getElementById(bodyId);
-    // The pupil has closed the book to write from memory (recall-prompt.tsx).
     if (!body || body.hasAttribute("inert")) return stop();
     // A refresh of the page draws lists anew; the text is the same, so the place in it still holds.
     if (lines.current[at.current]?.el.isConnected === false) lines.current = script(body, t("formula"));
