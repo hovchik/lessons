@@ -28,6 +28,9 @@ export const LIMITS = {
   liveCreateUser: { max: 30, windowMs: 60 * MIN },
   /** Class codes tried by one account. */
   classJoinUser: { max: 30, windowMs: 15 * MIN },
+  /** Duels one pupil starts, and starts with the same classmate. */
+  duelUser: { max: 10, windowMs: 24 * 60 * MIN },
+  duelPair: { max: 3, windowMs: 24 * 60 * MIN },
   /** Hint-tutor calls to Claude by one pupil (cached hints don't count). */
   tutorUser: { max: 40, windowMs: 60 * MIN },
   /** Hint-tutor calls to Claude by everyone together, a day: a cap on the bill. */

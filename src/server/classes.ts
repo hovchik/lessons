@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db/client";
 import { getQuest } from "./classwork";
 import { resolveItems, type ReviewItem } from "./review";
@@ -59,7 +59,17 @@ export async function removeMember(actorId: string, classId: string, userId: str
   if (!c || (actorId !== userId && actorId !== c.ownerId)) return false;
   await getQuest(classId); // writes down a win this pupil helped to reach
   await db.delete(schema.classMembers).where(and(eq(schema.classMembers.classId, classId), eq(schema.classMembers.userId, userId))).run();
+  const d = schema.duels;
+  await db.delete(d).where(and(eq(d.classId, classId), or(eq(d.fromId, userId), eq(d.toId, userId)))).run();
   return true;
+}
+
+/** Lets the pupils of a class duel, or stops it and deletes their duels. */
+export async function setDuels(ownerId: string, classId: string, on: boolean) {
+  const db = await getDb();
+  const res = await db.update(schema.classes).set({ duels: on }).where(and(eq(schema.classes.id, classId), eq(schema.classes.ownerId, ownerId))).run();
+  if (res.rowsAffected && !on) await db.delete(schema.duels).where(eq(schema.duels.classId, classId)).run();
+  return res.rowsAffected > 0;
 }
 
 export async function deleteClass(ownerId: string, classId: string) {

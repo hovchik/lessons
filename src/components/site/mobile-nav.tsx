@@ -24,7 +24,7 @@ export function MobileNav() {
       href: "/play",
       label: t("play"),
       icon: Gamepad2,
-      active: ["/play", "/puzzle", "/live", "/cards", "/recap"].some((p) => pathname.startsWith(p)),
+      active: ["/play", "/puzzle", "/live", "/cards", "/recap", "/missions", "/whatif", "/mysteries", "/duels"].some((p) => pathname.startsWith(p)),
     },
     {
       href: "/progress",

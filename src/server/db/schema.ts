@@ -623,6 +623,8 @@ export const classes = sqliteTable(
     name: text("name").notNull(),
     /** What pupils type to join, unique, 6 letters and digits that can't be mixed up. */
     code: text("code").notNull().unique(),
+    /** Whether classmates may duel, and so see each other's names (src/server/duels.ts). The teacher turns it on. */
+    duels: integer("duels", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -672,6 +674,33 @@ export const classQuests = sqliteTable(
     completedAt: text("completed_at"),
   },
   (t) => [primaryKey({ columns: [t.classId, t.startDay] })],
+);
+
+/** Two classmates answering the same questions, each in their own time (src/server/duels.ts). */
+export const duels = sqliteTable(
+  "duels",
+  {
+    id: text("id").primaryKey(),
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    fromId: text("from_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toId: text("to_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id").notNull(),
+    /** Copied from the lessons, so an edited quiz can't change a duel half way. */
+    questions: text("questions", { mode: "json" }).$type<QuizQuestion[]>().notNull(),
+    /** Right or wrong for each question answered so far, in order. */
+    fromRight: text("from_right", { mode: "json" }).$type<boolean[]>().notNull(),
+    toRight: text("to_right", { mode: "json" }).$type<boolean[]>().notNull(),
+    /** Secret: how the options are mixed. With a seed the browser knew, the answers could be worked out from it. */
+    seed: text("seed").notNull().default(""),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("duels_from").on(t.fromId, t.createdAt), index("duels_to").on(t.toId, t.createdAt), index("duels_class").on(t.classId)],
 );
 
 export type AssignmentKind = "lesson" | "mission";

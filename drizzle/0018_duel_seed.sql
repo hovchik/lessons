@@ -1,0 +1,1 @@
+ALTER TABLE `duels` ADD `seed` text DEFAULT '' NOT NULL;

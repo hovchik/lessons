@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarPlus, CheckCircle2, ClipboardList, RotateCcw, Trophy as TrophyIcon } from "lucide-react";
+import { AlertTriangle, CalendarPlus, CheckCircle2, ClipboardList, RotateCcw, Swords, Trophy as TrophyIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { QuestForm, RemoveWorkButton, SetWorkForm } from "./class-work-actions";
 import type { Trophy } from "@/content/trophies";
@@ -7,6 +7,7 @@ import { addDays, isoDay } from "@/lib/exam-plan";
 import { cn, pick } from "@/lib/utils";
 import { ownClasses } from "@/server/classes";
 import { classTrophies, classWork, getQuest, pupilWork, teachAgain, type Quest } from "@/server/classwork";
+import { myDuels } from "@/server/duels";
 import type { AssignmentKind } from "@/server/db/schema";
 
 /** Shows a YYYY-MM-DD day (UTC) as a short date. */
@@ -63,14 +64,21 @@ export async function SetWorkCard({ userId, kind, refId }: { userId: string; kin
 
 /** The pupil's card: what the teacher set and how the class quest is going. */
 export async function PupilWorkCard({ userId }: { userId: string }) {
-  const { classes, todo } = await pupilWork(userId);
+  const [{ classes, todo }, duels] = await Promise.all([pupilWork(userId), myDuels(userId)]);
+  const invites = duels.filter((d) => d.state === "play").length;
   const shown = classes.filter((c) => c.quest || c.trophies.length);
-  if (!shown.length && !todo.length) return null;
-  const [t, l] = await Promise.all([getTranslations("classwork"), getLocale()]);
+  if (!shown.length && !todo.length && !invites) return null;
+  const [t, td, l] = await Promise.all([getTranslations("classwork"), getTranslations("duels"), getLocale()]);
   const date = dayFormat(l);
   return (
     <section aria-labelledby="class-work" className="clay space-y-5 p-5 sm:p-7">
       <h2 id="class-work" className="flex items-center gap-2 text-xl font-extrabold"><ClipboardList className="size-6 text-primary" aria-hidden="true" />{t("pupilTitle")}</h2>
+      {/* No names here: the home page is kept for offline use, also on a shared device. */}
+      {invites > 0 && (
+        <Link href="/duels" className="flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-rose-50 px-4 py-2 font-bold text-rose-900 hover:underline">
+          <Swords className="size-5 shrink-0" aria-hidden="true" />{td("invites", { n: invites })}
+        </Link>
+      )}
       {todo.length > 0 && (
         <ul className="divide-y divide-border/70">
           {todo.map((w) => (
