@@ -15,6 +15,7 @@ import { localQuiz } from "@/lib/quiz";
 import { cn, hasContent, pick } from "@/lib/utils";
 import { getLessonProgress } from "@/server/progress";
 import { getCourseTips, getLesson } from "@/server/queries";
+import { SetWorkCard } from "@/components/site/class-work";
 import { LessonTricks } from "@/components/site/lesson-tricks";
 import { getCurrentUser } from "@/server/user-auth";
 import { tutorEnabled } from "@/server/tutor";
@@ -137,6 +138,8 @@ export default async function LessonPage({ params }: { params: Params }) {
           returnTo={`/${subject}/${grade}/${slug}`}
         />
       )}
+
+      {ready && user && <SetWorkCard userId={user.id} kind="lesson" refId={lesson.id} />}
 
       <nav aria-label="Lesson navigation" className="grid gap-3 sm:grid-cols-2">
         {prev ? (

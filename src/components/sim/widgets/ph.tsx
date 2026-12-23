@@ -5,7 +5,7 @@ import { ArtFrame } from "@/components/art/frame";
 import { cn } from "@/lib/utils";
 import type { SimProps } from "../sim-block";
 import { chemText } from "../chem-draw";
-import { Choice, Graph, Note, Readouts, Slider, Stage, fmt, useClock } from "../kit";
+import { Choice, Graph, Note, Readouts, Slider, Stage, fmt, useClock, useSimReport } from "../kit";
 import type { Tr } from "@/lib/art/spec";
 import { L, t, un } from "../labels";
 import { Block, Shadow } from "../mech/draw";
@@ -170,6 +170,7 @@ function Titration({ spec, lang }: SimProps) {
   const [v, setV] = useState(0);
   const [ind, setInd] = useState<Ind>((["universal", "litmus", "phph", "mo"] as Ind[]).find((x) => x === spec.opts.ind) ?? "phph");
   const ph = titrationPH(v);
+  useSimReport({ ph });
   const drop = useClock({ until: 0.9 }), falling = drop.t > 0 && drop.t < 0.9, level = 0.35 + (v / 50) * 0.3;
   const curve = Array.from({ length: 201 }, (_, i) => [i * 0.25, titrationPH(i * 0.25)] as [number, number]);
   return (

@@ -6,9 +6,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 
-const inputClass = "mt-1 h-12 w-full rounded-[12px] border border-border bg-card px-3 text-base focus-visible:outline-primary";
+export const inputClass = "mt-1 h-12 w-full rounded-[12px] border border-border bg-card px-3 text-base focus-visible:outline-primary";
 
-async function send(url: string, method: "POST" | "DELETE", body?: unknown) {
+export async function send(url: string, method: "POST" | "DELETE", body?: unknown) {
   try {
     const res = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -103,7 +103,7 @@ export function JoinClassForm({ initialCode = "" }: { initialCode?: string }) {
 }
 
 /** A button that asks once more in place ("Sure?") before it acts, instead of a browser dialog. */
-function ConfirmButton({ label, confirm, icon: Icon, onConfirm }: { label: string; confirm: string; icon: typeof Trash2; onConfirm: () => Promise<void> }) {
+export function ConfirmButton({ label, confirm, icon: Icon, onConfirm }: { label: string; confirm: string; icon: typeof Trash2; onConfirm: () => Promise<void> }) {
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   return (

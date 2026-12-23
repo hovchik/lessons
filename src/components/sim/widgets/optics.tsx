@@ -3,7 +3,7 @@
 import { useState, type ReactElement } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, deg, fmt, Note, rad, Readouts, Slider, Stage, useDrag, useLoop } from "../kit";
+import { Arrow, Choice, Controls, deg, fmt, Note, rad, Readouts, Slider, Stage, useDrag, useLoop, useSimReport } from "../kit";
 import { L, t, UI, un } from "../labels";
 import { Ball, Block } from "../mech/draw";
 
@@ -237,6 +237,7 @@ function Refraction({ spec, lang }: SimProps) {
   const s = (n1 * Math.sin(rad(a))) / n2;
   const tir = s > 1;
   const b = tir ? 0 : deg(Math.asin(s));
+  useSimReport({ tir, from: m1, to: m2, angle: a });
   const o = { x: 160, y: 100 };
   const r = 78;
   // Fresnel: how much of the light is reflected
@@ -327,6 +328,7 @@ function Lens({ spec, lang }: SimProps) {
   }
   if (kind === "div") rays.push(<Beam key="b" pts={[{ x: cx - F, y: cy }, { x: cx, y: top.y }]} w={1.2} dash="4 3" opacity={0.7} />);
   const k = Number.isFinite(v) ? Math.abs(v / d) : Infinity;
+  useSimReport({ real: Number.isFinite(v) && !virtual, k });
   const kindText = !Number.isFinite(v) ? L(W.none, lang) : `${L(virtual ? W.virtual : W.real, lang)}, ${L(k > 1 ? W.bigger : W.smaller, lang)}`;
   return (
     <ArtFrame kind="experiment" title={L(W.lens, lang)} body={spec.body || L(W.lensHint, lang)}>
@@ -367,6 +369,7 @@ function Lens({ spec, lang }: SimProps) {
       />
       <Controls>
         <Choice value={kind} options={[["conv", L(W.converging, lang)], ["div", L(W.diverging, lang)]]} onChange={setKind} />
+        <Slider label={L(W.d, lang)} value={d} min={12} max={160} display={`${fmt(cm(d), 1, lang)} ${un("cm", lang)}`} lang={lang} onChange={setD} />
         <Slider label={L(W.focal, lang)} value={F} min={30} max={70} step={5} unit="" digits={0} lang={lang} onChange={setF} />
       </Controls>
     </ArtFrame>

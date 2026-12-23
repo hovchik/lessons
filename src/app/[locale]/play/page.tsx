@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { ArrowRight, Calculator, CalendarDays, Compass, Gamepad2, Languages, Layers, LogIn, Presentation, Radio, type LucideIcon } from "lucide-react";
+import { ArrowRight, Calculator, CalendarDays, Compass, FlaskConical, Gamepad2, Languages, Layers, LogIn, Presentation, Radio, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PuzzleCard } from "@/components/fun/puzzle-card";
 import { buttonClasses } from "@/components/ui/button";
 import { CARDS } from "@/content/cards";
+import { MISSIONS } from "@/content/missions";
 import { cn } from "@/lib/utils";
 import { syncCards, getAlbum } from "@/server/cards";
 import { getBests } from "@/server/games";
+import { solvedMissions } from "@/server/missions";
 import { getPuzzleCard } from "@/server/puzzle";
 import { getCurrentUser } from "@/server/user-auth";
 
@@ -72,7 +74,7 @@ function Tile({
 export default async function PlayPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [user, t, tg, tc, tl, tr, th] = await Promise.all([
+  const [user, t, tg, tc, tl, tr, th, tm] = await Promise.all([
     getCurrentUser(),
     getTranslations("play"),
     getTranslations("games"),
@@ -80,12 +82,14 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
     getTranslations("live"),
     getTranslations("recap"),
     getTranslations("howto"),
+    getTranslations("missions"),
   ]);
   if (user) await syncCards(user.id);
-  const [puzzle, bests, album] = await Promise.all([
+  const [puzzle, bests, album, solved] = await Promise.all([
     getPuzzleCard(user?.id ?? null),
     user ? getBests(user.id) : Promise.resolve({} as Record<string, number>),
     user ? getAlbum(user.id) : Promise.resolve([]),
+    user ? solvedMissions(user.id) : null,
   ]);
   const calcBest = bestSprint(bests, "calc:");
   const wordsBest = bestSprint(bests, "words:");
@@ -108,6 +112,7 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
       <PuzzleCard card={puzzle} />
 
       <ul className="stagger grid gap-4 md:grid-cols-2">
+        <Tile href="/missions" icon={FlaskConical} color="subject-cyan" title={tm("title")} text={tm("tile")} stat={solved ? tm("count", { n: solved.size, total: MISSIONS.length }) : null} />
         <Tile
           href="/play/calc"
           icon={Calculator}

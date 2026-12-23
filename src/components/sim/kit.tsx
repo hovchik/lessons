@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Snail } from "lucide-react";
+import type { SimValues } from "@/content/missions";
 import type { ArtLang, Tr } from "@/lib/art/spec";
 import { cn } from "@/lib/utils";
 import { fill } from "@/components/art/frame";
@@ -24,6 +25,16 @@ export const rad = (d: number) => (d * Math.PI) / 180;
 
 /** False while the simulation is scrolled out of sight (set by SimBlock): nothing moves that nobody sees. */
 export const SimVisible = createContext(true);
+
+/** On a mission page: takes the exact values a simulation shows. Null everywhere else. */
+export const SimReport = createContext<((v: SimValues) => void) | null>(null);
+
+/** Tells the mission, if there is one, where the experiment stands (src/content/missions.ts). */
+export function useSimReport(values: SimValues) {
+  const report = useContext(SimReport);
+  const key = report ? JSON.stringify(values) : "";
+  useEffect(() => { if (report) report(JSON.parse(key) as SimValues); }, [report, key]);
+}
 
 export const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 

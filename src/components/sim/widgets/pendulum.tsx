@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, deg, fmt, Graph, PlayBar, rad, Readouts, Slider, Stage, Toggle, useClock, useStepper } from "../kit";
+import { Arrow, Choice, Controls, deg, fmt, Graph, PlayBar, rad, Readouts, Slider, Stage, Toggle, useClock, useStepper, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { Outdoors } from "../physics-kit";
@@ -69,6 +69,7 @@ function Free({ spec, lang }: SimProps) {
       return back ? { a, v, t, T: back - o.from, n: o.n + 1, from: back, trace } : { ...o, a, v, t, trace };
     },
   );
+  useSimReport({ planet, swings: s.n, period: s.T });
   const from = Math.max(0, s.t - 8);
   const len = l * 108;
   const at = (a: number, d = len) => `${(AX + Math.sin(a) * d).toFixed(1)} ${(AY + Math.cos(a) * d).toFixed(1)}`;

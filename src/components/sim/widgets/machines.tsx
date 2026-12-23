@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, clamp, Controls, fmt, Note, rad, Readouts, Slider, Stage, Toggle } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Note, rad, Readouts, Slider, Stage, Toggle, useSimReport } from "../kit";
 import { L, t, UI } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { Hook, Rope, useSettle } from "../physics-kit";
@@ -50,6 +50,7 @@ function Lever({ spec, lang }: SimProps) {
   const [n2, setN2] = useState(1);
   const [p2, setP2] = useState(4);
   const m1 = n1 * p1, m2 = n2 * p2;
+  useSimReport({ n1, n2, left: m1, right: m2 });
   const tilt = useSettle(clamp((m2 - m1) * 2, -12, 12), 5, 0.25); // degrees, right side down when positive
   const N = L(U.N, lang);
   const unit = 22;
