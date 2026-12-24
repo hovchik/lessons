@@ -1,5 +1,6 @@
 import { AlertTriangle, CalendarPlus, CheckCircle2, ClipboardList, Megaphone, RotateCcw, Swords, Trophy as TrophyIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PostsSeen } from "./posts-seen";
 import { QuestForm, RemoveWorkButton, SetWorkForm } from "./class-work-actions";
 import type { Trophy } from "@/content/trophies";
 import { Link } from "@/i18n/navigation";
@@ -72,6 +73,7 @@ async function PupilPosts({ posts, all }: { posts: Awaited<ReturnType<typeof pup
   const date = dayFormat(l);
   return (
     <div className="space-y-2">
+      {all && <PostsSeen upTo={posts[0].id} />}
       <h3 className="flex items-center gap-2 font-extrabold"><Megaphone className="size-5 text-primary" aria-hidden="true" />{t("pupilTitle")}</h3>
       <ul className="divide-y divide-border/70">
         {posts.slice(0, all ? undefined : POSTS_AT_HOME).map((p) => (

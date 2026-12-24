@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Flame, LogOut, Trophy, UserRound } from "lucide-react";
+import { Bell, CalendarDays, Flame, LogOut, Trophy, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { notifyChanged } from "@/lib/live";
@@ -27,6 +27,24 @@ export function ReviewNavLink() {
   );
 }
 
+/** Bell for a pupil in a class: opens the teacher's messages, flagged with how many are new. */
+function PostsBell() {
+  const t = useTranslations("nav");
+  const posts = useLiveUser()?.posts;
+  if (!posts) return null;
+  const label = posts.unread > 0 ? t("messagesNew", { n: posts.unread }) : t("messages");
+  return (
+    <Link href="/classes" aria-label={label} title={label} className="relative grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted">
+      <Bell className="size-5" aria-hidden="true" />
+      {posts.unread > 0 && (
+        <span key={posts.latest?.id} aria-hidden="true" className="fx-pop absolute right-0 top-0 grid min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-black leading-5 text-white tabular-nums">
+          {posts.unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /** Header widget: "Log in" for guests, name → progress page plus log-out for pupils, with the streak once there is one. */
 export function UserMenu({ user, className }: Props) {
   const t = useTranslations("nav");
@@ -43,6 +61,7 @@ export function UserMenu({ user, className }: Props) {
   }
   return (
     <div className={cn("flex items-center gap-1", className)}>
+      <PostsBell />
       <Link href={user.role === "teacher" ? "/classes" : "/progress"} className="clay-sm clay-press inline-flex h-11 max-w-[32vw] items-center gap-2 px-3 text-sm font-bold sm:max-w-48" title={user.role === "teacher" ? undefined : t("progress")}>
         {streak && streak.days > 0 ? (
           <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-black tabular-nums", streak.todayDone ? "text-orange-600" : "text-muted-foreground")} title={tm("streak", { n: streak.days })}>

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { cleanText } from "@/lib/account";
 import { addDays, isoDay } from "@/lib/exam-plan";
 import { joinedClasses, ownedClass } from "./classes";
@@ -57,4 +57,26 @@ export async function pupilPosts(userId: string, now = new Date()) {
     .all();
   const names = new Map(joined.map((c) => [c.id, c.name]));
   return rows.map((r) => ({ ...r, className: names.get(r.classId)! }));
+}
+
+export type PostNews = { unread: number; latest: { id: number; className: string; text: string } | null };
+
+/** What the header's bell shows: the posts the pupil has not read, and the newest of them. Null for an account in no class. */
+export async function postNews(userId: string, now = new Date()): Promise<PostNews | null> {
+  if (!(await joinedClasses(userId)).length) return null;
+  const db = await getDb();
+  const [me, posts] = await Promise.all([
+    db.select({ seen: schema.users.seenPostId }).from(schema.users).where(eq(schema.users.id, userId)).get(),
+    pupilPosts(userId, now),
+  ]);
+  const fresh = posts.filter((p) => p.id > (me?.seen ?? 0));
+  const p = fresh[0];
+  return { unread: fresh.length, latest: p ? { id: p.id, className: p.className, text: p.text } : null };
+}
+
+/** The pupil has read everything up to this post. */
+export async function markPostsSeen(userId: string, upTo: number) {
+  const db = await getDb();
+  const u = schema.users;
+  await db.update(u).set({ seenPostId: upTo }).where(and(eq(u.id, userId), lt(u.seenPostId, upTo))).run();
 }

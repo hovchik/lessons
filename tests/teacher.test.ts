@@ -143,6 +143,21 @@ test("pupils see their own classes' posts until they are old", async () => {
   assert.equal(await m.posts.removePost("teacher", classId, post.id), true);
 });
 
+test("a new post counts as unread for the class until the pupil has seen it", async () => {
+  const now = new Date("2026-03-12T10:00:00Z");
+  const news = (id: string) => m.posts.postNews(id, now);
+  assert.equal(await news("aram"), null, "in no class: no bell");
+  await m.posts.markPostsSeen("ani", (await news("ani"))!.latest!.id);
+  assert.deepEqual(await news("ani"), { unread: 0, latest: null });
+  await m.posts.addPost("teacher", classId, { kind: "message", text: "One" }, now);
+  await m.posts.addPost("teacher", classId, { kind: "message", text: "Two" }, now);
+  const { unread, latest } = (await news("ani"))!;
+  assert.deepEqual([unread, latest?.text, latest?.className], [2, "Two", "3A"]);
+  await m.posts.markPostsSeen("ani", latest!.id);
+  await m.posts.markPostsSeen("ani", latest!.id - 1);
+  assert.equal((await news("ani"))!.unread, 0, "a late, older mark changes nothing");
+});
+
 test("deleting the class deletes the children and the posts", async () => {
   await m.classes.deleteClass("teacher", classId);
   assert.deepEqual(await m.pupils.listPupils(classId), []);
