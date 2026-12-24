@@ -1,22 +1,8 @@
+import { REGION_SHAPES } from "./armenia-geo";
 import type { I18nText } from "./types";
 
 const t = (en: string, hy: string, ru: string): I18nText => ({ en, hy, ru });
-type Point = [lon: number, lat: number];
-
-/** Armenia's border, simplified to a few dozen points (longitude, latitude). */
-export const OUTLINE: Point[] = [
-  [43.44, 41.11], [43.75, 41.12], [44.08, 41.18], [44.24, 41.22], [44.56, 41.19], [44.82, 41.22], [44.97, 41.27], [45.07, 41.1], [45.18, 40.99],
-  [45.42, 40.94], [45.56, 40.81], [45.36, 40.56], [45.6, 40.36], [45.89, 40.22], [45.89, 40.02], [45.58, 39.98], [45.79, 39.88], [45.94, 39.78],
-  [46.2, 39.59], [46.42, 39.56], [46.48, 39.46], [46.4, 39.32], [46.55, 39.15], [46.51, 38.88], [46.4, 38.85], [46.14, 38.84], [46.1, 39.1], [45.98, 39.25],
-  [45.8, 39.4], [45.74, 39.47], [45.3, 39.57], [45.17, 39.58], [45.0, 39.74], [44.77, 39.71], [44.7, 39.78], [44.55, 39.86], [44.4, 39.99],
-  [44.2, 40.03], [43.95, 40.02], [43.75, 40.08], [43.66, 40.12], [43.66, 40.25], [43.57, 40.48], [43.73, 40.74], [43.67, 40.94],
-];
-
-/** Lake Sevan. */
-export const SEVAN: Point[] = [
-  [44.98, 40.57], [45.08, 40.61], [45.22, 40.53], [45.3, 40.48], [45.42, 40.42], [45.55, 40.31], [45.65, 40.22], [45.55, 40.17], [45.42, 40.17], [45.3, 40.21],
-  [45.25, 40.31], [45.23, 40.42], [45.14, 40.46], [45.05, 40.5],
-];
+export type Point = [lon: number, lat: number];
 
 /** Is the point inside the polygon? (Counts the edges a ray to the east crosses.) */
 export function inside([x, y]: Point, poly: Point[]): boolean {
@@ -53,3 +39,22 @@ export const PLACES: Place[] = [
   { id: "kajaran", emoji: "⛏️", at: [46.15, 39.15], name: t("Kajaran", "Քաջարան", "Каджаран"), text: t("A mountain town with a huge open mine. Its ore gives copper and molybdenum, a metal that makes steel stronger.", "Լեռնային քաղաք՝ հսկայական բաց հանքով։ Հանքաքարից ստանում են պղինձ և մոլիբդեն՝ մետաղ, որը պողպատն ավելի ամուր է դարձնում։", "Горный город с огромным карьером. Из руды здесь получают медь и молибден, металл, который делает сталь прочнее."), lessons: ["geography-8/geology-minerals", "chemistry-9/metal-extraction", "science-6/rocks-and-minerals"] },
   { id: "meghri", emoji: "🍎", at: [46.24, 38.9], name: t("Meghri", "Մեղրի", "Мегри"), text: t("Armenia's southernmost town, warm and dry, where pomegranates and figs grow. The river Araks here is the border with Iran.", "Հայաստանի ամենահարավային քաղաքը՝ տաք ու չոր, որտեղ նուռ և թուզ են աճում։ Արաքս գետն այստեղ Իրանի հետ սահմանն է։", "Самый южный город Армении, тёплый и сухой, где растут гранаты и инжир. Река Аракс здесь служит границей с Ираном."), lessons: ["geography-8/position-borders", "armenian-10/dialects"] },
 ];
+
+/** The ten regions (marzes) and Yerevan; their shapes are in armenia-geo.ts. `area` is in km². */
+export type Region = { id: string; area: number; name: I18nText; centre: I18nText; text: I18nText };
+export const REGIONS: Region[] = [
+  { id: "tavush", area: 2704, name: t("Tavush", "Տավուշ", "Тавуш"), centre: t("Ijevan", "Իջևան", "Иджеван"), text: t("The greenest region: forests cover about half of it. Dilijan National Park is here.", "Ամենականաչ մարզը․ անտառները զբաղեցնում են տարածքի մոտ կեսը։ Այստեղ է «Դիլիջան» ազգային պարկը։", "Самая зелёная область: леса занимают около половины её площади. Здесь находится национальный парк «Дилижан».") },
+  { id: "lori", area: 3799, name: t("Lori", "Լոռի", "Лори"), centre: t("Vanadzor", "Վանաձոր", "Ванадзор"), text: t("A land of deep gorges. The monasteries of Haghpat and Sanahin stand above the river Debed.", "Խոր կիրճերի երկիր։ Դեբեդ գետի վրա են կանգնած Հաղպատի և Սանահինի վանքերը։", "Край глубоких ущелий. Над рекой Дебед стоят монастыри Ахпат и Санаин.") },
+  { id: "shirak", area: 2680, name: t("Shirak", "Շիրակ", "Ширак"), centre: t("Gyumri", "Գյումրի", "Гюмри"), text: t("A high plain where grain grows and winters are very cold. Its centre is the country's second-largest city.", "Բարձրադիր դաշտ, որտեղ հացահատիկ են աճեցնում, իսկ ձմեռները շատ ցուրտ են։ Կենտրոնը երկրի երկրորդ խոշոր քաղաքն է։", "Высокая равнина, где выращивают зерно, а зимы очень холодные. Её центр — второй по величине город страны.") },
+  { id: "gegharkunik", area: 5349, name: t("Gegharkunik", "Գեղարքունիք", "Гегаркуник"), centre: t("Gavar", "Գավառ", "Гавар"), text: t("The largest region. Lake Sevan takes up almost a quarter of it.", "Ամենամեծ մարզը։ Տարածքի գրեթե մեկ քառորդը զբաղեցնում է Սևանա լիճը։", "Самая большая область. Почти четверть её занимает озеро Севан.") },
+  { id: "kotayk", area: 2086, name: t("Kotayk", "Կոտայք", "Котайк"), centre: t("Hrazdan", "Հրազդան", "Раздан"), text: t("The temple of Garni, the monastery of Geghard and the ski slopes of Tsaghkadzor are all here.", "Այստեղ են Գառնիի տաճարը, Գեղարդի վանքը և Ծաղկաձորի լեռնադահուկային ուղիները։", "Здесь находятся храм Гарни, монастырь Гегард и горнолыжные трассы Цахкадзора.") },
+  { id: "aragatsotn", area: 2756, name: t("Aragatsotn", "Արագածոտն", "Арагацотн"), centre: t("Ashtarak", "Աշտարակ", "Аштарак"), text: t("The name means “the foot of Aragats”: the country's highest mountain rises here.", "Անունը նշանակում է «Արագածի ոտք»․ այստեղ է բարձրանում երկրի ամենաբարձր լեռը։", "Название означает «подножие Арагаца»: здесь поднимается самая высокая гора страны.") },
+  { id: "armavir", area: 1242, name: t("Armavir", "Արմավիր", "Армавир"), centre: t("Armavir", "Արմավիր", "Армавир"), text: t("A warm plain of orchards and vineyards. Etchmiadzin Cathedral and the Sardarapat memorial are here.", "Այգիների և խաղողուտների տաք դաշտ։ Այստեղ են Էջմիածնի Մայր տաճարը և Սարդարապատի հուշահամալիրը։", "Тёплая равнина садов и виноградников. Здесь находятся Эчмиадзинский собор и мемориал Сардарапат.") },
+  { id: "yerevan", area: 223, name: t("Yerevan", "Երևան", "Ереван"), centre: t("Yerevan", "Երևան", "Ереван"), text: t("The capital, with a status of its own. The smallest area on this map, but home to over a million people. It counts its years from the fortress of Erebuni, 782 BC.", "Մայրաքաղաքը, որն ունի հատուկ կարգավիճակ։ Քարտեզի ամենափոքր տարածքն է, բայց այստեղ ապրում է ավելի քան մեկ միլիոն մարդ։ Իր տարիքը հաշվում է Էրեբունի ամրոցից՝ մ.թ.ա. 782 թվականից։", "Столица с особым статусом. Самая маленькая территория на карте, но здесь живёт больше миллиона человек. Свой возраст город считает от крепости Эребуни, 782 год до н. э.") },
+  { id: "ararat", area: 2090, name: t("Ararat", "Արարատ", "Арарат"), centre: t("Artashat", "Արտաշատ", "Арташат"), text: t("A sunny plain that grows fruit and vegetables. From Khor Virap you see Mount Ararat, which lies across the border.", "Արևոտ դաշտ, որտեղ միրգ և բանջարեղեն են աճեցնում։ Խոր Վիրապից երևում է Արարատ լեռը, որը սահմանից այն կողմ է։", "Солнечная равнина, где выращивают фрукты и овощи. От Хор Вирапа виден Арарат, который стоит по ту сторону границы.") },
+  { id: "vayots-dzor", area: 2308, name: t("Vayots Dzor", "Վայոց ձոր", "Вайоц-Дзор"), centre: t("Yeghegnadzor", "Եղեգնաձոր", "Ехегнадзор"), text: t("Mountains, mineral springs and vineyards. In a cave near Areni scientists found a leather shoe about 5,500 years old.", "Լեռներ, հանքային աղբյուրներ և խաղողի այգիներ։ Արենիի մոտ քարանձավում գիտնականները գտել են մոտ 5500 տարվա կաշվե կոշիկ։", "Горы, минеральные источники и виноградники. В пещере у Арени учёные нашли кожаный башмак, которому около 5500 лет.") },
+  { id: "syunik", area: 4506, name: t("Syunik", "Սյունիք", "Сюник"), centre: t("Kapan", "Կապան", "Капан"), text: t("The southernmost region, with copper mines and high mountains. A cable car 5.7 km long leads to Tatev monastery.", "Ամենահարավային մարզը՝ պղնձի հանքերով և բարձր լեռներով։ Տաթևի վանք է տանում 5,7 կմ երկարությամբ ճոպանուղին։", "Самая южная область, с медными рудниками и высокими горами. К монастырю Татев ведёт канатная дорога длиной 5,7 км.") },
+];
+
+/** The region a point lies in. */
+export const regionAt = (at: Point) => REGIONS.find((r) => REGION_SHAPES[r.id].some((ring) => inside(at, ring)));

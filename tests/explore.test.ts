@@ -6,7 +6,8 @@ import path from "node:path";
 import { removeDir } from "./tmp";
 import { CAREERS, careersFor } from "../src/content/careers";
 import { CHARACTER, DEFAULT_LOOK, lookProblem } from "../src/content/character";
-import { inside, OUTLINE, PLACES, SEVAN } from "../src/content/places";
+import { inside, PLACES, REGIONS, regionAt } from "../src/content/places";
+import { REGION_SHAPES, SEVAN } from "../src/content/armenia-geo";
 import { courses, subjects } from "../src/content";
 import { blockText, sayMath, sentences } from "../src/lib/speech";
 
@@ -23,13 +24,17 @@ test("the map: 20 places inside the country, each linked to lessons that exist",
   for (const p of PLACES) {
     full(p.name, p.id);
     full(p.text, p.id);
-    assert.ok(inside(p.at, OUTLINE), `${p.id} is inside`);
+    assert.ok(regionAt(p.at), `${p.id} is inside`);
     assert.ok(p.lessons.length >= 2, p.id);
     for (const l of p.lessons) assert.ok(lessons.has(l), `${p.id}: ${l}`);
     for (const q of PLACES) if (q !== p) assert.ok(Math.hypot((p.at[0] - q.at[0]) * 0.765, p.at[1] - q.at[1]) > 0.06, `${p.id} and ${q.id} can be told apart`);
   }
-  for (const s of SEVAN) assert.ok(inside(s, OUTLINE));
-  assert.ok(!inside([44.3, 39.7], OUTLINE), "Mount Ararat is across the border");
+  assert.ok(!regionAt([44.3, 39.7]), "Mount Ararat is across the border");
+  assert.ok(inside([45.35, 40.35], SEVAN));
+  assert.deepEqual(REGIONS.map((r) => r.id).sort(), Object.keys(REGION_SHAPES).sort());
+  for (const r of REGIONS) for (const k of ["name", "centre", "text"] as const) full(r[k], r.id);
+  const where = (id: string) => regionAt(PLACES.find((p) => p.id === id)!.at)?.id;
+  assert.deepEqual(["gyumri", "dilijan", "sevan", "yerevan", "tatev", "garni"].map(where), ["shirak", "tavush", "gegharkunik", "yerevan", "syunik", "kotayk"]);
 });
 
 test("careers: every school subject leads to 3 to 6 of them, and their subjects exist", () => {

@@ -19,7 +19,7 @@ export const wordsFor = (level: WordLevel) => WORDS.filter((x) => x.level <= lev
 
 export type WordRound = { word: Word; options: string[] };
 
-const shuffle = <T,>(xs: T[], rng: Rng) => {
+export const shuffle = <T,>(xs: T[], rng: Rng) => {
   const a = [...xs];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

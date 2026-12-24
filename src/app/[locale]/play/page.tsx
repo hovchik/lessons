@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowRight, Calculator, CalendarDays, Compass, FlaskConical, Gamepad2, Languages, Layers, LogIn, Lightbulb, MapPinned, Presentation, Radio, Search, Swords, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Atom, Calculator, CalendarDays, Compass, Copy, FlaskConical, Gamepad2, Globe2, Languages, Layers, LogIn, Lightbulb, MapPinned, Presentation, Radio, Search, Swords, UserRound, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PuzzleCard } from "@/components/fun/puzzle-card";
 import { buttonClasses } from "@/components/ui/button";
 import { CARDS } from "@/content/cards";
 import { MISSIONS } from "@/content/missions";
+import { packGameId } from "@/lib/packs";
 import { cn } from "@/lib/utils";
 import { syncCards, getAlbum } from "@/server/cards";
 import { getBests } from "@/server/games";
@@ -98,6 +99,7 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
   ]);
   const calcBest = bestSprint(bests, "calc:");
   const wordsBest = bestSprint(bests, "words:");
+  const quizzes = ([["capitals", Globe2, "subject-emerald"], ["elements", Atom, "subject-cyan"], ["opposites", ArrowLeftRight, "subject-sky"]] as const).map(([pack, icon, color]) => ({ pack, icon, color, best: bestSprint(bests, packGameId(pack)) }));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
@@ -139,6 +141,8 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
           text={tg("words.intro")}
           stat={wordsBest !== null ? tg("best", { n: wordsBest }) : null}
         />
+        {quizzes.map((q) => <Tile key={q.pack} href={`/play/quiz/${q.pack}`} icon={q.icon} color={q.color} title={tg(`packs.${q.pack}.name`)} text={tg(`packs.${q.pack}.intro`)} stat={q.best !== null ? tg("best", { n: q.best }) : null} />)}
+        <Tile href="/play/pairs" icon={Copy} color="subject-fuchsia" title={tg("pairs.name")} text={tg("pairs.intro")} />
         <Tile href="/live" icon={Radio} color="subject-rose" title={tl("title")} text={t("liveText")}>
           <Link href="/live" className={buttonClasses({ size: "sm" })}>
             <LogIn className="size-4" aria-hidden="true" />

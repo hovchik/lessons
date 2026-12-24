@@ -148,7 +148,7 @@ test("a new post counts as unread for the class until the pupil has seen it", as
   const news = (id: string) => m.posts.postNews(id, now);
   assert.equal(await news("aram"), null, "in no class: no bell");
   await m.posts.markPostsSeen("ani", (await news("ani"))!.latest!.id);
-  assert.deepEqual(await news("ani"), { unread: 0, latest: null });
+  assert.deepEqual(await news("ani"), { unread: 0, latest: null, duels: 0 });
   await m.posts.addPost("teacher", classId, { kind: "message", text: "One" }, now);
   await m.posts.addPost("teacher", classId, { kind: "message", text: "Two" }, now);
   const { unread, latest } = (await news("ani"))!;
