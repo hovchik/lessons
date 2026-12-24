@@ -624,6 +624,36 @@
       "prompt": "Which word matches the picture?",
       "picture": "Picture to name",
       "listen": "Listen"
+    },
+    "packs": {
+      "capitals": {
+        "name": "World capitals",
+        "intro": "40 countries from Armenia to Peru. Do you know their capitals?",
+        "prompt": "What is the capital?"
+      },
+      "elements": {
+        "name": "Chemical elements",
+        "intro": "30 symbols of the periodic table. Which element is it?",
+        "prompt": "Which element is this?"
+      },
+      "opposites": {
+        "name": "Opposites in English",
+        "intro": "29 pairs of English words: big and small, always and never.",
+        "prompt": "Which word is the opposite?"
+      }
+    },
+    "pairs": {
+      "name": "Find the pairs",
+      "intro": "Turn over two cards at a time and remember where they are: words, capitals, elements or opposites.",
+      "deck": "Cards",
+      "size": "How many pairs",
+      "count": "{n} pairs",
+      "found": "Pairs: {n} of {total}",
+      "tries": "Tries: {n}",
+      "best": "Best: {n}",
+      "over": "All pairs found! Tries: {n}",
+      "record": "Your best result!",
+      "card": "Card {n}"
     }
   },
   "cards": {
@@ -1124,20 +1154,22 @@
       "limit": "Enough challenges for now. Try again tomorrow.",
       "questions": "There are not enough questions in this subject for your grades. Choose another one.",
       "other": "Something went wrong. Check your connection and try again."
-    }
+    },
+    "noMates": "Duels are on in your class! As soon as a classmate joins the class, you can challenge them here."
   },
   "whatif": {
     "title": "What if?",
-    "tile": "One strange question a day. Guess first, then find out why.",
+    "tile": "One strange question a day, and the last two weeks to catch up on. Guess first, then find out why.",
     "intro": "One strange question a day. Take a guess!",
     "play": "Play",
     "right": "Good guess!",
     "surprise": "Surprise!",
-    "tomorrow": "A new question comes tomorrow."
+    "tomorrow": "A new question comes tomorrow.",
+    "earlier": "Earlier questions"
   },
   "mysteries": {
     "title": "Mystery stories",
-    "tile": "Be the detective: solve three cases with maths, science and history.",
+    "tile": "Be the detective: solve ten cases with maths, science and history.",
     "intro": "Every right answer opens a clue. Put the clues together and find out what really happened.",
     "grades": "Grades {grades}",
     "chapter": "Clue {n} of {total}",
@@ -1151,13 +1183,36 @@
   },
   "armenia": {
     "title": "Map of Armenia",
-    "tile": "Travel to 20 places and find the lessons they come up in.",
-    "intro": "Choose a place on the map or in the list. Each one leads to lessons where you meet it.",
-    "outline": "The border is simplified.",
+    "tile": "Zoom around a real map of Armenia: 20 places, 10 regions with Yerevan, and a “find the region” game.",
+    "intro": "Zoom in, drag the map and tap a flag or a region. Each place leads to lessons where you meet it.",
+    "outline": "Map data: Natural Earth. Borders are approximate.",
     "lessons": "Meet it in these lessons",
     "places": "20 places",
     "visited": "You have finished a lesson about {n} of {total}.",
-    "done": "Done"
+    "done": "Done",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "whole": "Whole map",
+    "hint": "Drag to move, pinch or scroll to zoom. A green flag means you have finished a lesson there.",
+    "regions": "Regions",
+    "centre": "Centre",
+    "area": "Area",
+    "km2": "{n} km²",
+    "placesIn": "Places here",
+    "georgia": "Georgia",
+    "azerbaijan": "Azerbaijan",
+    "turkey": "Turkey",
+    "iran": "Iran",
+    "find": {
+      "start": "Play: find the region",
+      "stop": "Stop the game",
+      "where": "Where is {name}?",
+      "right": "Yes, that is {name}!",
+      "wrong": "That is {name}. Try again!",
+      "progress": "{n} of {total}",
+      "over": "You found {n} of {total} on the first try!",
+      "again": "Play again"
+    }
   },
   "character": {
     "title": "Your character",

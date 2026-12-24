@@ -19,7 +19,7 @@ const WEEK = 7 * 86_400_000;
 const d = schema.duels, c = schema.classes, cm = schema.classMembers, u = schema.users;
 const since = (now: Date) => new Date(now.getTime() - WEEK).toISOString();
 
-/** The pupil's classes where duels are on, with everyone they can challenge. */
+/** The pupil's classes where duels are on, with everyone they can challenge (nobody, until a classmate joins). */
 export async function classmates(userId: string) {
   const db = await getDb();
   const me = alias(cm, "me");
@@ -27,15 +27,15 @@ export async function classmates(userId: string) {
     .select({ id: c.id, name: c.name, mateId: u.id, mate: u.displayName })
     .from(me)
     .innerJoin(c, and(eq(c.id, me.classId), eq(c.duels, true)))
-    .innerJoin(cm, and(eq(cm.classId, c.id), ne(cm.userId, userId)))
-    .innerJoin(u, and(eq(u.id, cm.userId), eq(u.disabled, false)))
+    .leftJoin(cm, and(eq(cm.classId, c.id), ne(cm.userId, userId)))
+    .leftJoin(u, and(eq(u.id, cm.userId), eq(u.disabled, false)))
     .where(eq(me.userId, userId))
     .orderBy(asc(c.createdAt), asc(c.id), asc(u.displayName))
     .all();
   const out: { id: string; name: string; mates: { id: string; name: string }[] }[] = [];
   for (const r of rows) {
     if (out.at(-1)?.id !== r.id) out.push({ id: r.id, name: r.name, mates: [] });
-    out.at(-1)!.mates.push({ id: r.mateId, name: r.mate });
+    if (r.mateId && r.mate) out.at(-1)!.mates.push({ id: r.mateId, name: r.mate });
   }
   return out;
 }

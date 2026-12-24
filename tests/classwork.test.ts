@@ -65,6 +65,13 @@ test("a mission accepts its goal and refuses a near miss or a shortcut", () => {
     "trap-the-light": { yes: { tir: true, from: "water", to: "air", angle: 49 }, no: [{ tir: true, from: "water", to: "air", angle: 60 }, { tir: true, from: "glass", to: "air", angle: 49 }] },
     "ethane-atoms": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
     "ten-percent": { yes: { mass: 200, share: 0.1 }, no: [{ mass: 220, share: 0.0909 }, { mass: 100, share: 0.1 }] },
+    "clinic-saline": { yes: { mass: 109, share: 1 / 109 }, no: [{ mass: 100, share: 0.01 }, { mass: 191, share: 1 / 191 }] },
+    "ten-times-weaker": { yes: { ph: 1.954 }, no: [{ ph: 1 }, { ph: 7 }, { ph: 2.3 }] },
+    "rocket-water": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
+    "leaf-kitchen": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
+    "bread-from-air": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
+    "rail-welding": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
+    "blast-furnace": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
     "neutral-point": { yes: { ph: 7 }, no: [{ ph: 1 }, { ph: 11.7 }] },
   };
   assert.deepEqual(Object.keys(cases).sort(), MISSIONS.map((x) => x.id).sort());

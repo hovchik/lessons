@@ -2,6 +2,7 @@ import { and, eq, max } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getDb, schema } from "./db/client";
 import { CALM_QUESTIONS, parseCalcGameId } from "@/lib/calc";
+import { validPackGameId } from "@/lib/packs";
 import { parseWordsGameId } from "@/lib/words";
 
 /**
@@ -12,7 +13,7 @@ import { parseWordsGameId } from "@/lib/words";
 
 export type GameMode = "sprint" | "calm";
 
-export const validGameId = (id: string) => parseCalcGameId(id) !== null || parseWordsGameId(id) !== null;
+export const validGameId = (id: string) => parseCalcGameId(id) !== null || parseWordsGameId(id) !== null || validPackGameId(id);
 
 /** A sprint can't honestly reach more than this in a minute (one answer every 0.3 s). */
 const SPRINT_MAX = 200;

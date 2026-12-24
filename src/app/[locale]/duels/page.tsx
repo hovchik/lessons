@@ -21,6 +21,7 @@ export default async function DuelsPage({ params }: { params: Promise<{ locale: 
   if (!user) redirect({ href: "/login?next=/duels", locale });
   const u = user!;
   const [t, classes, subjects, duels] = await Promise.all([getTranslations("duels"), classmates(u.id), duelSubjects(u.grade), myDuels(u.id)]);
+  const open = classes.filter((c) => c.mates.length);
   return (
     <div className="mx-auto max-w-3xl space-y-6 subject-rose">
       <header className="clay p-5 sm:p-8">
@@ -30,8 +31,8 @@ export default async function DuelsPage({ params }: { params: Promise<{ locale: 
       </header>
       <section aria-labelledby="new-duel" className="clay space-y-4 p-5 sm:p-7">
         <h2 id="new-duel" className="text-xl font-extrabold">{t("new")}</h2>
-        {classes.length > 0 && <p className="text-sm text-muted-foreground">{t("names")}</p>}
-        {classes.length ? <DuelForm classes={classes} subjects={subjects.map((s) => ({ id: s.id, name: pick(s.name, locale) }))} /> : <p className="text-muted-foreground">{t("noClass")}</p>}
+        {open.length > 0 && <p className="text-sm text-muted-foreground">{t("names")}</p>}
+        {open.length ? <DuelForm classes={open} subjects={subjects.map((s) => ({ id: s.id, name: pick(s.name, locale) }))} /> : <p className="text-muted-foreground">{classes.length ? t("noMates") : t("noClass")}</p>}
       </section>
       {duels.length > 0 && (
         <section aria-labelledby="my-duels" className="space-y-3">

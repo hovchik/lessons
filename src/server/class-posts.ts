@@ -59,19 +59,23 @@ export async function pupilPosts(userId: string, now = new Date()) {
   return rows.map((r) => ({ ...r, className: names.get(r.classId)! }));
 }
 
-export type PostNews = { unread: number; latest: { id: number; className: string; text: string } | null };
+export type PostNews = { unread: number; latest: { id: number; className: string; text: string } | null; /** How many pupils are in the classes with duels on: when it changes, open pages refresh. */ duels: number };
 
 /** What the header's bell shows: the posts the pupil has not read, and the newest of them. Null for an account in no class. */
 export async function postNews(userId: string, now = new Date()): Promise<PostNews | null> {
-  if (!(await joinedClasses(userId)).length) return null;
+  const joined = await joinedClasses(userId);
+  if (!joined.length) return null;
   const db = await getDb();
-  const [me, posts] = await Promise.all([
+  const cm = schema.classMembers;
+  const dueling = joined.filter((c) => c.duels).map((c) => c.id);
+  const [me, posts, duels] = await Promise.all([
     db.select({ seen: schema.users.seenPostId }).from(schema.users).where(eq(schema.users.id, userId)).get(),
     pupilPosts(userId, now),
+    dueling.length ? db.$count(cm, inArray(cm.classId, dueling)) : 0,
   ]);
   const fresh = posts.filter((p) => p.id > (me?.seen ?? 0));
   const p = fresh[0];
-  return { unread: fresh.length, latest: p ? { id: p.id, className: p.className, text: p.text } : null };
+  return { unread: fresh.length, latest: p ? { id: p.id, className: p.className, text: p.text } : null, duels };
 }
 
 /** The pupil has read everything up to this post. */

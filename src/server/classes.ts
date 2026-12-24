@@ -111,7 +111,7 @@ export async function ownClasses(ownerId: string) {
 export async function joinedClasses(userId: string) {
   const db = await getDb();
   return db
-    .select({ id: schema.classes.id, name: schema.classes.name, teacher: schema.users.displayName })
+    .select({ id: schema.classes.id, name: schema.classes.name, teacher: schema.users.displayName, duels: schema.classes.duels })
     .from(schema.classMembers)
     .innerJoin(schema.classes, eq(schema.classes.id, schema.classMembers.classId))
     .innerJoin(schema.users, eq(schema.users.id, schema.classes.ownerId))

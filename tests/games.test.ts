@@ -21,6 +21,8 @@ import {
   topicsFor,
 } from "../src/lib/calc";
 import { WORDS } from "../src/content/games/words";
+import { PACK_IDS, PACKS } from "../src/content/games/packs";
+import { dealPairs, nextPackRound, validPackGameId } from "../src/lib/packs";
 import { nextWordRound, parseWordsGameId, wordsFor } from "../src/lib/words";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-games-"));
@@ -38,6 +40,28 @@ test("answers are read as exact numbers, in any equal form", () => {
   assert.equal(showRational(rat(1, 3), true), "1/3");
   assert.equal(showRational(rat(-5, 2), false), "−5/2");
   assert.equal(showRational(rat(-8), false), "−8");
+});
+
+test("quick quizzes: 25 or more questions each, four different answers in every language", () => {
+  const rng = seeded(5);
+  for (const pack of PACK_IDS) {
+    assert.ok(PACKS[pack].length >= 25, pack);
+    assert.equal(new Set(PACKS[pack].map((x) => x.q.en)).size, PACKS[pack].length, pack);
+    let recent: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      const { item, options } = nextPackRound(pack, recent, rng);
+      assert.ok(!recent.includes(item.q.en));
+      assert.ok(options.includes(item));
+      for (const l of ["en", "hy", "ru"] as const) assert.equal(new Set(options.map((o) => o.a[l])).size, 4, `${pack} ${item.q.en} ${l}`);
+      recent = [item.q.en, ...recent].slice(0, 12);
+    }
+  }
+  assert.ok(validPackGameId("quiz:capitals"));
+  assert.ok(!validPackGameId("quiz:other"));
+  const cards = dealPairs(PACKS.elements.map((x) => [x.q.en, x.a.en]), 6, rng);
+  assert.equal(cards.length, 12);
+  assert.equal(new Set(cards.map((c) => c.pair)).size, 6);
+  assert.equal(new Set(cards.map((c) => c.face)).size, 12);
 });
 
 test("every grade 1–9 has topics, and every topic is somebody's", () => {

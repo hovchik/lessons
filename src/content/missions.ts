@@ -27,6 +27,8 @@ export type Mission = {
 const t = (en: string, hy: string, ru: string): I18nText => ({ en, hy, ru });
 const near = (x: SimValues[string] | undefined, to: number, by: number) => typeof x === "number" && Math.abs(x - to) <= by;
 
+const smallestBalance = (v: SimValues) => v.balanced === true && v.smallest === true;
+
 export const MISSIONS: Mission[] = [
   {
     id: "lever-one-for-three", subject: "physics", grade: 7, emoji: "⚖️", sim: "machines", lesson: "levers",
@@ -106,7 +108,7 @@ export const MISSIONS: Mission[] = [
     task: t("Balance the burning of ethane with the smallest whole numbers.", "Հավասարեցրո՛ւ էթանի այրման հավասարումը ամենափոքր ամբողջ թվերով։", "Уравняй горение этана наименьшими целыми числами."),
     hint: t("Leave oxygen for last. If you end up with half a molecule of O₂, double everything.", "Թթվածինը թո՛ղ վերջում։ Եթե ստացվի O₂-ի կես մոլեկուլ, կրկնապատկի՛ր ամեն ինչ։", "Кислород оставь напоследок. Если выйдет половина молекулы O₂, удвой всё."),
     why: t("2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O: 4 carbon, 12 hydrogen and 14 oxygen atoms on each side.", "2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O․ յուրաքանչյուր կողմում կա 4 ածխածնի, 12 ջրածնի և 14 թթվածնի ատոմ։", "2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O: с каждой стороны 4 атома углерода, 12 водорода и 14 кислорода."),
-    solved: (v) => v.balanced === true && v.smallest === true,
+    solved: smallestBalance,
   },
   {
     id: "ten-percent", subject: "chemistry", grade: 8, emoji: "🧂", sim: "solution mode=fraction only=on", lesson: "solutions-mass-fraction",
@@ -123,6 +125,62 @@ export const MISSIONS: Mission[] = [
     hint: t("Near the end one drop changes a lot. Slow down where the curve becomes steep.", "Վերջում մեկ կաթիլը շատ բան է փոխում։ Դանդաղեցրո՛ւ այնտեղ, որտեղ կորը կտրուկ է դառնում։", "Ближе к концу одна капля меняет многое. Замедлись там, где кривая становится крутой."),
     why: t("Equal amounts of acid and alkali cancel out and leave salt and water. Never try this at home with real acid or alkali.", "Թթվի և ալկալու հավասար քանակները չեզոքացնում են իրար, և մնում են աղ ու ջուր։ Երբեք մի՛ փորձիր սա տանը իսկական թթվով կամ ալկալիով։", "Равные количества кислоты и щёлочи нейтрализуют друг друга, остаются соль и вода. Никогда не пробуй это дома с настоящей кислотой или щёлочью."),
     solved: (v) => near(v.ph, 7, 0.001),
+  },
+  {
+    id: "rocket-water", subject: "chemistry", grade: 7, emoji: "🚀", sim: "balance set=water", lesson: "hydrogen-and-water",
+    title: t("Rocket fuel", "Հրթիռի վառելիք", "Ракетное топливо"),
+    task: t("Some rockets burn hydrogen in oxygen. Balance the equation with the smallest whole numbers.", "Որոշ հրթիռներում ջրածինն այրում են թթվածնի մեջ։ Հավասարեցրո՛ւ հավասարումն ամենափոքր ամբողջ թվերով։", "В некоторых ракетах водород сжигают в кислороде. Уравняй уравнение наименьшими целыми числами."),
+    hint: t("One O₂ molecule has two oxygen atoms. How many water molecules is that enough for?", "Մեկ O₂ մոլեկուլն ունի թթվածնի երկու ատոմ։ Ջրի քանի՞ մոլեկուլի է դա հերիք։", "В одной молекуле O₂ два атома кислорода. На сколько молекул воды этого хватит?"),
+    why: t("2H₂ + O₂ → 2H₂O. The only exhaust is water vapour.", "2H₂ + O₂ → 2H₂O։ Միակ արտանետումը ջրային գոլորշին է։", "2H₂ + O₂ → 2H₂O. Единственный выхлоп — водяной пар."),
+    solved: smallestBalance,
+  },
+  {
+    id: "leaf-kitchen", subject: "chemistry", grade: 7, emoji: "🌿", sim: "balance set=photosynthesis", lesson: "air-composition",
+    title: t("The kitchen of a leaf", "Տերևի խոհանոցը", "Кухня листа"),
+    task: t("A leaf makes glucose from carbon dioxide and water. Balance photosynthesis with the smallest whole numbers.", "Տերևն ածխաթթու գազից և ջրից գլյուկոզ է պատրաստում։ Հավասարեցրո՛ւ ֆոտոսինթեզի հավասարումն ամենափոքր ամբողջ թվերով։", "Лист делает глюкозу из углекислого газа и воды. Уравняй фотосинтез наименьшими целыми числами."),
+    hint: t("Start with the 6 carbon atoms of glucose, then the hydrogen, and leave oxygen for last.", "Սկսի՛ր գլյուկոզի 6 ածխածնի ատոմից, հետո՝ ջրածինը, իսկ թթվածինը թո՛ղ վերջում։", "Начни с 6 атомов углерода в глюкозе, потом водород, а кислород оставь напоследок."),
+    why: t("6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. This is where the oxygen in the air comes from.", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂։ Հենց այսպես է առաջանում օդի թթվածինը։", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. Именно так появляется кислород в воздухе."),
+    solved: smallestBalance,
+  },
+  {
+    id: "clinic-saline", subject: "chemistry", grade: 8, emoji: "🏥", sim: "solution mode=fraction only=on", lesson: "solutions-mass-fraction",
+    title: t("Saline for the clinic", "Ֆիզիոլոգիական լուծույթ", "Физраствор для клиники"),
+    task: t("Doctors use a 0.9% salt solution. Make the solution show 0.9%.", "Բժիշկներն օգտագործում են աղի 0,9%-անոց լուծույթ։ Ստացի՛ր 0,9%։", "Врачи используют 0,9-процентный раствор соли. Получи 0,9%."),
+    hint: t("It is a very weak solution. Try 1 g of salt: about how much water does it need?", "Սա շատ թույլ լուծույթ է։ Փորձի՛ր 1 գ աղ․ մոտավորապես որքա՞ն ջուր է պետք դրան։", "Это очень слабый раствор. Возьми 1 г соли: сколько примерно воды ей нужно?"),
+    why: t("1 g of salt in about 110 g of water. Blood cells neither swell nor shrink in such a solution. A home-made one is not sterile and is not a medicine.", "1 գ աղ մոտ 110 գ ջրի մեջ։ Այդպիսի լուծույթում արյան բջիջները ո՛չ ուռչում են, ո՛չ կնճռոտվում։ Տանը պատրաստածը մանրէազերծ չէ և դեղ չէ։", "1 г соли примерно на 110 г воды. В таком растворе клетки крови не разбухают и не сморщиваются. Домашний раствор не стерилен и лекарством не является."),
+    solved: (v) => near(v.share, 0.009, 0.0005) /* what the screen rounds to 0.9% */,
+  },
+  {
+    id: "ten-times-weaker", subject: "chemistry", grade: 9, emoji: "📉", sim: "ph mode=titration", lesson: "electrolytic-dissociation",
+    title: t("Ten times weaker", "Տասն անգամ թույլ", "В десять раз слабее"),
+    task: t("The acid starts at pH 1. Add alkali until the H⁺ concentration is ten times lower: a pH between 2 and 2.1.", "Թթվի սկզբնական pH-ը 1 է։ Ավելացրո՛ւ ալկալի, մինչև H⁺ իոնների կոնցենտրացիան տասն անգամ նվազի՝ pH-ը լինի 2-ից 2,1։", "Сначала pH кислоты равен 1. Добавляй щёлочь, пока концентрация H⁺ не упадёт в десять раз: pH от 2 до 2,1."),
+    hint: t("It takes more than you expect: over 20 mL.", "Սպասածից ավելի շատ է պետք՝ 20 մլ-ից ավելի։", "Нужно больше, чем кажется: свыше 20 мл."),
+    why: t("One step on the pH scale is a factor of ten. About four fifths of the acid had to react to move just one step.", "pH-ի սանդղակի մեկ քայլը տասնապատիկ տարբերություն է։ Ընդամենը մեկ քայլի համար պետք է փոխազդեր թթվի մոտ չորս հինգերորդը։", "Один шаг шкалы pH — это разница в десять раз. Чтобы сдвинуться на один шаг, должно было прореагировать около четырёх пятых кислоты."),
+    solved: (v) => near(v.ph, 2.05, 0.1) /* what the screen rounds to 2–2.1 */,
+  },
+  {
+    id: "bread-from-air", subject: "chemistry", grade: 9, emoji: "🌾", sim: "balance set=ammonia", lesson: "nitrogen-ammonia",
+    title: t("Bread from the air", "Հաց օդից", "Хлеб из воздуха"),
+    task: t("Fertiliser begins with ammonia made from the nitrogen of the air. Balance its synthesis with the smallest whole numbers.", "Պարարտանյութը սկսվում է ամոնիակից, որն ստանում են օդի ազոտից։ Հավասարեցրո՛ւ դրա սինթեզն ամենափոքր ամբողջ թվերով։", "Удобрения начинаются с аммиака, который получают из азота воздуха. Уравняй его синтез наименьшими целыми числами."),
+    hint: t("N₂ gives two nitrogen atoms, so there are two NH₃. Count the hydrogen.", "N₂-ը տալիս է ազոտի երկու ատոմ, ուրեմն ստացվում է երկու NH₃։ Հաշվի՛ր ջրածինը։", "N₂ даёт два атома азота, значит, выйдет две NH₃. Посчитай водород."),
+    why: t("N₂ + 3H₂ → 2NH₃. This is the Haber process; a large part of the world's food depends on it.", "N₂ + 3H₂ → 2NH₃։ Սա Հաբերի գործընթացն է․ աշխարհի սննդի մեծ մասը կախված է դրանից։", "N₂ + 3H₂ → 2NH₃. Это процесс Габера; от него зависит большая часть мировой еды."),
+    solved: smallestBalance,
+  },
+  {
+    id: "rail-welding", subject: "chemistry", grade: 9, emoji: "🛤️", sim: "balance set=thermite", lesson: "metal-extraction",
+    title: t("Welding the rails", "Ռելսերի եռակցումը", "Сварка рельсов"),
+    task: t("Aluminium takes oxygen away from iron oxide, and molten iron joins the rails. Balance the equation with the smallest whole numbers.", "Ալյումինը երկաթի օքսիդից խլում է թթվածինը, և հալված երկաթը միացնում է ռելսերը։ Հավասարեցրո՛ւ հավասարումն ամենափոքր ամբողջ թվերով։", "Алюминий отнимает кислород у оксида железа, и расплавленное железо соединяет рельсы. Уравняй уравнение наименьшими целыми числами."),
+    hint: t("The oxygen already matches. Look at aluminium and iron.", "Թթվածինն արդեն հավասար է։ Նայի՛ր ալյումինին և երկաթին։", "Кислород уже сходится. Посмотри на алюминий и железо."),
+    why: t("2Al + Fe₂O₃ → Al₂O₃ + 2Fe. Aluminium is more active than iron. The reaction is extremely hot: only trained railway workers do it.", "2Al + Fe₂O₃ → Al₂O₃ + 2Fe։ Ալյումինն ավելի ակտիվ է, քան երկաթը։ Ռեակցիան չափազանց տաք է, և այն կատարում են միայն մասնագետները։", "2Al + Fe₂O₃ → Al₂O₃ + 2Fe. Алюминий активнее железа. Реакция чрезвычайно горячая, её проводят только обученные рабочие."),
+    solved: smallestBalance,
+  },
+  {
+    id: "blast-furnace", subject: "chemistry", grade: 9, emoji: "🏭", sim: "balance set=blast", lesson: "iron",
+    title: t("Inside the blast furnace", "Դոմնային վառարանի ներսում", "Внутри доменной печи"),
+    task: t("Carbon monoxide turns iron ore into iron. Balance the equation with the smallest whole numbers.", "Ածխածնի մոնօքսիդը երկաթի հանքաքարը վերածում է երկաթի։ Հավասարեցրո՛ւ հավասարումն ամենափոքր ամբողջ թվերով։", "Угарный газ превращает железную руду в железо. Уравняй уравнение наименьшими целыми числами."),
+    hint: t("Each CO can take away only one oxygen atom. How many are there in Fe₂O₃?", "Ամեն CO կարող է վերցնել թթվածնի միայն մեկ ատոմ։ Քանի՞սն է Fe₂O₃-ում։", "Каждая CO может забрать только один атом кислорода. Сколько их в Fe₂O₃?"),
+    why: t("Fe₂O₃ + 3CO → 2Fe + 3CO₂. Three CO molecules carry away three oxygen atoms.", "Fe₂O₃ + 3CO → 2Fe + 3CO₂։ CO-ի երեք մոլեկուլը տանում է թթվածնի երեք ատոմ։", "Fe₂O₃ + 3CO → 2Fe + 3CO₂. Три молекулы CO уносят три атома кислорода."),
+    solved: smallestBalance,
   },
 ];
 
