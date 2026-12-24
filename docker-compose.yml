@@ -18,7 +18,7 @@ services:
       - lessons-data:/data
 
   caddy:
-    image: caddy:2.8
+    image: caddy:2.11
     restart: unless-stopped
     ports:
       - "80:80"
@@ -26,6 +26,7 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      SITE_CERT: ${SITE_CERT:-domain}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

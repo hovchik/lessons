@@ -10,10 +10,10 @@ if errorlevel 1 (
 set "SERVER="
 set "DOMAIN="
 set /p "SERVER=Server IP address: "
-set /p "DOMAIN=Web address of the site (for example lessons.example.am): "
-if not defined SERVER set "DOMAIN="
-if not defined DOMAIN (
-  echo Both the IP address and the web address are needed.
+set /p "DOMAIN=Domain of the site, or just press Enter to use the IP address: "
+if not defined DOMAIN set "DOMAIN=%SERVER%"
+if not defined SERVER (
+  echo The server IP address is needed.
   pause
   exit /b 1
 )

@@ -2,7 +2,7 @@
 # One-time setup of a fresh Ubuntu 24.04 (or Debian 12) server. Run it as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/hovchik/lessons/main/deploy/setup.sh -o setup.sh
-#   bash setup.sh lessons.example.am
+#   bash setup.sh lessons.example.am     (or the server's IP address, if there is no domain yet)
 #
 # It installs security updates, Docker, a firewall and fail2ban, downloads the app to /opt/lessons,
 # makes the admin password, starts the site with HTTPS and turns on nightly backups.
@@ -30,9 +30,11 @@ fi
 DOMAIN=$(printf '%s' "$DOMAIN" | tr 'A-Z' 'a-z' | sed 's#^https\?://##; s#/.*##')
 printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' ||
   die "\"$DOMAIN\" does not look like a web address."
-# Caddy can't get an HTTPS certificate for a bare IP address, so the site would never open.
+# Without a domain the site can run on the server's IP address, with a certificate for the IP.
+SITE_CERT=domain
 if printf '%s' "$DOMAIN" | grep -Eq '^[0-9.]+$'; then
-  die "\"$DOMAIN\" is an IP address. Enter the site's domain instead, for example lessons.example.am."
+  printf '%s' "$DOMAIN" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || die "\"$DOMAIN\" is not a complete IP address."
+  SITE_CERT=ip
 fi
 
 say "Installing updates and tools"
@@ -95,6 +97,9 @@ if grep -q '^DOMAIN=' .env; then
 else
   echo "DOMAIN=$DOMAIN" >>.env
 fi
+# Which certificate deploy/Caddyfile asks for.
+sed -i '/^SITE_CERT=/d' .env
+echo "SITE_CERT=$SITE_CERT" >>.env
 # One app worker per core, leaving one core for Caddy and the database.
 if ! grep -q '^WEB_CONCURRENCY=' .env; then
   cores=$(nproc)

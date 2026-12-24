@@ -1,4 +1,25 @@
+{
+	# Browsers don't name the site when they open a bare IP address; answer with its certificate anyway.
+	default_sni {$DOMAIN}
+}
+
+(cert-domain) {
+	# Caddy's normal certificate.
+}
+
+(cert-ip) {
+	# Let's Encrypt gives certificates for IP addresses only as short-lived ones (6 days, renewed by Caddy).
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+}
+
 {$DOMAIN} {
+	# setup.sh sets SITE_CERT in .env: "ip" when the site has no domain.
+	import cert-{$SITE_CERT}
+
 	encode zstd gzip
 
 	# Nothing the app takes is bigger than this (an admin saving a whole lesson or exam).
