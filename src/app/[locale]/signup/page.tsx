@@ -14,7 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  if (await getCurrentUser()) redirect({ href: "/progress", locale });
+  const user = await getCurrentUser();
+  if (user) redirect({ href: user.role === "teacher" ? "/classes" : "/progress", locale });
   return (
     <div className="py-4 sm:py-10">
       <Suspense>

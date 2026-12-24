@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import { GRADES } from "@/lib/utils";
 
 export const inputClass = "mt-1 h-12 w-full rounded-[12px] border border-border bg-card px-3 text-base focus-visible:outline-primary";
 
@@ -20,8 +21,10 @@ export async function send(url: string, method: "POST" | "DELETE", body?: unknow
 
 export function CreateClassForm() {
   const t = useTranslations("classes");
+  const tt = useTranslations("teacher");
   const router = useRouter();
   const [name, setName] = useState("");
+  const [grade, setGrade] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -31,7 +34,7 @@ export function CreateClassForm() {
         e.preventDefault();
         setBusy(true);
         setError(null);
-        const r = await send("/api/classes", "POST", { name });
+        const r = await send("/api/classes", "POST", { name, grade: grade ? Number(grade) : null });
         setBusy(false);
         if (r.ok) {
           setName("");
@@ -42,6 +45,13 @@ export function CreateClassForm() {
       <div className="flex-1">
         <label htmlFor="class-name" className="block text-sm font-bold">{t("nameLabel")}</label>
         <input id="class-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("namePlaceholder")} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor="class-grade" className="block text-sm font-bold">{tt("grade")}</label>
+        <select id="class-grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass}>
+          <option value="">{tt("gradeNone")}</option>
+          {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
       </div>
       <Button type="submit" disabled={busy || !name.trim()}>
         <Plus className="size-5" aria-hidden="true" />
@@ -153,11 +163,17 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 2000);
         } catch {
-          // No clipboard (an old browser or a plain-http page): the text is on screen to copy by hand.
+          // No clipboard on a plain-http page (a site on a home computer): the old way still works there.
+          const box = Object.assign(document.createElement("textarea"), { value: text });
+          document.body.append(box);
+          box.select();
+          const ok = document.execCommand("copy");
+          box.remove();
+          if (!ok) return;
         }
+        setDone(true);
+        setTimeout(() => setDone(false), 2000);
       }}
       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-primary hover:bg-muted"
     >

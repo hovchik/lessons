@@ -7,9 +7,9 @@ import { getCurrentUser } from "@/server/user-auth";
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsed = z.object({ name: z.string().min(1).max(100) }).safeParse(await req.json().catch(() => null));
+  const parsed = z.object({ name: z.string().min(1).max(100), grade: z.number().int().min(1).max(12).nullable().optional() }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "name" }, { status: 400 });
-  const res = await createClass(user.id, parsed.data.name);
+  const res = await createClass(user.id, parsed.data.name, parsed.data.grade);
   if ("error" in res) return NextResponse.json(res, { status: 400 });
   return NextResponse.json(res);
 }

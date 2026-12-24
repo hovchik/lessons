@@ -1,10 +1,11 @@
-import { AlertTriangle, CalendarPlus, CheckCircle2, ClipboardList, RotateCcw, Swords, Trophy as TrophyIcon } from "lucide-react";
+import { AlertTriangle, CalendarPlus, CheckCircle2, ClipboardList, Megaphone, RotateCcw, Swords, Trophy as TrophyIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { QuestForm, RemoveWorkButton, SetWorkForm } from "./class-work-actions";
 import type { Trophy } from "@/content/trophies";
 import { Link } from "@/i18n/navigation";
 import { addDays, isoDay } from "@/lib/exam-plan";
 import { cn, pick } from "@/lib/utils";
+import { pupilPosts } from "@/server/class-posts";
 import { ownClasses } from "@/server/classes";
 import { classTrophies, classWork, getQuest, pupilWork, teachAgain, type Quest } from "@/server/classwork";
 import { myDuels } from "@/server/duels";
@@ -62,17 +63,41 @@ export async function SetWorkCard({ userId, kind, refId }: { userId: string; kin
   );
 }
 
-/** The pupil's card: what the teacher set and how the class quest is going. */
-export async function PupilWorkCard({ userId }: { userId: string }) {
-  const [{ classes, todo }, duels] = await Promise.all([pupilWork(userId), myDuels(userId)]);
+const POSTS_AT_HOME = 5;
+
+/** The teacher's messages and tasks, as a pupil sees them. */
+async function PupilPosts({ posts, all }: { posts: Awaited<ReturnType<typeof pupilPosts>>; all: boolean }) {
+  if (!posts.length) return null;
+  const [t, l] = await Promise.all([getTranslations("teacher"), getLocale()]);
+  const date = dayFormat(l);
+  return (
+    <div className="space-y-2">
+      <h3 className="flex items-center gap-2 font-extrabold"><Megaphone className="size-5 text-primary" aria-hidden="true" />{t("pupilTitle")}</h3>
+      <ul className="divide-y divide-border/70">
+        {posts.slice(0, all ? undefined : POSTS_AT_HOME).map((p) => (
+          <li key={p.id} className="py-3">
+            <p className="text-sm font-semibold text-muted-foreground">{p.className} · {date(p.createdAt.slice(0, 10))}{p.dueDay && <> · <b className="text-foreground">{t("task")}, {t("until", { day: date(p.dueDay) })}</b></>}</p>
+            <p className="whitespace-pre-line break-words">{p.text}</p>
+          </li>
+        ))}
+      </ul>
+      {!all && posts.length > POSTS_AT_HOME && <Link href="/classes" className="inline-flex min-h-11 items-center font-bold text-primary hover:underline">{t("allPosts")}</Link>}
+    </div>
+  );
+}
+
+/** The pupil's card: what the teacher wrote and set, and how the class quest is going. */
+export async function PupilWorkCard({ userId, allPosts = false }: { userId: string; allPosts?: boolean }) {
+  const [{ classes, todo }, duels, posts] = await Promise.all([pupilWork(userId), myDuels(userId), pupilPosts(userId)]);
   const invites = duels.filter((d) => d.state === "play").length;
   const shown = classes.filter((c) => c.quest || c.trophies.length);
-  if (!shown.length && !todo.length && !invites) return null;
+  if (!shown.length && !todo.length && !invites && !posts.length) return null;
   const [t, td, l] = await Promise.all([getTranslations("classwork"), getTranslations("duels"), getLocale()]);
   const date = dayFormat(l);
   return (
     <section aria-labelledby="class-work" className="clay space-y-5 p-5 sm:p-7">
       <h2 id="class-work" className="flex items-center gap-2 text-xl font-extrabold"><ClipboardList className="size-6 text-primary" aria-hidden="true" />{t("pupilTitle")}</h2>
+      <PupilPosts posts={posts} all={allPosts} />
       {/* No names here: the home page is kept for offline use, also on a shared device. */}
       {invites > 0 && (
         <Link href="/duels" className="flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-rose-50 px-4 py-2 font-bold text-rose-900 hover:underline">

@@ -18,14 +18,14 @@ export default async function ClassPupilPage({ params }: { params: Promise<{ loc
   if (!user) redirect({ href: `/login?next=/classes/${id}/${userId}`, locale });
   const [c, allowed] = await Promise.all([ownedClass(user!.id, id), canSeePupil(user!.id, id, userId)]);
   if (!c || !allowed) notFound();
-  const [t, tg, pupil] = await Promise.all([getTranslations("classes"), getTranslations("grade"), pupilName(userId)]);
+  const [t, tt, tg, pupil] = await Promise.all([getTranslations("classes"), getTranslations("teacher"), getTranslations("grade"), pupilName(userId)]);
   if (!pupil) notFound();
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
       <nav aria-label="Breadcrumb" className="text-sm font-semibold text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-2">
-          <li><Link href="/classes" className="inline-flex min-h-11 items-center hover:text-primary">{t("title")}</Link></li>
+          <li><Link href="/classes" className="inline-flex min-h-11 items-center hover:text-primary">{user!.role === "teacher" ? tt("portalTitle") : t("title")}</Link></li>
           <li aria-hidden="true">/</li>
           <li><Link href={`/classes/${c.id}`} className="inline-flex min-h-11 items-center hover:text-primary">{c.name}</Link></li>
         </ol>

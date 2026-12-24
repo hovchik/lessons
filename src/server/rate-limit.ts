@@ -28,6 +28,8 @@ export const LIMITS = {
   liveCreateUser: { max: 30, windowMs: 60 * MIN },
   /** Class codes tried by one account. */
   classJoinUser: { max: 30, windowMs: 15 * MIN },
+  /** Wrong passwords one Telegram chat gives one class bot. */
+  botPassChat: { max: 5, windowMs: 15 * MIN },
   /** Duels one pupil starts, and starts with the same classmate. */
   duelUser: { max: 10, windowMs: 24 * 60 * MIN },
   duelPair: { max: 3, windowMs: 24 * 60 * MIN },

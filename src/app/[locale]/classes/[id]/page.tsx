@@ -5,10 +5,17 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Link, redirect } from "@/i18n/navigation";
 import { CopyButton, DeleteClassButton } from "@/components/site/class-actions";
+import { ClassBot } from "@/components/site/class-bot";
+import { ClassPosts } from "@/components/site/class-posts";
+import { ClassPupils } from "@/components/site/class-pupils";
 import { DuelSwitch } from "@/components/site/duel-switch";
 import { TeacherWork } from "@/components/site/class-work";
+import { addDays, isoDay } from "@/lib/exam-plan";
 import { localShown } from "@/lib/questions";
 import { cn, pick } from "@/lib/utils";
+import { chatCount } from "@/server/bot";
+import { classPosts } from "@/server/class-posts";
+import { listPupils } from "@/server/class-pupils";
 import { classReport, ownedClass } from "@/server/classes";
 import { getCurrentUser } from "@/server/user-auth";
 
@@ -23,21 +30,26 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
   if (!user) redirect({ href: `/login?next=/classes/${id}`, locale });
   const c = await ownedClass(user!.id, id);
   if (!c) notFound();
+  const [tt, list, posts, chats] = await Promise.all([getTranslations("teacher"), listPupils(c.id), classPosts(c.id), chatCount(c.id)]);
   const [t, td, tg, l, report, h] = await Promise.all([getTranslations("classes"), getTranslations("duels"), getTranslations("grade"), getLocale(), classReport(c.id), headers()]);
   const joinUrl = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/classes?code=${c.code}`;
   const dateFmt = new Intl.DateTimeFormat(l, { day: "numeric", month: "short" });
   const seen = (s: string | null) => (s ? dateFmt.format(new Date(s.includes("T") ? s : `${s.replace(" ", "T")}Z`)) : "–");
+  const today = isoDay(new Date());
+  const dueFmt = new Intl.DateTimeFormat(l, { day: "numeric", month: "short", timeZone: "UTC" });
+  const bot = c.botName && c.botPass ? { name: c.botName, pass: c.botPass, chats, down: c.botDown } : null; // never the token: this goes to the browser
+  const invite = bot && { subject: tt("inviteSubject", { name: c.name }), body: tt("inviteBody", { name: c.name, link: `https://t.me/${bot.name}?start=${bot.pass}`, pass: bot.pass }) };
   const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
       <nav aria-label="Breadcrumb" className="text-sm font-semibold text-muted-foreground">
-        <Link href="/classes" className="inline-flex min-h-11 items-center hover:text-primary">{t("title")}</Link>
+        <Link href="/classes" className="inline-flex min-h-11 items-center hover:text-primary">{user!.role === "teacher" ? tt("portalTitle") : t("title")}</Link>
       </nav>
       <header className="clay flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
           <h1 className="text-2xl font-black sm:text-4xl">{c.name}</h1>
-          <p className="mt-1 text-muted-foreground">{t("pupils", { n: report.pupils.length })}</p>
+          <p className="mt-1 text-muted-foreground">{c.grade ? `${tg("title", { grade: c.grade })} · ` : ""}{t("pupils", { n: report.pupils.length })}</p>
         </div>
         <div className="rounded-[var(--radius)] bg-muted p-4 text-center">
           <p className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground">{t("codeLabel")}</p>
@@ -45,6 +57,15 @@ export default async function ClassPage({ params }: { params: Promise<{ locale: 
           <CopyButton text={joinUrl} label={t("copyJoinLink")} />
         </div>
       </header>
+
+      <ClassPosts
+        classId={c.id}
+        posts={posts.map((p) => ({ id: p.id, kind: p.kind, text: p.text, date: dateFmt.format(new Date(p.createdAt)), due: p.dueDay && dueFmt.format(new Date(`${p.dueDay}T00:00:00Z`)) }))}
+        today={today}
+        due={addDays(today, 7)}
+      />
+      <ClassPupils classId={c.id} code={c.code} pupils={list} members={report.pupils.map(({ userId, displayName, username }) => ({ userId, displayName, username }))} invite={invite} />
+      <ClassBot classId={c.id} bot={bot} invite={invite && invite.body} />
 
       {report.pupils.length === 0 ? (
         <section className="clay p-6 text-center sm:p-10">
