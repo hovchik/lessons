@@ -39,6 +39,12 @@ netcup emails the IP address and root password.
 
 ## 2. Get a domain and point it at the server
 
+**No domain yet?** Skip this step and use the server's IP address: in `Deploy.bat` press Enter at the
+domain question, or run `bash setup.sh SERVER-IP`. The site opens at `https://SERVER-IP` with a valid
+certificate (renewed every few days by itself). When you have a domain, do this step and run the
+setup again with it. The database and passwords stay, but the IP address then stops opening the site and
+pupils have to log in again and save their offline lessons again at the new address.
+
 Buy a domain at any registrar (a `.am` domain at an Armenian registrar, or a `.com`/`.org`
 anywhere). In the registrar's DNS settings add:
 
