@@ -144,6 +144,18 @@ Read the new files over, then `npm run content:check && npm run db:seed`.
 - **Classes** (`/classes`): any account can open a class and give pupils its 6-letter code. The class page
   shows each pupil's last 7 days and the questions several of them got wrong, with a report per pupil.
   Pupils can leave; the teacher can remove a pupil or delete the class.
+- **Teachers** register at `/signup/teacher` with their first class, its children and a parent's email for each
+  child; after login they land on `/classes`, which is their portal. The class page has the list of children (who
+  has joined, their progress, an invitation to the parent) and a box for messages and tasks to the whole class.
+  Pupils join with the class code; an account with the same name as a child on the list is linked to it.
+- **Class bot**: each class can have its own Telegram bot. The teacher makes it in @BotFather (`/newbot`) and pastes
+  its token on the class page. Parents and pupils send the bot `/start` and the class's bot password, then get
+  every new message and task; `/stop` ends it. "New password" disconnects everyone, to shut one person out.
+  The server asks Telegram for news itself (`src/server/bot.ts`), so it needs to reach `api.telegram.org`, but
+  no domain or open port.
+- **What is stored about families**: children's names and parent emails (`class_pupils`, shown only to the class's
+  teacher) and Telegram chat numbers (`bot_chats`). Deleting the class or the teacher's account deletes them.
+  Bot tokens are in the database unencrypted, so backups hold them too: keep backups private.
 - **Parent link**: on the same page a pupil can make a read-only link to their progress for a parent.
   Making a new one or turning it off stops the old one.
 - **Offline**: a service worker (`public/sw.js`, production builds only) keeps every lesson that was opened,

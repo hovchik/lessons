@@ -150,7 +150,7 @@ export const users = sqliteTable(
     grade: integer("grade"),
     /** Preferred UI language (en | hy | ru). */
     locale: text("locale").notNull().default("en"),
-    /** student (the only role for now; admins use the separate admin login). */
+    /** student, or teacher for accounts made on the teacher sign-up page (their home is /classes). Any account may own a class; admins use the separate admin login. */
     role: text("role").notNull().default("student"),
     disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at")
@@ -628,6 +628,15 @@ export const classes = sqliteTable(
     code: text("code").notNull().unique(),
     /** Whether classmates may duel, and so see each other's names (src/server/duels.ts). The teacher turns it on. */
     duels: integer("duels", { mode: "boolean" }).notNull().default(false),
+    /** 1..12; optional. */
+    grade: integer("grade"),
+    /** The class's own Telegram bot (src/server/bot.ts). The token is a secret: never send it to a browser or a log. */
+    botToken: text("bot_token").unique(),
+    botName: text("bot_name"),
+    /** What parents and pupils type to the bot to get the class's messages. */
+    botPass: text("bot_pass"),
+    /** Telegram refuses the token (revoked, or the bot was deleted): the teacher has to connect again. */
+    botDown: integer("bot_down", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -649,6 +658,56 @@ export const classMembers = sqliteTable(
       .default(sql`(current_timestamp)`),
   },
   (t) => [primaryKey({ columns: [t.classId, t.userId] }), index("class_members_user").on(t.userId)],
+);
+
+/** The teacher's own list of children, with a parent's email; only the class owner may read it (src/server/class-pupils.ts). */
+export const classPupils = sqliteTable(
+  "class_pupils",
+  {
+    id: text("id").primaryKey(),
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    parentEmail: text("parent_email").notNull(),
+    /** The child's account, once it has joined the class. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("class_pupils_class_user").on(t.classId, t.userId)],
+);
+
+/** A message or a task in the teacher's own words, for the site and the class bot (src/server/class-posts.ts). */
+export const classPosts = sqliteTable(
+  "class_posts",
+  {
+    /** Never reused, so bot_chats.last_post_id can count on it. */
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["message", "task"] }).notNull(),
+    text: text("text").notNull(),
+    /** Tasks only. */
+    dueDay: text("due_day"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("class_posts_class").on(t.classId, t.id)],
+);
+
+/** A Telegram chat that gave the class bot its password. Posts after `lastPostId` are still to be sent to it. */
+export const botChats = sqliteTable(
+  "bot_chats",
+  {
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    chatId: text("chat_id").notNull(),
+    lastPostId: integer("last_post_id").notNull(),
+    joinedAt: text("joined_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.chatId] })],
 );
 
 /** An experiment mission (src/content/missions.ts) a pupil has solved. */

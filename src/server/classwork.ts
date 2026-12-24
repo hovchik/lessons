@@ -18,7 +18,7 @@ export const QUEST_GOAL = { min: 10, max: 5000 };
 export const MISSION_WORTH = 5;
 export const MAX_WORK = 30;
 const SMALL_CLASS = 5;
-const MAX_DUE_DAYS = 90;
+export const MAX_DUE_DAYS = 90;
 
 // ---- Quests ----
 
@@ -115,7 +115,7 @@ export async function classTrophies(classId: string) {
 export type WorkItem = { id: string; kind: AssignmentKind; refId: string; dueDay: string; redo: boolean; title: I18nText; href: string };
 type Who = { userId: string; displayName: string };
 
-function validDay(day: string) {
+export function validDay(day: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`)) && isoDay(new Date(`${day}T00:00:00Z`)) === day;
 }
 

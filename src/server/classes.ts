@@ -25,16 +25,16 @@ const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const DAY = 24 * 60 * 60 * 1000;
 
 export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-const newCode = () => Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+export const newCode = (length = 6) => Array.from({ length }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
-export async function createClass(ownerId: string, name: string) {
+export async function createClass(ownerId: string, name: string, grade: number | null = null) {
   const db = await getDb();
   const clean = cleanText(name, 60);
   if (!clean) return { error: "name" as const };
   const owned = await db.select({ n: sql<number>`count(*)` }).from(schema.classes).where(eq(schema.classes.ownerId, ownerId)).get();
   if (Number(owned?.n ?? 0) >= MAX_CLASSES) return { error: "limit" as const };
   for (let i = 0; i < 5; i++) {
-    const row = { id: newId(), ownerId, name: clean, code: newCode() };
+    const row = { id: newId(), ownerId, name: clean, grade, code: newCode() };
     const res = await db.insert(schema.classes).values(row).onConflictDoNothing().run();
     if (res.rowsAffected) return { class: row };
   }
@@ -48,8 +48,23 @@ export async function joinClass(userId: string, code: string) {
   if (c.ownerId === userId) return { error: "own" as const };
   const n = await db.select({ n: sql<number>`count(*)` }).from(schema.classMembers).where(eq(schema.classMembers.classId, c.id)).get();
   if (Number(n?.n ?? 0) >= MAX_MEMBERS) return { error: "full" as const };
-  await db.insert(schema.classMembers).values({ classId: c.id, userId }).onConflictDoNothing().run();
+  const added = await db.insert(schema.classMembers).values({ classId: c.id, userId }).onConflictDoNothing().run();
+  if (added.rowsAffected) await linkByName(c.id, (await pupilName(userId))?.displayName ?? "");
   return { class: { id: c.id, name: c.name } };
+}
+
+/** Links a child on the teacher's list to the account of that name in the class, when there is one free of each; the teacher sorts out the rest. */
+export async function linkByName(classId: string, name: string) {
+  const db = await getDb();
+  const cp = schema.classPupils, cm = schema.classMembers, u = schema.users;
+  const [children, members] = await Promise.all([
+    db.select({ id: cp.id, name: cp.name, userId: cp.userId }).from(cp).where(eq(cp.classId, classId)).all(),
+    db.select({ id: u.id, name: u.displayName }).from(cm).innerJoin(u, eq(u.id, cm.userId)).where(eq(cm.classId, classId)).all(),
+  ]);
+  const same = (x: { name: string }) => x.name.toLowerCase() === name.toLowerCase();
+  const linked = new Set(children.map((c) => c.userId));
+  const child = children.filter((c) => !c.userId && same(c)), member = members.filter((m) => !linked.has(m.id) && same(m));
+  if (child.length === 1 && member.length === 1) await db.update(cp).set({ userId: member[0].id }).where(eq(cp.id, child[0].id)).run();
 }
 
 /** The pupil leaves, or the owner removes them. */
@@ -59,6 +74,8 @@ export async function removeMember(actorId: string, classId: string, userId: str
   if (!c || (actorId !== userId && actorId !== c.ownerId)) return false;
   await getQuest(classId); // writes down a win this pupil helped to reach
   await db.delete(schema.classMembers).where(and(eq(schema.classMembers.classId, classId), eq(schema.classMembers.userId, userId))).run();
+  const cp = schema.classPupils;
+  await db.update(cp).set({ userId: null }).where(and(eq(cp.classId, classId), eq(cp.userId, userId))).run();
   const d = schema.duels;
   await db.delete(d).where(and(eq(d.classId, classId), or(eq(d.fromId, userId), eq(d.toId, userId)))).run();
   return true;
@@ -83,7 +100,7 @@ export async function ownClasses(ownerId: string) {
   const db = await getDb();
   const cm = schema.classMembers;
   return db
-    .select({ id: schema.classes.id, name: schema.classes.name, code: schema.classes.code, members: sql<number>`(select count(*) from ${cm} where ${cm.classId} = ${schema.classes.id})` })
+    .select({ id: schema.classes.id, name: schema.classes.name, grade: schema.classes.grade, code: schema.classes.code, members: sql<number>`(select count(*) from ${cm} where ${cm.classId} = ${schema.classes.id})` })
     .from(schema.classes)
     .where(eq(schema.classes.ownerId, ownerId))
     .orderBy(asc(schema.classes.createdAt))

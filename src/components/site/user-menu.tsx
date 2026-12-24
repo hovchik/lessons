@@ -8,7 +8,7 @@ import { logOut } from "@/components/site/offline-support";
 import { cn } from "@/lib/utils";
 import { useLiveUser } from "./live-user";
 
-type Props = { user: { displayName: string } | null; className?: string };
+type Props = { user: { displayName: string; role: string } | null; className?: string };
 
 /** Header link to Daily Review with the number of questions ready; follows answers live. */
 export function ReviewNavLink() {
@@ -43,7 +43,7 @@ export function UserMenu({ user, className }: Props) {
   }
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Link href="/progress" className="clay-sm clay-press inline-flex h-11 max-w-[32vw] items-center gap-2 px-3 text-sm font-bold sm:max-w-48" title={t("progress")}>
+      <Link href={user.role === "teacher" ? "/classes" : "/progress"} className="clay-sm clay-press inline-flex h-11 max-w-[32vw] items-center gap-2 px-3 text-sm font-bold sm:max-w-48" title={user.role === "teacher" ? undefined : t("progress")}>
         {streak && streak.days > 0 ? (
           <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-black tabular-nums", streak.todayDone ? "text-orange-600" : "text-muted-foreground")} title={tm("streak", { n: streak.days })}>
             <Flame className="size-4" aria-hidden="true" />
