@@ -161,6 +161,8 @@ export const users = sqliteTable(
     weeklyGoal: integer("weekly_goal").notNull().default(5),
     /** The pupil's drawn character (src/content/character.ts); null until they make one. */
     character: text("character", { mode: "json" }).$type<Look>(),
+    /** The newest class post the pupil has read; later ones count on the header's bell (src/server/class-posts.ts). */
+    seenPostId: integer("seen_post_id").notNull().default(0),
   },
   (t) => [index("users_created").on(t.createdAt)],
 );

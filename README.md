@@ -147,6 +147,8 @@ Read the new files over, then `npm run content:check && npm run db:seed`.
 - **Teachers** register at `/signup/teacher` with their first class, its children and a parent's email for each
   child; after login they land on `/classes`, which is their portal. The class page has the list of children (who
   has joined, their progress, an invitation to the parent) and a box for messages and tasks to the whole class.
+  A new message or task reaches pupils' open pages within about 5 seconds: a card, and a red count on the bell in the
+  header until they open `/classes`.
   Pupils join with the class code; an account with the same name as a child on the list is linked to it.
 - **Class bot**: each class can have its own Telegram bot. The teacher makes it in @BotFather (`/newbot`) and pastes
   its token on the class page. Parents and pupils send the bot `/start` and the class's bot password, then get

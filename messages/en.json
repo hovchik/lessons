@@ -20,7 +20,9 @@
     "account": "Account",
     "review": "Review",
     "play": "Play",
-    "schedule": "My schedule"
+    "schedule": "My schedule",
+    "messages": "Messages from your teacher",
+    "messagesNew": "Messages from your teacher, new: {n}"
   },
   "home": {
     "heroTitle": "Learn every subject, from grade 1 to 12",

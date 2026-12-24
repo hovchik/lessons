@@ -13,6 +13,9 @@ export const useLiveUser = () => useContext(Ctx);
 /** After this long in the background, coming back re-reads the page (another device may have moved on). */
 const AWAY_MS = 60_000;
 
+/** How soon a teacher's message reaches an open page. shortcut: every pupil in a class asks this often, move to server push when thousands are online at once. */
+const POSTS_MS = 5_000;
+
 /**
  * Wraps the site so the header, tab bar and page follow the pupil's actions
  * without a reload. The layout renders it with the server's numbers; after a
@@ -21,7 +24,8 @@ const AWAY_MS = 60_000;
  * refresh, in which case the refresh runs when the session ends or the pupil
  * moves on. It also catches up after back/forward navigation (which Next
  * serves from its cache), a page restored from the browser's cache, a change
- * made in another tab, and a return to the tab after a while away.
+ * made in another tab, and a return to the tab after a while away. For a pupil
+ * in a class it also keeps asking for the teacher's new messages.
  */
 export function LiveUserProvider({ initial, children }: { initial: LiveUser | null; children: ReactNode }) {
   const router = useRouter();
@@ -84,6 +88,37 @@ export function LiveUserProvider({ initial, children }: { initial: LiveUser | nu
       }),
     [sync],
   );
+
+  const inClass = !!live?.posts;
+  const shownPosts = useRef("");
+  useEffect(() => {
+    shownPosts.current = JSON.stringify(live?.posts ?? null);
+  }, [live]);
+  useEffect(() => {
+    if (!inClass) return;
+    let stopped = false;
+    let next: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      const n = pulls.current;
+      try {
+        const res = await fetch("/api/me/posts", { cache: "no-store" });
+        const { posts } = (await res.json()) as Pick<LiveUser, "posts">;
+        // A pull that started meanwhile knows better: the pupil may just have read them.
+        if (!stopped && res.ok && n === pulls.current && JSON.stringify(posts) !== shownPosts.current) {
+          setLive((l) => l && { ...l, posts });
+          refresh();
+        }
+      } catch {
+        // Offline: the next check catches up.
+      }
+      if (!stopped) next = setTimeout(check, POSTS_MS);
+    };
+    next = setTimeout(check, POSTS_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(next);
+    };
+  }, [inClass, refresh]);
 
   useEffect(() => onReleased(() => pending.current && refresh()), [refresh]);
 

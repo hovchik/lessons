@@ -8,11 +8,13 @@ import { onChanged } from "@/lib/live";
 import { alarmsBetween, GRACE_MS, type Alarm, type Entry, type Reminder } from "@/lib/schedule";
 import { pick } from "@/lib/utils";
 import type { I18nText } from "@/server/db/schema";
+import { useLiveUser } from "./live-user";
 
 /**
  * Shows the pupil's reminders when their time comes, on whatever page of the
  * app is open: a card in the corner, and (if they allowed notifications) a
- * system notification when the tab is in the background.
+ * system notification when the tab is in the background. A new message from
+ * the pupil's teacher is shown the same way.
  *
  * The browser decides when a reminder is due, from its own clock, because the
  * times are wall-clock times in the pupil's zone. Nothing can fire while the
@@ -61,13 +63,14 @@ export async function showSystemNotification(title: string, body: string, tag: s
   }
 }
 
-type Toast = { key: string; title: string; body: string };
+type Toast = { key: string; title: string; body: string; post?: boolean };
 /** What /api/schedule answers: the classes, the reminders and the names of the subjects the classes use. */
 type Schedule = { entries: Entry[]; reminders: Reminder[]; names: Record<string, I18nText> };
 
 /** `account` is the signed-in user's id (null for a guest), so a change of account starts the watcher afresh. */
 export function ReminderWatcher({ account }: { account: string | null }) {
   const t = useTranslations("schedule");
+  const tt = useTranslations("teacher");
   const locale = useLocale();
   const data = useRef<Schedule | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -136,12 +139,14 @@ export function ReminderWatcher({ account }: { account: string | null }) {
     }
   }, [check]);
 
+  // On its own, because a page refresh renews `t` and so runs the effect below again: the cards must survive that.
+  useEffect(() => setToasts([]), [account]);
+
   useEffect(() => {
-    // Signed out, or another account signed in on this device: forget what was read and what is showing.
+    // Signed out, or another account signed in on this device: forget what was read.
     generation.current++;
     data.current = null;
     clearTimeout(timer.current);
-    setToasts([]);
     if (!account) return;
     void load();
     const off = onChanged((change) => change.schedule && void load());
@@ -159,6 +164,18 @@ export function ReminderWatcher({ account }: { account: string | null }) {
     };
   }, [account, load, check]);
 
+  // Only what arrives while the app is open: older unread messages just have the bell's flag.
+  const latest = useLiveUser()?.posts?.latest;
+  const known = useRef<{ account: string | null; id: number }>(undefined);
+  useEffect(() => {
+    const before = known.current?.account === account ? known.current.id : null;
+    known.current = { account, id: Math.max(before ?? 0, latest?.id ?? 0) };
+    if (before === null || !latest || latest.id <= before) return;
+    const toast = { key: `post-${latest.id}`, title: latest.className, body: latest.text, post: true };
+    setToasts((list) => [...list, toast].slice(-MAX_TOASTS));
+    if (document.visibilityState !== "visible") void showSystemNotification(toast.title, toast.body, toast.key, `/${locale}/classes`);
+  }, [account, latest, locale]);
+
   if (!toasts.length) return null;
   const drop = (key: string) => setToasts((list) => list.filter((x) => x.key !== key));
   return (
@@ -170,9 +187,9 @@ export function ReminderWatcher({ account }: { account: string | null }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-extrabold leading-snug">{x.title}</p>
-            <p className="text-sm text-muted-foreground">{x.body}</p>
-            <Link href="/schedule" onClick={() => drop(x.key)} className="mt-1 inline-flex min-h-9 items-center text-sm font-bold text-primary hover:underline">
-              {t("toastOpen")}
+            <p className="line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{x.body}</p>
+            <Link href={x.post ? "/classes" : "/schedule"} onClick={() => drop(x.key)} className="mt-1 inline-flex min-h-9 items-center text-sm font-bold text-primary hover:underline">
+              {x.post ? tt("allPosts") : t("toastOpen")}
             </Link>
           </div>
           <button type="button" onClick={() => drop(x.key)} aria-label={t("toastDismiss")} className="grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted">
