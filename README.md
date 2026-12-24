@@ -46,6 +46,8 @@ Admin panel: <http://localhost:3000/admin> (password from `ADMIN_PASSWORD`).
 
 ## Deploying to a server
 
+On Windows, double-click `Deploy.bat` to install the app on a new Ubuntu server (it asks for the
+server's IP address and your domain). By hand,
 `docker compose up -d --build` runs the app behind Caddy (automatic HTTPS) with the database in a
 Docker volume. Step-by-step setup, backups, updates and sizing: [deploy/README.md](deploy/README.md).
 

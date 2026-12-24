@@ -13,19 +13,29 @@ the server work:
 
 ## 1. Buy a server
 
-A 4-core / 8 GB VPS in Germany, Austria or the Netherlands is plenty for a school (about 250
-pupils clicking at once per core; see the capacity report). From Armenia these are 55–75 ms away.
+A 4-core / 8 GB VPS in Germany, Austria or the Netherlands is plenty for a school (roughly 250
+pupils clicking at once per app worker; load tests gave about 45 pages a second for each). From Armenia these are 55–75 ms away.
 
-Recommended: **netcup VPS 1000 G12.5** (4 cores, 8 GB, 128 GB, unlimited traffic, no setup fee).
-Late 2026 price: about €10.35 a month before VAT on a 24-month contract, €12.18 on 12 months,
-about €14 month to month; VAT is added for EU customers. Choose:
+Give the app a server of its own. `setup.sh` changes the firewall and needs ports 80 and 443, so never
+run it (or `Deploy.bat`) on a server that already hosts another site.
 
-- Operating system: **Ubuntu 24.04**
-- Location: "No preference Europe" (free) or Nuremberg/Vienna
-- Network: IPv4 + IPv6
+Recommended: **Hetzner Cloud CX33** (4 cores, 8 GB, 80 GB, 20 TB traffic). December 2026 price: €8.99
+a month before VAT, plus about €0.50 for IPv4; billed by the hour, no contract. In the
+[Hetzner console](https://console.hetzner.cloud) make a project, press **Add Server** and choose:
 
-netcup emails the server's **IP address** and **root password**. The 2-core / 4 GB VPS 500 also
-works for a start (a few hundred pupils); building a new version is slower on it.
+- Location: Germany or Finland
+- Image: **Ubuntu 24.04**
+- Type: Cost-Optimized, **CX33**
+- Networking: IPv4 + IPv6
+- SSH key: add yours if you have one, and you log in without a password. Without a key, Hetzner emails
+  the **root password**; log in once with `ssh root@SERVER-IP` before step 3, in case it asks you to
+  choose a new one.
+
+The console shows the server's **IP address**.
+
+If CX33 is sold out: **netcup VPS 1000 G12.5** (4 cores, 8 GB, 128 GB). December 2026 price with 19% VAT:
+€14.50 a month on a 12-month contract. Choose Ubuntu 24.04, "No preference Europe" and IPv4 + IPv6;
+netcup emails the IP address and root password.
 
 ## 2. Get a domain and point it at the server
 
@@ -42,7 +52,10 @@ take from a few minutes to a few hours.
 
 ## 3. Run the setup script
 
-From Windows open **PowerShell** (macOS: Terminal) and log in with the root password:
+**Windows, one click:** double-click `Deploy.bat` in the project folder. It asks for the server's IP
+address, your domain and the root password (not asked if you use an SSH key), then does everything below by itself.
+
+**By hand:** from Windows open **PowerShell** (macOS: Terminal) and log in (with the root password or your SSH key):
 
 ```sh
 ssh root@SERVER-IP
@@ -103,7 +116,8 @@ not survive losing the server, so keep copies elsewhere too, with one or more of
 
 - **Download to your computer** (PowerShell, any time; asks for the root password):
   `scp "root@SERVER-IP:/opt/lessons/backups/*.db" .`
-- **Server snapshots** in the netcup control panel (SCP → your server → Snapshots) before big changes.
+- **Server snapshots** before big changes: Hetzner console → your server → Snapshots (netcup: SCP → your
+  server → Snapshots). Hetzner's automatic **Backups** cost 20% of the server price.
 - **Automatic off-site copy** with [rclone](https://rclone.org) to cloud storage (Google Drive,
   Backblaze B2, any S3 storage): `apt install rclone`, `rclone config` to add a remote (for
   example `gdrive`), then add `BACKUP_REMOTE=gdrive:lessons-backups` to `/opt/lessons/.env`. Each
@@ -141,3 +155,47 @@ version: `update.sh` printed "Now running: <code>" before it updated; run
 `WEB_CONCURRENCY` in `.env` sets how many app workers run. `setup.sh` sets it to one less than
 the number of cores (3 on a 4-core server, 1 on 2 cores). After a change run `docker compose up -d`. All workers share the
 database, live class quizzes included, so a pupil can land on any of them.
+
+## Growing: more pupils than the server can handle
+
+Get a bigger server, not a second one: the database is one file on the server's disk, so two servers
+would each have their own pupils. Hetzner prices in December 2026, before VAT:
+
+| Server | Cores / memory | Per month | Pupils clicking at once (estimate) |
+| --- | --- | --- | --- |
+| CX33 | 4 / 8 GB | €8.99 | 750 |
+| CX43 | 8 / 16 GB | €16.49 | 1,700 |
+| CX53 | 16 / 32 GB | €29.99 | 3,700 |
+
+Only up to 3 workers were load tested; the larger numbers assume the same speed per worker. It is time
+to move when `docker stats` shows the app near its limit in busy hours (100% is one core).
+
+**On Hetzner, resize the same server** (the site is offline for a few minutes):
+
+1. `cd /opt/lessons && ./deploy/backup.sh before-resize`, then `poweroff`.
+2. In the console: your server → **Rescale**, pick the bigger type, then start the server. Choose to
+   keep the current disk size: the app needs little space, a bigger disk needs its partition enlarged
+   by hand, and you could not go back to a smaller type.
+3. In `/opt/lessons/.env` set `WEB_CONCURRENCY` to one less than the number of cores, then run
+   `docker compose up -d`.
+
+**To move to a new server** (another provider, or the type you want can't be picked under Rescale):
+
+1. Set up the new server as in step 3, with the same domain. It warns that the domain still points at the
+   old server; that is expected.
+2. On the old server run `docker compose stop caddy`, so nobody's work is lost during the move, then
+   `./deploy/backup.sh move`.
+3. Copy the backup and the secrets through your computer (PowerShell):
+
+   ```sh
+   scp "root@OLD-IP:/opt/lessons/backups/*-move.db" move.db
+   scp root@OLD-IP:/opt/lessons/.env.production env.production
+   scp move.db root@NEW-IP:/opt/lessons/move.db
+   scp env.production root@NEW-IP:/opt/lessons/.env.production
+   ```
+
+4. On the new server: `cd /opt/lessons && docker compose up -d && ./deploy/wait-ready.sh && ./deploy/restore.sh move.db`.
+   The old admin password works again, and pupils stay logged in.
+5. Change the domain's A record (and AAAA, if you made one) to the new address, then run
+   `docker compose restart caddy` on the new server so it gets its certificate. Check the site, delete
+   `move.db` and `env.production` from your computer, and only then cancel the old server.
