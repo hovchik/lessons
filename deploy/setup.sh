@@ -30,6 +30,10 @@ fi
 DOMAIN=$(printf '%s' "$DOMAIN" | tr 'A-Z' 'a-z' | sed 's#^https\?://##; s#/.*##')
 printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' ||
   die "\"$DOMAIN\" does not look like a web address."
+# Caddy can't get an HTTPS certificate for a bare IP address, so the site would never open.
+if printf '%s' "$DOMAIN" | grep -Eq '^[0-9.]+$'; then
+  die "\"$DOMAIN\" is an IP address. Enter the site's domain instead, for example lessons.example.am."
+fi
 
 say "Installing updates and tools"
 export DEBIAN_FRONTEND=noninteractive
