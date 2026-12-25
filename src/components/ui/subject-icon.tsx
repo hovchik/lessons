@@ -21,6 +21,12 @@ import {
   Telescope,
   Users,
   Wrench,
+  BookHeart,
+  TrafficCone,
+  MountainSnow,
+  HeartPulse,
+  PiggyBank,
+  ShieldCheck,
   type LucideProps,
 } from "lucide-react";
 
@@ -47,6 +53,12 @@ const ICONS: Record<string, React.ComponentType<LucideProps>> = {
   Telescope,
   Users,
   Wrench,
+  BookHeart,
+  TrafficCone,
+  MountainSnow,
+  HeartPulse,
+  PiggyBank,
+  ShieldCheck,
 };
 
 export function SubjectIcon({ name, ...props }: { name: string } & LucideProps) {

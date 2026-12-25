@@ -124,7 +124,7 @@ export function ExamRunner({
               ))}
             </dl>
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">{t("scaleNote")}</p>
+          {scale !== "pass" && <p className="mt-4 text-xs text-muted-foreground">{t("scaleNote")}</p>}
           {saved === "failed" && <NotSaved text={t("notSaved")} retry={t("saveAgain")} onRetry={saveResult} />}
           {(saved === "now" || saved === "later") && (
             <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-success">

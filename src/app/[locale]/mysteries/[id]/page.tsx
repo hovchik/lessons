@@ -24,7 +24,7 @@ export default async function MysteryPage({ params }: { params: Params }) {
     <div className="mx-auto max-w-5xl space-y-5 subject-violet">
       <nav aria-label="Breadcrumb" className="text-sm font-semibold text-muted-foreground"><Link href="/mysteries" className="inline-flex min-h-11 items-center hover:text-primary">{t("title")}</Link></nav>
       <h1 className="flex items-center gap-3 text-2xl font-black sm:text-4xl"><span aria-hidden="true">{m.emoji}</span>{pick(m.title, locale)}</h1>
-      <MysteryPlay key={id} id={id} />
+      <MysteryPlay key={id} story={m} />
     </div>
   );
 }

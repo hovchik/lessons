@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, clamp, Controls, fmt, Note, Readouts, reducedMotion, Slider, Stage, useFrames } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Note, Readouts, reducedMotion, Slider, Stage, useFrames, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { Ball, Block } from "../mech/draw";
 import { useSettle } from "../physics-kit";
@@ -113,6 +113,7 @@ function Buoyancy({ spec, lang }: SimProps) {
   const V = vol / 1e6;
   const P = rb * V * g;
   const floats = rb < rl;
+  useSimReport({ material: mat, floats });
   const frac = floats ? rb / rl : 1;
   const side = Math.cbrt(vol) * 4; // px, 4 px to a cm
   const bottom = 176, wide = 220, rest = 84; // the tank and the level without the block

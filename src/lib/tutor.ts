@@ -62,7 +62,8 @@ export function secrets(shown: Shown<string>, key: Key<string>): string[] {
     case "number":
       return [String(key.answer)];
     case "gap":
-      return key.accepted;
+      // Alternatives are written "is|'s".
+      return key.accepted.flatMap((a) => a.split("|"));
     // An order or a matching can't be given away by one word; the system prompt keeps those hints general.
     default:
       return [];

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, clamp, Controls, fmt, Note, PlayBar, rad, Readouts, reducedMotion, Slider, Stage, Toggle, useClock, useFrames, useStepper } from "../kit";
+import { Arrow, Choice, clamp, Controls, fmt, Note, PlayBar, rad, Readouts, reducedMotion, Slider, Stage, Toggle, useClock, useFrames, useStepper, useSimReport } from "../kit";
 import { L, t, un } from "../labels";
 import { Ball, Block, Shadow } from "../mech/draw";
 import { Coil, Outdoors, Rope, Tyre, useSettle, type World } from "../physics-kit";
@@ -219,6 +219,7 @@ function Resultant({ spec, lang }: SimProps) {
   const p2 = { x: o.x + f2 * k * cos, y: o.y - f2 * k * sin };
   const r = { x: p1.x + p2.x - o.x, y: p1.y + p2.y - o.y };
   const R = Math.hypot(r.x - o.x, r.y - o.y) / k;
+  useSimReport({ f1, f2, r: R });
   const N = L(U.N, lang);
   return (
     <ArtFrame kind="experiment" title={L(W.resultant, lang)} body={spec.body || L(W.resultantHint, lang)}>

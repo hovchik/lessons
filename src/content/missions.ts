@@ -1,4 +1,6 @@
-import type { I18nText } from "./types";
+import { GRADES_1_3 } from "./missions/grades-1-3";
+import { GRADES_4_7 } from "./missions/grades-4-7";
+import { near, t, type Mission, type SimValues } from "./missions/types";
 
 /**
  * Experiment missions: a goal to reach in one of the simulations. The simulation reports its
@@ -6,30 +8,11 @@ import type { I18nText } from "./types";
  * goal is the physics and not the text on screen. It runs in the browser: a mission earns no
  * points, only a tick and a little for the class quest.
  */
-export type SimValues = Record<string, number | string | boolean>;
-export type Mission = {
-  id: string;
-  subject: "physics" | "chemistry";
-  grade: number;
-  emoji: string;
-  /** The simulation, as in a ```sim block. */
-  sim: string;
-  /** Slug of the lesson that teaches it, in the same subject and grade. */
-  lesson: string;
-  title: I18nText;
-  task: I18nText;
-  hint: I18nText;
-  /** Shown once it is solved: why it works. */
-  why: I18nText;
-  solved: (v: SimValues) => boolean;
-};
-
-const t = (en: string, hy: string, ru: string): I18nText => ({ en, hy, ru });
-const near = (x: SimValues[string] | undefined, to: number, by: number) => typeof x === "number" && Math.abs(x - to) <= by;
+export type { Mission, SimValues } from "./missions/types";
 
 const smallestBalance = (v: SimValues) => v.balanced === true && v.smallest === true;
 
-export const MISSIONS: Mission[] = [
+const GRADES_7_UP: Mission[] = [
   {
     id: "lever-one-for-three", subject: "physics", grade: 7, emoji: "⚖️", sim: "machines", lesson: "levers",
     title: t("One against three", "Մեկը երեքի դեմ", "Один против трёх"),
@@ -183,5 +166,8 @@ export const MISSIONS: Mission[] = [
     solved: smallestBalance,
   },
 ];
+
+/** From grade 1 up, so "next mission" stays in the grade and then goes on to the next one. */
+export const MISSIONS: Mission[] = [...GRADES_1_3, ...GRADES_4_7, ...GRADES_7_UP].sort((a, b) => a.grade - b.grade);
 
 export const missionById = (id: string) => MISSIONS.find((m) => m.id === id) ?? null;

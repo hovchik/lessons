@@ -127,6 +127,7 @@ function Pulleys({ spec, lang }: SimProps) {
   const F = ((P + extra) / n) * (real ? 1.08 : 1);
   const s = h * n;
   const eff = (P * h) / (F * s);
+  useSimReport({ load: P, force: F, height: h });
   const N = L(U.N, lang), cm = L(U.cm, lang), J = L(U.J, lang);
   const floor = 196, up = useSettle(h, 7) * 1.2; // px the load has risen, 1.2 px to a cm
   const ly = floor - 26 - up; // load top

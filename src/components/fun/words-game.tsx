@@ -12,8 +12,8 @@ import { ModePicker, readGuestBest, type GameMode } from "./game-kit";
 type Settings = { level: WordLevel; mode: GameMode };
 
 /**
- * English words: a picture and four words to choose from, then the word in
- * the pupil's own language and a button to hear it. Keys 1–4 pick an option.
+ * English words: a picture, a button to hear its word and four words to choose
+ * from, then the word in the pupil's own language. Keys 1–4 pick an option.
  */
 export function WordsGame({ initial, bests: serverBests, signedIn }: { initial: Settings; bests: Record<string, number>; signedIn: boolean }) {
   const t = useTranslations("games");
@@ -52,7 +52,7 @@ export function WordsGame({ initial, bests: serverBests, signedIn }: { initial: 
         name={t("words.name")}
         question={t("words.prompt")}
         make={make}
-        english
+        speech="en-GB"
         signedIn={signedIn}
         onBest={(score) => setBests((b) => ({ ...b, [`${gameId}:${settings.mode}`]: Math.max(score, b[`${gameId}:${settings.mode}`] ?? 0) }))}
         onSettings={() => setPhase("setup")}

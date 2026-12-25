@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { clamp, Note, Readouts, Slider, Stage } from "../kit";
+import { clamp, Note, Readouts, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, NumPick, num, Sum, times } from "../math-kit";
 
@@ -83,6 +83,7 @@ export default function Trip({ spec, lang }: SimProps) {
   const hint = { one: W.oneHint, towards: W.towardsHint, apart: W.apartHint, chase: W.chaseHint }[mode];
   const rel = mode === "chase" ? v1 - v2 : v1 + v2;
   const met = meet !== null && tt >= meet;
+  useSimReport({ d, v1, v2, t: tt, s: s1, met, meet: meet ?? -1 });
 
   return (
     <ArtFrame kind="experiment" title={L(title, lang)} body={spec.body || L(hint, lang)}>

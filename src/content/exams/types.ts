@@ -100,3 +100,6 @@ export const trial = (
 
 /** State exam shorthand: fills in kind and keeps the file readable. */
 export const stateExam = (seed: Omit<ExamSeed, "kind">): ExamSeed => ({ kind: "state", ...seed });
+
+/** Final test of a life-skills subject. */
+export const skillExam = (seed: Omit<ExamSeed, "kind" | "scale">): ExamSeed => ({ kind: "skill", scale: "pass", ...seed });

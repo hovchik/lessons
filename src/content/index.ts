@@ -22,6 +22,12 @@ import { technology } from "./subjects/technology";
 import { chess } from "./subjects/chess";
 import { astronomy } from "./subjects/astronomy";
 import { howto } from "./subjects/howto";
+import { reading } from "./subjects/reading";
+import { road } from "./subjects/road";
+import { hiking } from "./subjects/hiking";
+import { firstAid } from "./subjects/first-aid";
+import { money } from "./subjects/money";
+import { cyber } from "./subjects/cyber";
 import { withVisuals } from "./visuals";
 import { withTheory } from "./theory";
 import { withQuestions } from "./questions";
@@ -53,6 +59,12 @@ export const courses: CourseSeed[] = withExplanations(withQuestions(withWorked(w
   ...chess,
   ...astronomy,
   ...howto,
+  ...reading,
+  ...road,
+  ...hiking,
+  ...firstAid,
+  ...money,
+  ...cyber,
 ])))));
 
 export const courseId = (subject: string, grade: number) => `${subject}-${grade}`;

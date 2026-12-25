@@ -164,7 +164,8 @@
     "all": "All exams",
     "kind": {
       "state": "State exam",
-      "trial": "Year-end trial"
+      "trial": "Year-end trial",
+      "skill": "Life-skills test"
     },
     "questionsCount": "{n} questions",
     "questions": "Questions",
@@ -203,7 +204,9 @@
     "retake": "Retake",
     "question": "Question {n} of {total}",
     "points": "{n, plural, one {# point} other {# points}}",
-    "skipped": "Not answered"
+    "skipped": "Not answered",
+    "skillsTitle": "Life-skills tests",
+    "skillsText": "Road rules, hiking, first aid, money and digital safety: final tests with a pass mark instead of a school grade."
   },
   "auth": {
     "loginTitle": "Welcome back",
@@ -570,7 +573,7 @@
     "missed": "Worth another look",
     "calc": {
       "name": "Quick maths",
-      "intro": "Sums made for your grade, a fresh one every time. Race the clock or take it calm.",
+      "intro": "Sums made for your grade, a fresh one every time. They get harder as you speed up, and one you miss comes back a little later.",
       "solveFor": "Find x.",
       "topics": {
         "mix": "Grade mix",
@@ -605,11 +608,12 @@
         "percentUp": "{n} increased by {p}%",
         "percentDown": "{n} decreased by {p}%",
         "whatPercent": "{n} is what percentage of {m}?"
-      }
+      },
+      "missing": "Find the missing number."
     },
     "words": {
       "name": "English words",
-      "intro": "See the picture, pick the English word and hear how it sounds.",
+      "intro": "See the picture, hear the word and pick how it is written in English.",
       "level": "Level",
       "levels": {
         "1": {
@@ -628,17 +632,27 @@
     "packs": {
       "capitals": {
         "name": "World capitals",
-        "intro": "40 countries from Armenia to Peru. Do you know their capitals?",
+        "intro": "All 195 countries, from Armenia to Zimbabwe. How many capitals do you know?",
         "prompt": "What is the capital?"
       },
       "elements": {
         "name": "Chemical elements",
-        "intro": "30 symbols of the periodic table. Which element is it?",
+        "intro": "All 118 symbols of the periodic table, the well-known ones first.",
         "prompt": "Which element is this?"
       },
       "opposites": {
         "name": "Opposites in English",
-        "intro": "29 pairs of English words: big and small, always and never.",
+        "intro": "205 pairs of English words: big and small, always and never.",
+        "prompt": "Which word is the opposite?"
+      },
+      "opposites-hy": {
+        "name": "Opposites in Armenian",
+        "intro": "168 pairs of Armenian words, with a translation.",
+        "prompt": "Which word is the opposite?"
+      },
+      "opposites-ru": {
+        "name": "Opposites in Russian",
+        "intro": "169 pairs of Russian words, with a translation.",
         "prompt": "Which word is the opposite?"
       }
     },
@@ -810,7 +824,16 @@
     "liveText": "Your teacher puts a quiz on the board and everyone answers from their phone.",
     "cardsText": "Every unit you get good at wins a card. Master it and the card turns shiny.",
     "recapText": "What you did this week, day by day, next to last week.",
-    "noRanking": "No rankings here: your best is compared only with your own best."
+    "noRanking": "No rankings here: your best is compared only with your own best.",
+    "sections": {
+      "explore": "Discover",
+      "think": "Think",
+      "quick": "Quick rounds",
+      "together": "With classmates",
+      "mine": "Your collection"
+    },
+    "yourTurn": "Your turn: {n}",
+    "unlock": "Sea battle and more open after {need} questions today: {done}/{need}"
   },
   "howto": {
     "title": "How-to",
@@ -1055,11 +1078,9 @@
   },
   "missions": {
     "title": "Experiment missions",
-    "tile": "Reach a goal in a real simulation: launch a satellite, trap light, mix a perfect solution.",
+    "tile": "Goals for every grade: help the frog home, float iron, launch a satellite.",
     "intro": "Each mission gives you a goal in one of our simulations. Move the sliders, watch what happens, and find the way there. There is no clock and no penalty for trying.",
     "count": "{n} of {total} solved",
-    "physics": "Physics",
-    "chemistry": "Chemistry",
     "grade": "Grade {grade}",
     "solved": "Solved",
     "won": "Mission complete!",
@@ -1068,7 +1089,9 @@
     "saveAgain": "Save again",
     "next": "Next mission",
     "showHint": "Show a hint",
-    "lesson": "Read the lesson"
+    "lesson": "Read the lesson",
+    "allGrades": "All",
+    "pickGrade": "Choose a grade"
   },
   "classwork": {
     "pupilTitle": "With your class",
@@ -1139,7 +1162,7 @@
     "next": "Next question",
     "finish": "See the result",
     "all": "All duels",
-    "teacherText": "Two pupils answer the same 5 questions and only they see who got more right. No messages, no ranking, no points. When you turn duels on, pupils in this class can see each other’s display names. Ask them not to use their full name.",
+    "teacherText": "Two pupils answer the same 5 questions, or play chess, sea battle and other games move by move. Games other than chess open only after 5 answered questions that day. Only the two of them see the result. No messages, no ranking, no points. When you turn duels on, pupils in this class can see each other’s display names. Ask them not to use their full name.",
     "turnOn": "Turn duels on",
     "turnOff": "Turn duels off",
     "invites": "You have {n, plural, one {a duel} other {# duels}} to play",
@@ -1169,7 +1192,7 @@
   },
   "mysteries": {
     "title": "Mystery stories",
-    "tile": "Be the detective: solve ten cases with maths, science and history.",
+    "tile": "Be the detective: solve cases with maths, science and history.",
     "intro": "Every right answer opens a clue. Put the clues together and find out what really happened.",
     "grades": "Grades {grades}",
     "chapter": "Clue {n} of {total}",
@@ -1179,7 +1202,11 @@
     "noClues": "Your clues will appear here.",
     "solved": "Case solved!",
     "more": "Other stories",
-    "again": "Read again"
+    "again": "Read again",
+    "mine": "For your grade",
+    "young": "Young detectives",
+    "middle": "Sharp eyes",
+    "senior": "Master detectives"
   },
   "armenia": {
     "title": "Map of Armenia",
@@ -1326,5 +1353,287 @@
     "inviteSubject": "Messages from class {name} in Telegram",
     "inviteBody": "Hello!\n\nMessages and tasks of class {name} come through a Telegram bot. Open the link and press Start:\n{link}\n\nIf the bot asks for a password, send: {pass}\n\nPlease don't pass the password on.",
     "botDown": "Telegram no longer accepts this bot's token, so nothing is being sent. Disconnect the bot, then connect it again with a new token from @BotFather."
+  },
+  "matches": {
+    "title": "Play with a classmate",
+    "tile": "Chess, sea battle, four and five in a row: move by move with a classmate.",
+    "intro": "Take turns with a classmate, each whenever you have time. Only the two of you see the match. It stays open for 14 days after the last move.",
+    "new": "Start a match",
+    "names": "Your classmates see your display name here, and you see theirs.",
+    "noClass": "Matches work inside a class. Your teacher has to turn duels on first.",
+    "noMates": "Your class is ready to play! As soon as a classmate joins, you can invite them here.",
+    "who": "Classmate",
+    "choose": "Choose…",
+    "game": "Game",
+    "invite": "Invite",
+    "locked": "Opens after today’s learning",
+    "always": "Always open",
+    "games": {
+      "chess": "Chess",
+      "sea": "Sea battle",
+      "four": "Four in a row",
+      "five": "Five in a row"
+    },
+    "pass": {
+      "title": "First a little learning, then games",
+      "text": "Answer {n, plural, one {# more question} other {# more questions}} today to unlock sea battle, four in a row and five in a row. Chess is always open.",
+      "progress": "{done} of {need} questions today",
+      "review": "Daily Review",
+      "lessons": "Lessons"
+    },
+    "mineTitle": "Your matches",
+    "all": "All matches",
+    "against": "{game} with {name}",
+    "invited": "New invitation",
+    "yourTurn": "Your turn",
+    "theirTurn": "Waiting",
+    "won": "You won!",
+    "lost": "Not this time",
+    "draw": "A draw!",
+    "accept": "Accept",
+    "decline": "Decline",
+    "declineSure": "Decline it?",
+    "resign": "Resign",
+    "resignSure": "Resign now?",
+    "offerDraw": "Offer a draw",
+    "acceptDraw": "Accept the draw",
+    "drawMine": "You offered a draw. Playing on turns it down.",
+    "drawTheirs": "{name} offers a draw. Accept it, or just play on.",
+    "status": {
+      "invitedMine": "Waiting for {name} to accept",
+      "invitedTheirs": "{name} invites you to play",
+      "mine": "Your turn",
+      "theirs": "{name}’s turn",
+      "place": "Place your ships",
+      "placing": "{name} is still placing ships",
+      "gone": "This match is no longer open"
+    },
+    "goneText": "It was declined, it was left for too long, or it can no longer be played in your class.",
+    "last": "Last move: {move}",
+    "check": "Check!",
+    "reason": {
+      "mate": "Checkmate.",
+      "stalemate": "Stalemate: no legal move, but no check either.",
+      "material": "Too few pieces are left for a checkmate.",
+      "repetition": "The same position came up three times.",
+      "fifty": "Fifty moves without a capture or a pawn move.",
+      "agreed": "You both agreed to a draw.",
+      "full": "The board is full.",
+      "resignWon": "{name} resigned.",
+      "resignLost": "You resigned."
+    },
+    "side": {
+      "w": "White",
+      "b": "Black"
+    },
+    "you": "You",
+    "piece": {
+      "k": "king",
+      "q": "queen",
+      "r": "rook",
+      "b": "bishop",
+      "n": "knight",
+      "p": "pawn"
+    },
+    "cell": {
+      "piece": "{cell}: {piece}, {side}",
+      "empty": "{cell}: empty",
+      "go": "{text}, you can move here",
+      "grid": "Column {c}, row {r}: {what}",
+      "none": "empty",
+      "mine": "yours",
+      "ship": "{cell}: ship",
+      "water": "{cell}: water",
+      "unknown": "{cell}: not tried yet",
+      "hit": "{cell}: hit",
+      "miss": "{cell}: miss",
+      "sunk": "{cell}: sunk"
+    },
+    "chessHelp": "Tap a piece, then tap where it should go. With a keyboard: arrow keys and Enter.",
+    "fourHelp": "Tap a column to drop your disc. Four in a line wins: across, down or diagonally.",
+    "fiveHelp": "Tap an empty square. Five or more in a line wins: across, down or diagonally.",
+    "promote": "Your pawn becomes a…",
+    "sea": {
+      "help": "Tap a cell of the enemy sea to fire. After a hit you fire again.",
+      "enemy": "Enemy sea",
+      "own": "Your sea",
+      "left": "Ships left: {n}",
+      "placeHelp": "Tap a cell to put the next ship there, or tap a ship to take it back. Ships must not touch, not even at the corners.",
+      "next": "Next ship: {len, plural, one {# cell} other {# cells}}. Ships still to place: {n}.",
+      "ready": "All ships are in place.",
+      "noFit": "The ship doesn’t fit there.",
+      "across": "Direction: across",
+      "down": "Direction: down",
+      "random": "Place at random",
+      "clear": "Clear",
+      "done": "Ready",
+      "lastAtMe": "{name} fired at {cell}: {what}",
+      "lastMine": "You fired at {cell}: {what}",
+      "hit": "a hit",
+      "miss": "a miss",
+      "sunk": "a ship is sunk"
+    },
+    "error": {
+      "off": "Matches are turned off in this class.",
+      "mate": "This pupil is no longer in the class.",
+      "open": "You two already have an open match in this game.",
+      "limit": "Enough invitations for now. Try again tomorrow.",
+      "locked": "Answer today’s questions first, then play on.",
+      "refused": "That move didn’t count. Look at the board and try again.",
+      "other": "Something went wrong. Check your connection and try again."
+    },
+    "playWhite": "You play White",
+    "playBlack": "You play Black"
+  },
+  "brain": {
+    "back": "All games",
+    "again": "Play again",
+    "change": "Change level",
+    "start": "Start",
+    "setup": "Before you start",
+    "how": "How to play",
+    "level": "Level",
+    "levels": {
+      "easy": "Easy",
+      "middle": "Middle",
+      "hard": "Hard"
+    },
+    "best": "Best: {n}",
+    "record": "New personal best!",
+    "giveUp": "Show the answer",
+    "hintsUsed": "Hints: {n}",
+    "withHints": "Solved with hints, so the time doesn't count as a personal best.",
+    "cell": "Row {row}, column {col}",
+    "row": "Row {n}",
+    "column": "Column {n}",
+    "empty": "empty",
+    "filled": "filled",
+    "crossed": "crossed out",
+    "given": "given",
+    "repeated": "repeated",
+    "numbers": "Numbers",
+    "erase": "Erase",
+    "sudoku": {
+      "name": "Sudoku",
+      "intro": "Fill the board so that no number repeats. Pure logic, no guessing.",
+      "easy": "4 × 4, numbers 1–4",
+      "middle": "6 × 6, numbers 1–6",
+      "hard": "9 × 9, numbers 1–9",
+      "how1": "Every row, every column and every outlined block must contain each number exactly once.",
+      "how2": "Choose an empty cell, then a number. On a keyboard, use the arrow keys, the number keys and Backspace.",
+      "how3": "A repeated number is marked with “!”. Stuck? The hint shows the next step and explains it.",
+      "hint": "Explain the next step",
+      "done": "Solved in {time}!",
+      "hintWrong": "Row {row}, column {col}: this number doesn't belong here. Erase it and look again.",
+      "hint_row": "Row {row}, column {col}: this is the only place for {value} in this row.",
+      "hint_col": "Row {row}, column {col}: this is the only place for {value} in this column.",
+      "hint_box": "Row {row}, column {col}: this is the only place for {value} in this block.",
+      "hintCell": "Row {row}, column {col}: only {value} fits here. Every other number is already in its row, column or block."
+    },
+    "code": {
+      "name": "Code breaker",
+      "intro": "Work out the secret code from the clues after each guess.",
+      "easy": "3 digits from 1 to 6",
+      "middle": "4 digits from 1 to 8",
+      "hard": "5 digits from 0 to 9",
+      "how1": "The computer hides a code. All its digits are different.",
+      "how2": "Type a guess. ● means a right digit in the right place, ○ means the digit is in the code but in another place.",
+      "how3": "Compare the clues and rule out what can't be true. The fewer guesses, the better.",
+      "label": "Your guess: {places} different digits from {from} to {to}",
+      "check": "Check",
+      "history": "Your guesses",
+      "tries": "Guesses: {n}",
+      "result": "{placed} in place, {moved} elsewhere",
+      "done": "{n, plural, one {Cracked in # guess!} other {Cracked in # guesses!}}",
+      "was": "The code was {code}"
+    },
+    "nonogram": {
+      "name": "Nonogram",
+      "intro": "Use the number clues to find which cells are filled and uncover the pattern.",
+      "easy": "5 × 5",
+      "middle": "8 × 8",
+      "hard": "10 × 10",
+      "how1": "The numbers beside a row or above a column are the lengths of its groups of filled cells, in order. 0 means no filled cells.",
+      "how2": "There is at least one empty cell between two groups.",
+      "how3": "Press a cell once to fill it, again to mark it with a cross as empty, and once more to clear it. When a line matches its numbers, they are crossed out.",
+      "clues": "Row clue: {row}. Column clue: {col}",
+      "done": "Pattern found in {time}!"
+    },
+    "hanoi": {
+      "name": "Towers of Hanoi",
+      "intro": "Move the whole tower to the last peg, one disc at a time.",
+      "discs": "{n} discs",
+      "least": "Fewest moves possible: {n}",
+      "how1": "Move all the discs to peg 3, the one with the flag.",
+      "how2": "Move one disc at a time, and only the top one. Press a peg to lift its disc, then press the peg to put it on.",
+      "how3": "A bigger disc may never lie on a smaller one.",
+      "moves": "Moves: {n}",
+      "peg": "Peg {n}",
+      "goal": "goal",
+      "stack": "discs from top to bottom: {list}",
+      "nothing": "There is no disc on this peg.",
+      "lifted": "Disc {disc} is lifted. Choose a peg for it.",
+      "back": "The disc is back in its place.",
+      "tooBig": "A bigger disc can't lie on a smaller one. Choose another peg.",
+      "moved": "Disc {disc} is now on peg {peg}.",
+      "done": "Tower moved! Your moves: {n}",
+      "perfect": "Perfect: it can't be done in fewer moves.",
+      "could": "It can be done in {n} moves. Want to try?",
+      "idea": "The biggest disc can move only when all the others are stacked on the spare peg. Then they have to be moved again, on top of it. So each new disc doubles the number of moves and adds one more."
+    },
+    "nim": {
+      "name": "Nim",
+      "intro": "Take stones in turn with the computer. Whoever takes the last stone wins.",
+      "easy": "2 piles, the computer moves at random",
+      "middle": "3 piles, the computer sometimes slips",
+      "hard": "4 piles, the computer plays perfectly",
+      "how1": "On your turn, take as many stones as you like, but from one pile only and at least one. You go first.",
+      "how2": "Press a stone to mark it and all the stones after it, then press the button to take them.",
+      "how3": "Whoever takes the last stone of all wins. From the start you can always win, if you find the secret.",
+      "wins": "Games won: {n}",
+      "yourTurn": "Your turn.",
+      "thinking": "The computer is thinking…",
+      "pile": "Pile {n}",
+      "choose": "Choose stones",
+      "take": "{n, plural, one {Take # stone} other {Take # stones}}",
+      "took": "{n, plural, one {The computer took # stone from pile {pile}.} other {The computer took # stones from pile {pile}.}} Your turn.",
+      "won": "You took the last stone. You win!",
+      "lost": "The computer took the last stone this time.",
+      "secret": "The winning secret",
+      "ideaTwo": "Make the two piles equal. Then copy the computer: whatever it takes from one pile, take the same from the other. The last stone will be yours.",
+      "idea": "Split each pile into 4s, 2s and 1s. Move so that you leave an even number of 4s, an even number of 2s and an even number of 1s. Any move by the computer breaks this balance, and you can always restore it. That's how the last stone becomes yours. This is how the game started:",
+      "first": "{n, plural, one {A winning first move: take # stone from pile {pile}.} other {A winning first move: take # stones from pile {pile}.}} That leaves {piles}."
+    },
+    "target": {
+      "name": "Make 24",
+      "intro": "Four numbers, four signs, one target. There is always a way.",
+      "easy": "Make 10 with + and − alone",
+      "middle": "Make 24 from numbers 1–9",
+      "hard": "Make 24 from numbers 1–13",
+      "how1": "Use all four numbers, each exactly once, to reach the target.",
+      "how2": "Press a number, a sign and another number: the two cards become one with the result. Go on until one card is left.",
+      "how3": "You can add, subtract, multiply and divide. Fractions are fine too, and you can undo any step.",
+      "goal": "Make {target}",
+      "signs": "Signs",
+      "plus": "plus",
+      "minus": "minus",
+      "times": "times",
+      "over": "divided by",
+      "undo": "Undo",
+      "steps": "Your steps",
+      "zero": "You can't divide by zero.",
+      "miss": "{step}, but you need {target}. Undo a step and try another way.",
+      "done": "You made {target} in {time}!",
+      "gaveUp": "This was a tricky one!",
+      "oneWay": "One of the ways:"
+    }
+  },
+  "next": {
+    "title": "What to do next",
+    "weak": "“{lesson}” was hard, and it builds on this unit. Go over it first.",
+    "low": "You got {percent}% last time. Read the lesson again and retry the quiz.",
+    "started": "You have started this lesson. Finish it.",
+    "next": "The next lesson in the course you studied last.",
+    "first": "A good lesson to start grade {grade} with."
   }
 }

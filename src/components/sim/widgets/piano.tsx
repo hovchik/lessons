@@ -5,7 +5,7 @@ import { Play, Square } from "lucide-react";
 import { ArtFrame } from "@/components/art/frame";
 import { list, type ArtLang, type Tr } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { Choice, Readouts, Slider, Stage } from "../kit";
+import { Choice, Readouts, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 
 /**
@@ -706,6 +706,7 @@ function IntervalMode({ spec, lang }: SimProps) {
   const keys = layout(6, 22);
   const a = Math.min(lo, hi), b = Math.max(lo, hi);
   const info = intervalName(a, b, lang);
+  useSimReport({ low: a, semitones: b - a });
   const marks: Record<number, string> = { [a]: ROOT_C, [b]: SCALE_C };
   const press = (m: number) => {
     let na = a, nb = b;
@@ -939,6 +940,7 @@ function SoundMode({ spec, lang }: SimProps) {
   const [pitch, setPitch] = useState(3); // 1 low … 5 high
   const [vol, setVol] = useState(2); // 1 quiet … 3 loud
   const [len, setLen] = useState(1); // seconds
+  useSimReport({ pitch, volume: vol });
   const m = [48, 57, 64, 72, 81][pitch - 1];
   const amp = [8, 18, 30][vol - 1];
   const dyn = ["p", "mf", "f"][vol - 1];

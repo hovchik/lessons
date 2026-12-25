@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Arrow, Choice, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, reducedMotion, useClock, useDrag, useFrames } from "../kit";
+import { Arrow, Choice, Controls, fmt, Note, PlayBar, Readouts, Slider, Stage, Toggle, reducedMotion, useClock, useDrag, useFrames, useSimReport } from "../kit";
 import { L, t, UI, un } from "../labels";
 import { Ball, Block, scatter, Shadow } from "../mech/draw";
 
@@ -327,6 +327,7 @@ function Coil({ spec, lang }: SimProps) {
   const [core, setCore] = useState(false);
   const strength = n * I * (core ? 30 : 1);
   const clips = Math.min(12, Math.floor(strength / 25));
+  useSimReport({ clips, current: I });
   const run = useRun(-14 * I); // electrons go from minus to plus, against the current
   const edge = core ? 238 : 226;
   return (

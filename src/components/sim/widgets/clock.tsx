@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Stage, useDrag } from "../kit";
+import { Choice, clamp, Note, Readouts, Stage, useDrag, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter } from "../math-kit";
 
@@ -90,6 +90,7 @@ function Read({ spec, lang }: SimProps) {
     setMinuteHand(Math.round((((a % 360) + 360) % 360) / 6) % 60);
   });
   const shownH = day ? h : h % 12 === 0 ? 12 : h % 12;
+  useSimReport({ hour: h % 12, minute: m });
   const note = m === 0 ? W.oclock : m === 30 ? W.half : m === 15 || m === 45 ? W.quarter : null;
   return (
     <ArtFrame kind="experiment" title={L(W.read, lang)} body={spec.body || L(W.readHint, lang)}>
@@ -122,6 +123,7 @@ function Elapsed({ spec, lang }: SimProps) {
     cur.setMinuteHand(Math.round((((ang % 360) + 360) % 360) / 6) % 60);
   });
   const d = (b.tm - a.tm + 1440) % 1440;
+  useSimReport({ start: a.tm, end: b.tm });
   const show = (v: number) => `${Math.floor(v / 60)}:${pad(v % 60)}`;
   const h = Math.floor(cur.tm / 60), m = cur.tm % 60;
   const other = which === "a" ? b.tm : a.tm;

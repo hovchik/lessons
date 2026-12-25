@@ -33,6 +33,7 @@ export function scoreExam(questions: ExamQuestion[], answers: Record<number, num
 export function marksFor(scale: ExamScale, r: ExamResult): Array<{ key: "am20" | "am10" | "ru5"; value: number; max: number }> {
   if (scale === "am20") return [{ key: "am20", value: r.am20, max: 20 }];
   if (scale === "ru5") return [{ key: "ru5", value: r.ru5, max: 5 }];
+  if (scale === "pass") return []; // passed or not, no school mark
   return [
     { key: "am10", value: r.am10, max: 10 },
     { key: "ru5", value: r.ru5, max: 5 },

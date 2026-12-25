@@ -5,14 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
-import { PACKS } from "@/content/games/packs";
+import { PACK_SPEECH, PACKS } from "@/content/games/packs";
 import { WORDS } from "@/content/games/words";
 import { useHoldRefresh } from "@/lib/live";
 import { dealPairs, PAIR_DECKS, type PairCard, type PairDeck } from "@/lib/packs";
 import { cn, pick } from "@/lib/utils";
+import { hasLongWord } from "@/lib/words";
 
 const SIZES = [6, 10] as const;
-const ICONS: Record<PairDeck, string> = { words: "🐱", capitals: "🌍", elements: "⚗️", opposites: "↔️" };
+const ICONS: Record<PairDeck, string> = { words: "🐱", capitals: "🌍", elements: "⚗️", opposites: "↔️", "opposites-hy": "↔️", "opposites-ru": "↔️" };
 const bestKey = (deck: PairDeck, size: number) => `lessons:pairs:${deck}:${size}`;
 
 /** Memory: turn two cards over and find what belongs together. The fewest tries is kept in this browser. */
@@ -27,6 +28,7 @@ export function PairsGame() {
   const [tries, setTries] = useState(0);
   const [best, setBest] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lang = (deck === "words" ? "en-GB" : PACK_SPEECH[deck])?.slice(0, 2);
   const over = cards !== null && found.length === size;
   useHoldRefresh(cards !== null && !over);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -129,13 +131,13 @@ export function PairsGame() {
                 aria-label={`${t("pairs.card", { n: i + 1 })}${up ? `: ${c.face}` : ""}`}
                 className={cn("grid aspect-[4/3] w-full place-items-center rounded-[var(--radius)] border-2 p-1 text-center font-black leading-tight shadow-clay-sm transition-colors", up ? (matched ? "border-success bg-success/10" : "border-primary bg-card") : "border-transparent bg-primary text-primary-foreground hover:brightness-110")}
               >
-                <span className={cn("max-w-full break-words", up && !/[\p{L}]/u.test(c.face) ? "text-4xl" : "text-sm hyphens-auto sm:text-lg")}>{up ? c.face : "?"}</span>
+                <span lang={up ? lang : undefined} className={cn("max-w-full break-words", up && !/[\p{L}]/u.test(c.face) ? "text-4xl" : ["hyphens-auto", up && hasLongWord(c.face) ? "text-[11px] sm:text-sm" : "text-sm sm:text-lg"])}>{up ? c.face : "?"}</span>
               </button>
             </li>
           );
         })}
       </ul>
-      <span className="sr-only" aria-live="polite">{open.map((i) => cards[i].face).join(", ")}</span>
+      <span className="sr-only" aria-live="polite" lang={lang}>{open.map((i) => cards[i].face).join(", ")}</span>
     </section>
   );
 }

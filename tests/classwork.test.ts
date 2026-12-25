@@ -74,7 +74,8 @@ test("a mission accepts its goal and refuses a near miss or a shortcut", () => {
     "blast-furnace": { yes: { balanced: true, smallest: true }, no: [{ balanced: false, smallest: true }, { balanced: true, smallest: false }] },
     "neutral-point": { yes: { ph: 7 }, no: [{ ph: 1 }, { ph: 11.7 }] },
   };
-  assert.deepEqual(Object.keys(cases).sort(), MISSIONS.map((x) => x.id).sort());
+  // From this one on: the missions for grades 1–7 before it are played in tests/missions.test.ts.
+  assert.deepEqual(Object.keys(cases).sort(), MISSIONS.slice(MISSIONS.findIndex((x) => x.id === "lever-one-for-three")).map((x) => x.id).sort());
   for (const [id, c] of Object.entries(cases)) {
     assert.equal(missionById(id)!.solved(c.yes), true, id);
     for (const v of c.no) assert.equal(missionById(id)!.solved(v), false, `${id} ${JSON.stringify(v)}`);

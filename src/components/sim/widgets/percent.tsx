@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { clamp, Note, Readouts, Slider, Stage } from "../kit";
+import { clamp, Note, Readouts, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, divide, gcd, num, NumPick, Sum, times } from "../math-kit";
 
@@ -74,6 +74,7 @@ function Of({ spec, lang }: SimProps) {
   const [p, setP] = useState(clamp(Number(spec.opts.p ?? 30), 0, 100));
   const [n, setN] = useState(clamp(Number(spec.opts.n ?? 80), 1, 1000));
   const v = (n * p) / 100;
+  useSimReport({ n, part: v });
   return (
     <ArtFrame kind="experiment" title={L(W.of, lang)} body={spec.body || L(W.ofHint, lang)}>
       <Bar p={p} n={num(n, lang)} label={`${p}%`} />

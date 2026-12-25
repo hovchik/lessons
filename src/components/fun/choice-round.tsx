@@ -4,23 +4,45 @@ import { ArrowRight, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { SpeechLang } from "@/content/games/packs";
 import { CALM_QUESTIONS, SPRINT_SECONDS } from "@/lib/calc";
 import { useHoldRefresh } from "@/lib/live";
 import { cn } from "@/lib/utils";
+import { hasLongWord } from "@/lib/words";
 import { GameHud, GameOver, useClock, useSaveRound, type GameMode, type Missed } from "./game-kit";
 
-/** Says an English word aloud with the browser's own voice, when it has one. */
-function speak(text: string) {
-  try {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-GB";
-    u.rate = 0.9;
-    window.speechSynthesis.speak(u);
-  } catch {
-    // No voice: the word is still on screen.
-  }
+/** Says words in one language; null when the device has no voice for it (English is always offered). */
+function useSpeak(lang: SpeechLang | undefined) {
+  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
+  useEffect(() => {
+    if (!lang || !("speechSynthesis" in window)) return;
+    const tag = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-");
+    const find = () => {
+      // Only voices on the device itself, as in read-aloud.tsx.
+      const own = speechSynthesis.getVoices().filter((v) => v.localService && tag(v).slice(0, 2).toLowerCase() === lang.slice(0, 2));
+      setVoice(own.find((v) => tag(v) === lang) ?? own[0] ?? null);
+    };
+    find();
+    speechSynthesis.addEventListener("voiceschanged", find);
+    return () => {
+      speechSynthesis.removeEventListener("voiceschanged", find);
+      speechSynthesis.cancel();
+    };
+  }, [lang]);
+  if (!lang || (!voice && lang !== "en-GB")) return null;
+  return (text: string) => {
+    try {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      u.lang = voice?.lang ?? lang;
+      u.rate = 0.9;
+      speechSynthesis.speak(u);
+    } catch {
+      // No voice: the word is still on screen.
+    }
+  };
 }
 
 /** One question: something to look at, and four answers. */
@@ -33,20 +55,23 @@ type Props = {
   question: string;
   /** The next question, avoiding the ones asked lately. Keep it stable (useCallback). */
   make: (recent: string[]) => Choice;
-  /** The answers are English words: offer to say them. */
-  english?: boolean;
+  /** The answers are words of this language: offer to say them. */
+  speech?: SpeechLang;
   signedIn: boolean;
   onBest: (score: number) => void;
   onSettings: () => void;
 };
 
 /** A round of a four-answer game (English words, the quick quizzes). Keys 1–4 pick an answer. */
-export function ChoiceRound({ gameId, mode, name, question, make: draw, english, signedIn, onBest, onSettings }: Props) {
+export function ChoiceRound({ gameId, mode, name, question, make: draw, speech, signedIn, onBest, onSettings }: Props) {
   const t = useTranslations("games");
+  const speak = useSpeak(speech);
+  const lang = speech?.slice(0, 2);
+  /** Everything asked in this round. */
   const recent = useRef<string[]>([]);
   const make = useCallback(() => {
     const next = draw(recent.current);
-    recent.current = [next.id, ...recent.current].slice(0, 12);
+    recent.current = [next.id, ...recent.current];
     return next;
   }, [draw]);
 
@@ -109,7 +134,7 @@ export function ChoiceRound({ gameId, mode, name, question, make: draw, english,
         setMissed((m) => [...m, { prompt: <span className={q.bigLabel && "text-2xl"}>{q.big}</span>, answer: q.right, given: option }]);
       }
       const last = mode === "calm" && nextAsked >= CALM_QUESTIONS;
-      if (right || mode === "sprint") timer.current = setTimeout(() => (last ? setOver(true) : advance()), right ? (mode === "sprint" ? 450 : 900) : 1300);
+      if (right || mode === "sprint") timer.current = setTimeout(() => (last ? setOver(true) : advance()), right ? (mode === "sprint" ? 450 : Math.max(900, (q.note?.length ?? 0) * 40)) : 1300);
     },
     [chosen, over, q, asked, combo, mode, advance],
   );
@@ -166,26 +191,29 @@ export function ChoiceRound({ gameId, mode, name, question, make: draw, english,
   return (
     <section ref={top} className="clay scroll-mt-20 space-y-5 p-4 sm:p-7" aria-label={name}>
       <GameHud mode={mode} left={left} seconds={SPRINT_SECONDS} asked={asked} of={CALM_QUESTIONS} score={score} combo={combo} />
-      <div key={q.id + asked} className="fx-next space-y-2 text-center">
+      <div className="space-y-2 text-center">
         <p id="choice-q" className="text-sm font-bold text-muted-foreground">{question}</p>
-        {q.bigLabel ? (
-          <p className="text-7xl leading-none sm:text-8xl" role="img" aria-label={q.bigLabel}>{q.big}</p>
-        ) : (
-          <p lang={english ? "en" : undefined} className="text-balance break-words text-4xl font-black sm:text-5xl">{q.big}</p>
+        {/* Only the question is drawn anew: the button keeps its focus, and the status line is there before its text is. */}
+        <div key={q.id} className="fx-next">
+          {q.bigLabel ? (
+            <p className="text-7xl leading-none sm:text-8xl" role="img" aria-label={q.bigLabel}>{q.big}</p>
+          ) : (
+            <p lang={lang} className={cn("text-balance break-words font-black", hasLongWord(q.big) ? "text-2xl sm:text-4xl" : "text-4xl sm:text-5xl")}>{q.big}</p>
+          )}
+        </div>
+        {/* For a picture it says the word to find; for a word, the word itself and then its answer. */}
+        {speak && (
+          <Button variant="secondary" size="sm" onClick={() => speak(chosen || q.bigLabel ? q.right : q.big)}>
+            <Volume2 className="size-5" aria-hidden="true" />
+            {t("words.listen")}
+          </Button>
         )}
-        <p role="status" aria-live="assertive" className="flex min-h-9 items-center justify-center gap-2 text-lg font-extrabold">
+        <p role="status" aria-live="assertive" className="min-h-9 text-lg font-extrabold">
           {chosen && (
-            <>
-              <span className={wrong ? "text-destructive" : "text-success"}>
-                {q.right}
-                {q.note && <span className="font-semibold text-muted-foreground"> · {q.note}</span>}
-              </span>
-              {english && (
-                <button type="button" onClick={() => speak(q.right)} className="grid size-9 place-items-center rounded-full text-primary hover:bg-muted" aria-label={t("words.listen")}>
-                  <Volume2 className="size-5" aria-hidden="true" />
-                </button>
-              )}
-            </>
+            <span className={wrong ? "text-destructive" : "text-success"}>
+              <span lang={lang}>{q.right}</span>
+              {q.note && <span className="font-semibold text-muted-foreground"> · {q.note}</span>}
+            </span>
           )}
         </p>
       </div>
@@ -199,16 +227,17 @@ export function ChoiceRound({ gameId, mode, name, question, make: draw, english,
               type="button"
               onClick={() => answer(o)}
               disabled={chosen !== null}
-              lang={english ? "en" : undefined}
+              lang={lang}
               className={cn(
-                "clay-sm clay-press relative flex min-h-16 items-center justify-center px-3 text-lg font-extrabold sm:text-xl",
+                "clay-sm clay-press relative flex min-h-16 items-center justify-center px-2 font-extrabold sm:px-6 sm:text-xl",
+                hasLongWord(o) ? "text-sm" : "text-lg",
                 isRight && "fx-right bg-emerald-50 text-success ring-3 ring-success",
                 isWrong && "fx-wrong bg-red-50 text-destructive ring-3 ring-destructive",
                 chosen !== null && !isRight && !isWrong && "opacity-50",
               )}
             >
               <span className="absolute left-2 top-1.5 hidden text-xs font-bold text-muted-foreground sm:block" aria-hidden="true">{i + 1}</span>
-              {o}
+              <span className="min-w-0 hyphens-auto break-words">{o}</span>
             </button>
           );
         })}

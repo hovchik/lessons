@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { clamp, Readouts, Stage } from "../kit";
+import { clamp, Readouts, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, Sum } from "../math-kit";
 
@@ -53,6 +53,7 @@ export default function Tiles({ spec, lang }: SimProps) {
   const bb = mode === "square" || mode === "product" ? b : Math.min(b, a - 1);
   const titles = { square: [W.square, W.squareHint], minus: [W.minus, W.minusHint], diff: [W.diff, W.diffHint], product: [W.product, W.productHint] } as const;
   const [title, hint] = titles[mode];
+  useSimReport({ a, b: bb });
   let pic: ReactNode, sum: string, check: string;
   if (mode === "square") {
     const s = a + bb, u = Math.min(180 / s, 34), x0 = 70, y0 = 18;

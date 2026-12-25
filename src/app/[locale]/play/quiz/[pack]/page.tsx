@@ -10,7 +10,7 @@ import { getCurrentUser } from "@/server/user-auth";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ locale: string; pack: string }> };
-const LOOK = { capitals: [Globe2, "subject-emerald"], elements: [Atom, "subject-cyan"], opposites: [ArrowLeftRight, "subject-sky"] } as const;
+const LOOK = { capitals: [Globe2, "subject-emerald"], elements: [Atom, "subject-cyan"], opposites: [ArrowLeftRight, "subject-sky"], "opposites-hy": [ArrowLeftRight, "subject-orange"], "opposites-ru": [ArrowLeftRight, "subject-violet"] } as const;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, pack } = await params;

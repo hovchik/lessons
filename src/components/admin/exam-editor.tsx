@@ -143,7 +143,7 @@ export function ExamEditor({ exam: initial, siteUrl }: { exam: Exam; siteUrl: st
             <div>
               <label htmlFor="scale" className="block text-sm font-bold">Result scale</label>
               <select id="scale" value={exam.scale} onChange={(e) => setField("scale", e.target.value as Exam["scale"])} className="mt-1 h-11 w-full rounded-[12px] border border-border bg-card px-3">
-                <option value="am20">Armenia · 20-point</option>
+                <option value="am20">Armenia · 20-point</option><option value="pass">Pass or fail only</option>
                 <option value="ru5">Russia · 5-point</option>
                 <option value="mixed">Both · 10-point and 5-point</option>
               </select>

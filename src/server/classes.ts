@@ -76,8 +76,7 @@ export async function removeMember(actorId: string, classId: string, userId: str
   await db.delete(schema.classMembers).where(and(eq(schema.classMembers.classId, classId), eq(schema.classMembers.userId, userId))).run();
   const cp = schema.classPupils;
   await db.update(cp).set({ userId: null }).where(and(eq(cp.classId, classId), eq(cp.userId, userId))).run();
-  const d = schema.duels;
-  await db.delete(d).where(and(eq(d.classId, classId), or(eq(d.fromId, userId), eq(d.toId, userId)))).run();
+  await Promise.all([schema.duels, schema.matches].map((x) => db.delete(x).where(and(eq(x.classId, classId), or(eq(x.fromId, userId), eq(x.toId, userId)))).run()));
   return true;
 }
 
@@ -85,7 +84,7 @@ export async function removeMember(actorId: string, classId: string, userId: str
 export async function setDuels(ownerId: string, classId: string, on: boolean) {
   const db = await getDb();
   const res = await db.update(schema.classes).set({ duels: on }).where(and(eq(schema.classes.id, classId), eq(schema.classes.ownerId, ownerId))).run();
-  if (res.rowsAffected && !on) await db.delete(schema.duels).where(eq(schema.duels.classId, classId)).run();
+  if (res.rowsAffected && !on) await Promise.all([schema.duels, schema.matches].map((x) => db.delete(x).where(eq(x.classId, classId)).run()));
   return res.rowsAffected > 0;
 }
 

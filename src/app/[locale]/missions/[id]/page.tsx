@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { MissionPlay } from "@/components/fun/mission-play";
 import { SetWorkCard } from "@/components/site/class-work";
 import { MISSIONS, missionById } from "@/content/missions";
+import { subjects } from "@/content/subjects";
 import { Link } from "@/i18n/navigation";
 import { pick } from "@/lib/utils";
 import { solvedMissions } from "@/server/missions";
@@ -31,10 +32,10 @@ export default async function MissionPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto max-w-3xl space-y-5 subject-cyan">
       <nav aria-label="Breadcrumb" className="text-sm font-semibold text-muted-foreground">
-        <Link href="/missions" className="inline-flex min-h-11 items-center hover:text-primary">{t("title")}</Link>
+        <Link href={`/missions?grade=${mission.grade}`} className="inline-flex min-h-11 items-center hover:text-primary">{t("title")}</Link>
       </nav>
       <header>
-        <p className="text-sm font-bold" style={{ color: "var(--s-text)" }}>{t(mission.subject)} · {t("grade", { grade: mission.grade })}</p>
+        <p className="text-sm font-bold" style={{ color: "var(--s-text)" }}>{pick(subjects.find((s) => s.id === mission.subject)?.name, locale)} · {t("grade", { grade: mission.grade })}</p>
         <h1 className="mt-1 flex flex-wrap items-center gap-x-3 text-2xl font-black text-balance sm:text-4xl">
           <span aria-hidden="true">{mission.emoji}</span>{pick(mission.title, locale)}
           {solved.has(id) && <span className="inline-flex items-center gap-1 text-sm font-bold text-success"><CheckCircle2 className="size-5" aria-hidden="true" />{t("solved")}</span>}

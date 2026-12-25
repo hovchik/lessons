@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { parseItemId } from "@/lib/memory";
-import { displayForm, localKey, localShown, type QuizResponse } from "@/lib/questions";
+import { displayForm, localKey, localShown, partsRight, validResponse, type QuizResponse } from "@/lib/questions";
+import { ruleTutor } from "@/lib/rule-tutor";
 import { answerText, leaks, lessonForPrompt, rightText, secrets, TUTOR_SYSTEM, tutorPrompt, type TutorLevel, type TutorMode } from "@/lib/tutor";
 import { pick } from "@/lib/utils";
 import { getDb, schema } from "./db/client";
@@ -11,15 +12,15 @@ import { LIMITS, take } from "./rate-limit";
 /**
  * The hint tutor: Claude writes a hint for the second try of a quiz question,
  * or explains a mistake once the answer is shown. Only for signed-in pupils,
- * and only when ANTHROPIC_API_KEY is set; without it the app shows the lesson
- * passage (look-back) alone. Hints are kept in SQLite, so the same wrong
+ * Without ANTHROPIC_API_KEY, or when Claude fails or a limit is reached, the
+ * rules in src/lib/rule-tutor.ts answer instead. Claude's hints are kept in SQLite, so the same wrong
  * answer to the same question costs one call, ever.
  */
 
 export const TUTOR_MODEL = process.env.TUTOR_MODEL || process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
-/** On unless there is no key, or TUTOR=off. */
-export const tutorEnabled = () => !!process.env.ANTHROPIC_API_KEY && process.env.TUTOR !== "off";
+/** On unless TUTOR=off; without a key the hints are rule-based. */
+export const tutorEnabled = () => process.env.TUTOR !== "off";
 
 const SCHEMA = {
   type: "object",
@@ -37,7 +38,7 @@ type Loaded = {
   examTitle: I18nText | null;
 };
 
-/** The question behind an item id, with the lesson that teaches it. */
+/** The published question behind an item id, with the lesson that teaches it. */
 async function load(itemId: string): Promise<Loaded | null> {
   const id = parseItemId(itemId);
   if (!id) return null;
@@ -48,7 +49,7 @@ async function load(itemId: string): Promise<Loaded | null> {
       .from(schema.lessons)
       .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
       .innerJoin(schema.subjects, eq(schema.subjects.id, schema.courses.subjectId))
-      .where(eq(schema.lessons.id, lessonId))
+      .where(and(eq(schema.lessons.id, lessonId), eq(schema.lessons.status, "published"), eq(schema.courses.published, true)))
       .get();
 
   if (id.source === "quiz") {
@@ -58,7 +59,7 @@ async function load(itemId: string): Promise<Loaded | null> {
     return { question: q, explanation: q.explanation ?? null, lesson: { title: l.title, content: l.content }, subject: l.subject, grade: l.grade, examTitle: null };
   }
   if (id.source === "exam") {
-    const e = await db.select({ title: schema.exams.title, questions: schema.exams.questions, grade: schema.exams.grade, subject: schema.subjects.name }).from(schema.exams).leftJoin(schema.subjects, eq(schema.subjects.id, schema.exams.subjectId)).where(eq(schema.exams.id, id.refId)).get();
+    const e = await db.select({ title: schema.exams.title, questions: schema.exams.questions, grade: schema.exams.grade, subject: schema.subjects.name }).from(schema.exams).leftJoin(schema.subjects, eq(schema.subjects.id, schema.exams.subjectId)).where(and(eq(schema.exams.id, id.refId), eq(schema.exams.status, "published"))).get();
     const q = e?.questions[id.index];
     if (!e || !q) return null;
     const l = q.ref ? await lessonById(q.ref.lessonId) : null;
@@ -111,8 +112,42 @@ const callClaude: TutorCall = async (system, user) => {
   }
 };
 
+/**
+ * What the app calls: Claude when there is a key, and otherwise, or when Claude
+ * has no answer, the rules. Rule-based replies are free to make, so they are
+ * neither limited nor kept.
+ */
+export async function helpTutor(req: TutorRequest, call: TutorCall = callClaude): Promise<TutorResult> {
+  if (!tutorEnabled()) return { error: "unavailable" };
+  if (call !== callClaude || process.env.ANTHROPIC_API_KEY) {
+    const r = await askTutor(req, call);
+    if ("text" in r || r.error === "unknown") return r;
+  }
+  const found = await load(req.itemId);
+  if (!found) return { error: "unknown" };
+  const { shown, key } = displayForm(found.question, req.itemId);
+  const response = validResponse(shown, req.response) ? req.response : null;
+  const inLanguage = (l: string) => ({ shown: localShown(shown, (t) => pick(t, l)), key: localKey(key, (t) => pick(t, l)) });
+  const content = found.lesson?.content;
+  // A lesson written only in Armenian is quoted in Armenian, as its page shows it.
+  const own = content?.[req.locale as "en"]?.trim() ? req.locale : "hy";
+  return {
+    text: ruleTutor({
+      ...inLanguage(req.locale),
+      mode: req.mode,
+      level: req.level,
+      locale: req.locale,
+      index: parseItemId(req.itemId)!.index,
+      response,
+      parts: partsRight(key, response ?? undefined),
+      explanation: found.explanation ? pick(found.explanation, req.locale) : null,
+      lesson: content ? { text: content[own as "en"] ?? "", ...inLanguage(own) } : null,
+    }),
+  };
+}
+
+/** Claude's own answer, from the cache or a new call. */
 export async function askTutor(req: TutorRequest, call: TutorCall = callClaude): Promise<TutorResult> {
-  if (call === callClaude && !tutorEnabled()) return { error: "unavailable" };
   const found = await load(req.itemId);
   if (!found) return { error: "unknown" };
   const f = (t: I18nText) => pick(t, req.locale);

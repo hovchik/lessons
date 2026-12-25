@@ -1,3 +1,9 @@
+import { cyberScope } from "./exams/skills/cyber";
+import { firstAidScope } from "./exams/skills/first-aid";
+import { hikingScope } from "./exams/skills/hiking";
+import { moneyScope } from "./exams/skills/money";
+import { roadScope } from "./exams/skills/road";
+
 /**
  * Which courses each state exam covers, for the placement test and the plan to
  * the exam (src/server/exam-plan.ts). A year-end trial covers its own course.
@@ -7,6 +13,11 @@ const range = (subject: string, from: number, to: number) => Array.from({ length
 const math = (from: number, to: number) => [...range("algebra", from, to), ...range("geometry", from, to)];
 
 export const EXAM_SCOPE: Record<string, string[]> = {
+  ...roadScope,
+  ...hikingScope,
+  ...firstAidScope,
+  ...moneyScope,
+  ...cyberScope,
   "am-4-math": range("math", 1, 4),
   "am-4-armenian": range("armenian", 1, 4),
   "am-9-math": math(7, 9),

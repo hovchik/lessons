@@ -6,18 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { AnswerArea } from "@/components/site/answer-area";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
-import { mysteryById } from "@/content/mysteries";
+import type { Mystery } from "@/content/mysteries";
 import { Link } from "@/i18n/navigation";
 import { defaultResponse, displayForm, isComplete, isRight, localShown, type QuizResponse } from "@/lib/questions";
 import { pick } from "@/lib/utils";
 import type { I18nText } from "@/server/db/schema";
 
 /** A detective story: answer to open the next chapter, with a notebook of clues. Progress stays in this browser. */
-export function MysteryPlay({ id }: { id: string }) {
+export function MysteryPlay({ story }: { story: Mystery }) {
+  const { id } = story;
   const t = useTranslations("mysteries");
   const locale = useLocale();
   const f = (x: I18nText) => pick(x, locale);
-  const story = mysteryById(id)!;
   const store = `lessons:mystery:${id}`;
   const [step, setStep] = useState(0);
   const [value, setValue] = useState<QuizResponse | undefined>();

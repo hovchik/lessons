@@ -1,0 +1,191 @@
+import { t } from "../../types";
+import { eq, skillExam, type ExamSeed } from "../types";
+
+type L3 = [string, string, string];
+
+const PASSWORDS: L3 = ["Passwords", "Գաղտնաբառեր", "Пароли"];
+const DATA: L3 = ["Personal data and photos", "Անձնական տվյալներ և լուսանկարներ", "Личные данные и фото"];
+const STRANGERS: L3 = ["Strangers and tricks", "Անծանոթներ և խաբեություններ", "Незнакомцы и уловки"];
+const KINDNESS: L3 = ["Kindness online", "Բարություն համացանցում", "Доброта в сети"];
+const SCREEN: L3 = ["Screen time", "Էկրանի ժամանակ", "Экранное время"];
+const HELP: L3 = ["Asking for help", "Օգնություն խնդրելը", "Как просить о помощи"];
+
+const PHISHING: L3 = ["Phishing", "Ֆիշինգ", "Фишинг"];
+const TWO: L3 = ["Two-factor login", "Երկգործոն մուտք", "Двухфакторный вход"];
+const FOOTPRINT: L3 = ["Privacy and footprint", "Գաղտնիություն և թվային հետք", "Приватность и цифровой след"];
+const FAKES: L3 = ["Fakes and deepfakes", "Կեղծիքներ և դիփֆեյքեր", "Фейки и дипфейки"];
+const FEEDS: L3 = ["Algorithms", "Ալգորիթմներ", "Алгоритмы"];
+const AI: L3 = ["AI chatbots", "ԱԲ չաթբոտեր", "ИИ-чат-боты"];
+const COPYRIGHT: L3 = ["Copyright", "Հեղինակային իրավունք", "Авторское право"];
+const BULLYING: L3 = ["Cyberbullying and law", "Կիբերբուլինգ և օրենք", "Кибербуллинг и закон"];
+
+const basic = skillExam({
+  id: "skill-cyber-basic",
+  system: "both",
+  subject: "cyber",
+  grade: 5,
+  title: t("Digital safety: first test", "Թվային անվտանգություն․ առաջին թեստ", "Цифровая безопасность: первый тест"),
+  description: t(
+    "Passwords, personal data, strangers, kindness, screen time and asking for help.",
+    "Գաղտնաբառեր, անձնական տվյալներ, անծանոթներ, բարություն, էկրանի ժամանակ և օգնություն խնդրելը։",
+    "Пароли, личные данные, незнакомцы, доброта, экранное время и просьба о помощи.",
+  ),
+  format: t(
+    "There is **no single official exam** in digital safety for pupils in Armenia or Russia. This is our own practice test.\n\n- 20 questions, one right answer in each\n- 25 minutes\n- 70% to pass, which is 14 right answers\n\nThe pass mark is our choice. After the test you see an explanation for every question. Go through your mistakes with an adult.",
+    "Թվային անվտանգության **միասնական պաշտոնական քննություն** Հայաստանի և Ռուսաստանի աշակերտների համար չկա։ Սա մեր կազմած փորձնական թեստն է։\n\n- 20 հարց, ամեն մեկում՝ մեկ ճիշտ պատասխան\n- 25 րոպե\n- անցնելու համար պետք է 70%, այսինքն՝ 14 ճիշտ պատասխան\n\nԱնցողիկ շեմը մենք ենք ընտրել։ Թեստից հետո կտեսնես յուրաքանչյուր հարցի բացատրությունը։ Սխալներդ քննարկի՛ր մեծահասակի հետ։",
+    "**Единого официального экзамена** по цифровой безопасности для школьников ни в Армении, ни в России нет. Это наш собственный тренировочный тест.\n\n- 20 вопросов, в каждом один верный ответ\n- 25 минут\n- чтобы сдать, нужно 70%, то есть 14 верных ответов\n\nПроходной балл выбрали мы сами. После теста ты увидишь объяснение к каждому вопросу. Разбери ошибки вместе со взрослым.",
+  ),
+  durationMin: 25,
+  passPercent: 70,
+  questions: [
+    eq(["Which password is the strongest?", "Ո՞ր գաղտնաբառն է ամենաուժեղը։", "Какой пароль самый надёжный?"],
+      [["123456789", "123456789", "123456789"], ["Your name and birthday", "Անունդ և ծննդյանդ օրը", "Твоё имя и день рождения"], ["Four unrelated words in a row", "Իրար հետ կապ չունեցող չորս բառ", "Четыре не связанных слова подряд"], ["The word \"password\"", "«password» բառը", "Слово «password»"]], 2,
+      { why: ["It is long, hard to guess and easy to remember.", "Այն երկար է, դժվար է գուշակել և հեշտ է հիշել։", "Он длинный, его трудно угадать и легко запомнить."], topic: PASSWORDS }),
+    eq(["Your best friend asks for your game password. What do you answer?", "Լավագույն ընկերդ խնդրում է խաղի գաղտնաբառդ։ Ի՞նչ ես պատասխանում։", "Лучший друг просит пароль от твоей игры. Что ответишь?"],
+      [["\"I don't share passwords, but let's play together\"", "«Գաղտնաբառ չեմ տալիս, բայց արի միասին խաղանք»", "«Пароли я не даю, но давай поиграем вместе»"], ["Give it in secret", "Գաղտնի տալիս եմ", "Дать по секрету"], ["Swap passwords", "Փոխանակվում ենք գաղտնաբառերով", "Обменяться паролями"]], 0,
+      { why: ["Refusing a password isn't an insult to a friendship.", "Գաղտնաբառդ չտալով ընկերոջդ չես վիրավորում։", "Отказ дать пароль дружбу не обижает."], topic: PASSWORDS }),
+    eq(["You learn that a site where you have an account was hacked. What should you do?", "Իմանում ես, որ կոտրել են այն կայքը, որտեղ հաշիվ ունես։ Ի՞նչ պետք է անել։", "Ты узнал, что сайт, где у тебя аккаунт, взломали. Что сделать?"],
+      [["Nothing", "Ոչինչ", "Ничего"], ["Change that password with a parent's help", "Ծնողիդ օգնությամբ փոխել այդ գաղտնաբառը", "Сменить этот пароль с помощью родителей"], ["Write the password in the comments", "Գաղտնաբառը գրել մեկնաբանություններում", "Написать пароль в комментариях"]], 1,
+      { why: ["A leaked password no longer protects you. Change it wherever you used it.", "Արտահոսած գաղտնաբառն այլևս չի պաշտպանում։ Փոխի՛ր ամենուր, որտեղ օգտագործել ես։", "Утёкший пароль больше не защищает. Смени его везде, где он был."], topic: PASSWORDS }),
+    eq(["Which of these can you safely tell in an open game chat?", "Սրանցից ո՞րը կարելի է ապահով ասել խաղի բաց չատում։", "Что можно спокойно сказать в открытом чате игры?"],
+      [["Your address", "Հասցեդ", "Свой адрес"], ["Your school and class", "Դպրոցդ և դասարանդ", "Свою школу и класс"], ["Your mother's phone number", "Մայրիկիդ հեռախոսահամարը", "Мамин номер телефона"], ["Your favourite level of the game", "Խաղի սիրելի մակարդակդ", "Любимый уровень в игре"]], 3,
+      { why: ["It doesn't help anyone find you.", "Դրանով քեզ գտնել չեն կարող։", "По нему тебя не найдут."], topic: DATA }),
+    eq(["You photographed yourself at home before a trip. What in the photo would be dangerous to post?", "Ճամփորդությունից առաջ տանը լուսանկարվել ես։ Լուսանկարում ի՞նչն է վտանգավոր հրապարակել։", "Ты сфотографировался дома перед поездкой. Что на фото опасно выкладывать?"],
+      [["A blue wall", "Կապույտ պատը", "Синюю стену"], ["Your smile", "Ժպիտդ", "Улыбку"], ["A ticket with your name and the date", "Տոմսը՝ անունովդ և ամսաթվով", "Билет с именем и датой"]], 2,
+      { why: ["It tells strangers who you are and when the home is empty.", "Այն անծանոթներին ասում է՝ ով ես դու և երբ է տունը դատարկ։", "Он сообщает чужим, кто ты и когда дома никого."], topic: DATA }),
+    eq(["You took a funny photo of a classmate asleep. What do you do before posting it?", "Քնած դասընկերոջդ ծիծաղելի լուսանկար ես արել։ Ի՞նչ ես անում հրապարակելուց առաջ։", "Ты снял смешное фото спящего одноклассника. Что сделать, прежде чем выложить?"],
+      [["Ask for permission, and don't post without it", "Թույլտվություն եմ խնդրում, առանց դրա չեմ հրապարակում", "Спросить разрешения и без него не выкладывать"], ["Add a caption", "Մակագրություն եմ ավելացնում", "Добавить подпись"], ["Post it only for one hour", "Հրապարակում եմ միայն մեկ ժամով", "Выложить только на час"]], 0,
+      { why: ["The person in the photo decides, and an hour is enough for a copy.", "Որոշում է լուսանկարի մարդը, իսկ պատճենելու համար մեկ ժամն էլ բավական է։", "Решает тот, кто на фото, а для копии хватит и часа."], topic: DATA }),
+    eq(["Somebody online asks for a photo of your body and says \"it's our secret\". What is right?", "Համացանցում մեկը խնդրում է մարմնիդ լուսանկարը և ասում՝ «սա մեր գաղտնիքն է»։ Ի՞նչն է ճիշտ։", "Кто-то в сети просит фото твоего тела и говорит: «это наш секрет». Как правильно?"],
+      [["Send it if they are kind", "Ուղարկել, եթե նա բարի է", "Отправить, если он добрый"], ["Send no photo and tell a trusted adult at once", "Ոչինչ չուղարկել և անմիջապես ասել վստահելի մեծահասակին", "Ничего не отправлять и сразу рассказать взрослому, которому доверяешь"], ["Ask for their photo first", "Նախ նրա լուսանկարը խնդրել", "Сначала попросить фото у него"], ["Keep the secret", "Պահել գաղտնիքը", "Хранить секрет"]], 1,
+      { why: ["Such secrets mustn't be kept. You are not to blame that somebody asked.", "Այսպիսի գաղտնիք պահել չի կարելի։ Դու մեղավոր չես, որ քեզ խնդրել են։", "Такие секреты хранить нельзя. Ты не виноват, что тебя попросили."], topic: DATA }),
+    eq(["An online friend says they are ten. How can you be sure?", "Առցանց ընկերդ ասում է, որ տասը տարեկան է։ Ինչպե՞ս կարող ես վստահ լինել։", "Онлайн-друг говорит, что ему десять лет. Как в этом убедиться?"],
+      [["By the photo", "Լուսանկարով", "По фото"], ["By the smileys", "Սմայլիկներով", "По смайликам"], ["By the nickname", "Մականունով", "По нику"], ["You can't be sure from messages", "Հաղորդագրություններով վստահ լինել չես կարող", "По сообщениям убедиться нельзя"]], 3,
+      { why: ["A photo, an age and a name can all be invented.", "Լուսանկարը, տարիքն ու անունը կարելի է հորինել։", "Фото, возраст и имя можно придумать."], topic: STRANGERS }),
+    eq(["Someone you met in a game wants to see you in the park and asks you not to tell your parents. What do you do?", "Խաղում ծանոթացած մարդն ուզում է այգում հանդիպել և խնդրում է ծնողներիդ չասել։ Ի՞նչ ես անում։", "Знакомый по игре зовёт встретиться в парке и просит не говорить родителям. Что сделаешь?"],
+      [["Go with a friend", "Գնում եմ ընկերոջս հետ", "Пойти с другом"], ["Go for only five minutes", "Գնում եմ միայն հինգ րոպեով", "Пойти только на пять минут"], ["Don't go and tell your parents", "Չեմ գնում և ասում եմ ծնողներիս", "Не идти и рассказать родителям"]], 2,
+      { why: ["The request to hide it from your parents is the main danger sign.", "Ծնողներից թաքցնելու խնդրանքը վտանգի գլխավոր նշանն է։", "Просьба скрыть от родителей — главный знак опасности."], topic: STRANGERS }),
+    eq(["\"You are the millionth visitor! Press here for a free phone.\" What is it?", "«Դուք միլիոներորդ այցելուն եք, սեղմեք և անվճար հեռախոս ստացեք»։ Ի՞նչ է սա։", "«Вы миллионный посетитель! Нажмите и получите телефон бесплатно». Что это?"],
+      [["Bait: close the page", "Խայծ․ փակի՛ր էջը", "Наживка: закрой страницу"], ["Real luck", "Իսկական բախտ", "Настоящая удача"], ["A message from school", "Դպրոցի հաղորդագրություն", "Сообщение из школы"]], 0,
+      { why: ["A prize from nowhere is used to get your data or money.", "Անսպասելի մրցանակով փորձում են ստանալ տվյալներդ կամ գումարդ։", "Призом из ниоткуда выманивают данные или деньги."], topic: STRANGERS }),
+    eq(["A game offers a cheap set of crystals if you type in your parent's card number. What do you do?", "Խաղն էժան բյուրեղներ է առաջարկում, եթե գրես ծնողիդ քարտի համարը։ Ի՞նչ ես անում։", "Игра предлагает дешёвые кристаллы, если ввести номер карты родителей. Что делать?"],
+      [["Type it quickly before the offer ends", "Արագ գրում եմ, քանի դեռ առաջարկը գործում է", "Быстро ввести, пока предложение действует"], ["Don't type it, call a parent", "Չեմ գրում և կանչում եմ ծնողիս", "Не вводить и позвать родителей"], ["Type a friend's card", "Գրում եմ ընկերոջս քարտի համարը", "Ввести карту друга"]], 1,
+      { why: ["Only the owner decides about payments, and the offer may be a trap.", "Վճարման մասին որոշում է միայն քարտի տերը, իսկ առաջարկը կարող է թակարդ լինել։", "О платежах решает только владелец карты, а предложение может быть ловушкой."], topic: STRANGERS }),
+    eq(["Classmates laugh every day at one boy in the chat. He asked them to stop. What is this?", "Դասընկերներն ամեն օր չատում ծիծաղում են մի տղայի վրա։ Նա խնդրել է դադարեցնել։ Ի՞նչ է սա։", "Одноклассники каждый день смеются в чате над одним мальчиком. Он просил перестать. Что это?"],
+      [["A joke", "Կատակ", "Шутка"], ["A game", "Խաղ", "Игра"], ["A friendly quarrel", "Ընկերական վեճ", "Дружеская ссора"], ["Bullying", "Հալածանք", "Травля"]], 3,
+      { why: ["It repeats, it hurts, and it goes on after \"stop\".", "Այն կրկնվում է, ցավեցնում է և շարունակվում «բավական է»-ից հետո։", "Она повторяется, причиняет боль и продолжается после слова «хватит»."], topic: KINDNESS }),
+    eq(["You are asked to forward an unkind picture of a girl from another class. What is best?", "Քեզ խնդրում են տարածել մյուս դասարանի մի աղջկա մասին չար նկար։ Ո՞րն է լավագույնը։", "Тебя просят переслать злую картинку про девочку из другого класса. Как лучше?"],
+      [["Forward it without a comment", "Տարածել առանց մեկնաբանության", "Переслать без комментариев"], ["Send it to only one friend", "Ուղարկել միայն մեկ ընկերոջ", "Отправить только одному другу"], ["Don't forward it, support her and tell an adult", "Չտարածել, աջակցել նրան և ասել մեծահասակին", "Не пересылать, поддержать её и рассказать взрослому"]], 2,
+      { why: ["Every forward makes the hurt bigger. You can be the one who stops it.", "Ամեն տարածումը մեծացնում է ցավը։ Դու կարող ես լինել կանգնեցնողը։", "Каждая пересылка усиливает боль. Ты можешь стать тем, кто её остановит."], topic: KINDNESS }),
+    eq(["You wrote an angry message. What do you do before sending it?", "Չար հաղորդագրություն ես գրել։ Ի՞նչ ես անում ուղարկելուց առաջ։", "Ты написал злое сообщение. Что сделать перед отправкой?"],
+      [["Wait, calm down and read it again", "Սպասում եմ, հանգստանում և նորից կարդում", "Подождать, успокоиться и перечитать"], ["Add more capital letters", "Ավելացնում եմ մեծատառեր", "Добавить больше заглавных букв"], ["Send it to the whole class", "Ուղարկում եմ ամբողջ դասարանին", "Отправить всему классу"]], 0,
+      { why: ["What has been sent is hard to take back.", "Ուղարկածը դժվար է հետ վերցնել։", "Отправленное трудно вернуть."], topic: KINDNESS }),
+    eq(["What helps you to stop playing on time?", "Ի՞նչն է օգնում ժամանակին ավարտել խաղը։", "Что помогает закончить игру вовремя?"],
+      [["Autoplay", "Ինքնամիացումը", "Автозапуск"], ["A timer set before you start", "Սկսելուց առաջ միացված ժամաչափը", "Таймер, включённый до начала"], ["More notifications", "Ավելի շատ ծանուցումներ", "Больше уведомлений"], ["Playing in bed", "Անկողնում խաղալը", "Играть в кровати"]], 1,
+      { why: ["Before the game it is easier to decide than in the middle of it.", "Խաղից առաջ որոշելն ավելի հեշտ է, քան խաղի կեսին։", "До игры решить легче, чем посреди неё."], topic: SCREEN }),
+    eq(["Why is it better to leave the phone outside the bedroom at night?", "Ինչո՞ւ է գիշերն ավելի լավ հեռախոսը ննջասենյակից դուրս թողնել։", "Почему на ночь телефон лучше оставлять вне спальни?"],
+      [["It gets cold", "Այն մրսում է", "Он замёрзнет"], ["It uses the bed", "Այն տեղ է զբաղեցնում", "Он занимает место"], ["Notifications and videos steal your sleep", "Ծանուցումներն ու տեսանյութերը խլում են քունդ", "Уведомления и видео крадут сон"]], 2,
+      { why: ["Without the phone nearby it is easier to fall asleep and not wake up.", "Երբ հեռախոսը մոտ չէ, ավելի հեշտ է քնել և չարթնանալ։", "Когда телефона рядом нет, легче уснуть и не просыпаться."], topic: SCREEN }),
+    eq(["Which sign says that it is time for a break from the screen?", "Ո՞ր նշանն է հուշում, որ էկրանից ընդմիջելու ժամանակն է։", "Какой признак говорит, что пора отдохнуть от экрана?"],
+      [["You finished your homework", "Ավարտել ես տնային աշխատանքը", "Ты сделал уроки"], ["You went for a walk", "Զբոսնել ես", "Ты погулял"], ["You helped at home", "Տանն օգնել ես", "Ты помог дома"], ["Your eyes hurt and you are irritated", "Աչքերդ ցավում են, և նյարդայնացած ես", "Болят глаза, и ты раздражён"]], 3,
+      { why: ["Your body is asking for a rest: get up, look into the distance, go outside.", "Մարմինդ հանգիստ է խնդրում․ վե՛ր կաց, նայի՛ր հեռուն, դո՛ւրս արի։", "Тело просит отдыха: встань, посмотри вдаль, выйди на улицу."], topic: SCREEN }),
+    eq(["You saw something frightening on the internet by accident. What is right?", "Համացանցում պատահաբար վախեցնող բան ես տեսել։ Ի՞նչն է ճիշտ։", "Ты случайно увидел в интернете что-то страшное. Как правильно?"],
+      [["Close it and talk to an adult you trust", "Փակել և խոսել վստահելի մեծահասակի հետ", "Закрыть и поговорить со взрослым, которому доверяешь"], ["Watch to the end", "Նայել մինչև վերջ", "Досмотреть до конца"], ["Say nothing, you will be scolded", "Լռել, որովհետև կնախատեն", "Молчать, а то отругают"]], 0,
+      { why: ["It isn't your fault, and it is easier when you share it.", "Դու մեղավոր չես, իսկ պատմելուց հետո ավելի թեթև է։", "Ты не виноват, а когда расскажешь, становится легче."], topic: HELP }),
+    eq(["Someone sends you threats. What do you do with the messages?", "Մեկը քեզ սպառնալիքներ է ուղարկում։ Ի՞նչ ես անում հաղորդագրությունների հետ։", "Тебе присылают угрозы. Что сделать с сообщениями?"],
+      [["Answer with threats", "Սպառնալիքով պատասխանում եմ", "Ответить угрозами"], ["Save them and show an adult", "Պահպանում եմ և ցույց տալիս մեծահասակին", "Сохранить и показать взрослому"], ["Delete them all and forget", "Ջնջում եմ բոլորը և մոռանում", "Всё удалить и забыть"]], 1,
+      { why: ["They are evidence which helps adults to protect you.", "Դրանք ապացույցներ են, որոնք օգնում են մեծահասակներին պաշտպանել քեզ։", "Это доказательства, которые помогут взрослым тебя защитить."], topic: HELP }),
+    eq(["Somebody is in danger right now. Which number do you call in Armenia and Russia?", "Մեկին հենց հիմա վտանգ է սպառնում։ Ո՞ր համարով ես զանգում Հայաստանում և Ռուսաստանում։", "Кому-то прямо сейчас грозит опасность. По какому номеру звонить в Армении и России?"],
+      [["100500", "100500", "100500"], ["A friend's number", "Ընկերոջս համարով", "По номеру друга"], ["112", "112", "112"]], 2,
+      { why: ["112 is the common emergency number.", "112-ն արտակարգ դեպքերի միասնական համարն է։", "112 — единый номер экстренной помощи."], topic: HELP }),
+  ],
+});
+
+const advanced = skillExam({
+  id: "skill-cyber",
+  system: "both",
+  subject: "cyber",
+  grade: 8,
+  title: t("Digital safety: final test", "Թվային անվտանգություն․ եզրափակիչ թեստ", "Цифровая безопасность: итоговый тест"),
+  description: t(
+    "Phishing, two-factor login, privacy, deepfakes, algorithms, AI, copyright and cyberbullying.",
+    "Ֆիշինգ, երկգործոն մուտք, գաղտնիություն, դիփֆեյքեր, ալգորիթմներ, ԱԲ, հեղինակային իրավունք և կիբերբուլինգ։",
+    "Фишинг, двухфакторный вход, приватность, дипфейки, алгоритмы, ИИ, авторское право и кибербуллинг.",
+  ),
+  format: t(
+    "There is **no single official exam** in digital safety for pupils in Armenia or Russia. This is our own practice test.\n\n- 20 questions, one right answer in each\n- 30 minutes\n- 70% to pass, which is 14 right answers\n\nThe pass mark is our choice. Questions about law give a general picture and are not legal advice.",
+    "Թվային անվտանգության **միասնական պաշտոնական քննություն** Հայաստանի և Ռուսաստանի աշակերտների համար չկա։ Սա մեր կազմած փորձնական թեստն է։\n\n- 20 հարց, ամեն մեկում՝ մեկ ճիշտ պատասխան\n- 30 րոպե\n- անցնելու համար պետք է 70%, այսինքն՝ 14 ճիշտ պատասխան\n\nԱնցողիկ շեմը մենք ենք ընտրել։ Օրենքի մասին հարցերն ընդհանուր պատկեր են տալիս և իրավաբանական խորհուրդ չեն։",
+    "**Единого официального экзамена** по цифровой безопасности для школьников ни в Армении, ни в России нет. Это наш собственный тренировочный тест.\n\n- 20 вопросов, в каждом один верный ответ\n- 30 минут\n- чтобы сдать, нужно 70%, то есть 14 верных ответов\n\nПроходной балл выбрали мы сами. Вопросы о законе дают общую картину и не заменяют юридическую консультацию.",
+  ),
+  durationMin: 30,
+  passPercent: 70,
+  questions: [
+    eq(["Which address really belongs to the site post.am?", "Ո՞ր հասցեն է իսկապես պատկանում post.am կայքին։", "Какой адрес действительно принадлежит сайту post.am?"],
+      [["post.am.pay-now.com", "post.am.pay-now.com", "post.am.pay-now.com"], ["post-am.net", "post-am.net", "post-am.net"], ["track.post.am", "track.post.am", "track.post.am"], ["p0st.am", "p0st.am", "p0st.am"]], 2,
+      { why: ["The owner is written at the end of the name: post.am.", "Տերը գրված է անվան վերջում՝ post.am։", "Хозяин написан в конце имени: post.am."], topic: PHISHING }),
+    eq(["An SMS says your parcel is held and asks you to pay through a link. What is the best check?", "SMS-ում գրված է, որ ծանրոցդ պահված է, և պետք է վճարել հղումով։ Ո՞րն է լավագույն ստուգումը։", "В СМС пишут, что посылка задержана, и просят оплатить по ссылке. Как лучше проверить?"],
+      [["Open the delivery service's site or app yourself", "Ինքնուրույն բացել առաքման ծառայության կայքը կամ հավելվածը", "Самому открыть сайт или приложение службы доставки"], ["Open the link and look at the design", "Բացել հղումը և նայել ձևավորմանը", "Открыть ссылку и посмотреть на дизайн"], ["Answer the SMS", "Պատասխանել SMS-ին", "Ответить на СМС"]], 0,
+      { why: ["Your own way to the real site avoids the trap in the link.", "Իսկական կայք քո ճանապարհով մտնելիս շրջանցում ես հղման թակարդը։", "Свой путь к настоящему сайту обходит ловушку в ссылке."], topic: PHISHING }),
+    eq(["You typed a password into a fake page a minute ago. What is most urgent?", "Մեկ րոպե առաջ գաղտնաբառդ գրել ես կեղծ էջում։ Ի՞նչն է ամենահրատապը։", "Минуту назад ты ввёл пароль на поддельной странице. Что самое срочное?"],
+      [["Restart the phone", "Վերագործարկել հեռախոսը", "Перезагрузить телефон"], ["Write a complaint to the fake site", "Բողոք գրել կեղծ կայքին", "Написать жалобу поддельному сайту"], ["Wait and see", "Սպասել և տեսնել", "Подождать и посмотреть"], ["Change the password on the real site", "Փոխել գաղտնաբառն իսկական կայքում", "Сменить пароль на настоящем сайте"]], 3,
+      { why: ["Until you change it, the thief can come in at any moment.", "Քանի դեռ չես փոխել, գողը կարող է մտնել ցանկացած պահի։", "Пока ты его не сменил, вор может войти в любой момент."], topic: PHISHING }),
+    eq(["What are two real factors for logging in?", "Որո՞նք են մուտքի երկու իսկական գործոն։", "Что из этого — два настоящих фактора для входа?"],
+      [["Two passwords", "Երկու գաղտնաբառ", "Два пароля"], ["A password and a fingerprint", "Գաղտնաբառ և մատնահետք", "Пароль и отпечаток пальца"], ["A nickname and a password", "Մականուն և գաղտնաբառ", "Ник и пароль"]], 1,
+      { why: ["One you know, the other is part of you: two different kinds.", "Մեկը գիտես, մյուսը քո մասն է․ երկու տարբեր տեսակ են։", "Одно ты знаешь, другое — часть тебя: это разные виды."], topic: TWO }),
+    eq(["Your phone gets ten requests in a row to confirm a login that isn't yours. What do you do?", "Հեռախոսիդ իրար հետևից տասը հարցում է գալիս՝ հաստատելու մուտք, որը քոնը չէ։ Ի՞նչ ես անում։", "На телефон подряд приходят десять запросов подтвердить вход, которого ты не делал. Что делать?"],
+      [["Confirm once so that it stops", "Մեկ անգամ հաստատում եմ, որ դադարի", "Подтвердить один раз, чтобы прекратилось"], ["Turn off two-factor login", "Անջատում եմ երկգործոն մուտքը", "Отключить двухфакторный вход"], ["Refuse them all and change the password", "Մերժում եմ բոլորը և փոխում գաղտնաբառը", "Отклонить все и сменить пароль"]], 2,
+      { why: ["Somebody knows the password and hopes you will get tired.", "Մեկը գիտի գաղտնաբառդ և հույս ունի, որ կհոգնես։", "Кто-то знает пароль и надеется, что ты устанешь."], topic: TWO }),
+    eq(["Why keep backup codes on paper at home?", "Ինչո՞ւ պահել պահուստային կոդերը տանը՝ թղթի վրա։", "Зачем хранить резервные коды дома на бумаге?"],
+      [["To get in if the phone is lost", "Հեռախոսը կորցնելու դեպքում հաշիվ մտնելու համար", "Чтобы войти, если телефон потерян"], ["To give them to friends", "Ընկերներին տալու համար", "Чтобы раздать друзьям"], ["To make the phone faster", "Հեռախոսն արագացնելու համար", "Чтобы ускорить телефон"]], 0,
+      { why: ["Without the phone the second lock would shut you out as well.", "Առանց հեռախոսի երկրորդ կողպեքը քո առաջ էլ կփակվի։", "Без телефона второй замок не пустит и тебя."], topic: TWO }),
+    eq(["Which of these leaves a passive digital footprint?", "Սրանցից ո՞րն է պասիվ թվային հետք թողնում։", "Что оставляет пассивный цифровой след?"],
+      [["Writing a review", "Կարծիք գրելը", "Написать отзыв"], ["Posting a story", "Սթորի հրապարակելը", "Выложить историю"], ["Commenting on a match", "Խաղը մեկնաբանելը", "Прокомментировать матч"], ["Just opening pages", "Պարզապես էջեր բացելը", "Просто открывать страницы"]], 3,
+      { why: ["Sites record visits even if you write nothing.", "Կայքերը գրանցում են այցերը, նույնիսկ եթե ոչինչ չես գրում։", "Сайты записывают посещения, даже если ты ничего не пишешь."], topic: FOOTPRINT }),
+    eq(["Which permission does a calculator app need?", "Ո՞ր թույլտվությունն է պետք հաշվիչի հավելվածին։", "Какое разрешение нужно приложению-калькулятору?"],
+      [["Contacts", "Կոնտակտները", "Контакты"], ["None of the personal ones", "Անձնական տվյալների ոչ մի թույլտվություն", "Никакое из личных"], ["Location", "Գտնվելու վայրը", "Геолокация"], ["Microphone", "Խոսափողը", "Микрофон"]], 1,
+      { why: ["Give an app only what its work needs.", "Հավելվածին տո՛ւր միայն այն, ինչ պետք է իր աշխատանքի համար։", "Давай приложению только то, что нужно для работы."], topic: FOOTPRINT }),
+    eq(["A video of a famous person looks perfect. What proves that it is real?", "Հայտնի մարդու տեսանյութն անթերի տեսք ունի։ Ի՞նչն է ապացուցում, որ այն իսկական է։", "Видео с известным человеком выглядит безупречно. Что доказывает, что оно настоящее?"],
+      [["The number of views", "Դիտումների թիվը", "Число просмотров"], ["The absence of mistakes", "Սխալների բացակայությունը", "Отсутствие ошибок"], ["Confirmation from the original source and other independent ones", "Սկզբնաղբյուրի և այլ անկախ աղբյուրների հաստատումը", "Подтверждение первоисточника и других независимых источников"]], 2,
+      { why: ["Quality can be faked; the origin has to be checked.", "Որակը կարելի է կեղծել, ծագումը պետք է ստուգել։", "Качество можно подделать, а происхождение надо проверять."], topic: FAKES }),
+    eq(["How can a family protect itself from a cloned voice on the phone?", "Ինչպե՞ս կարող է ընտանիքը պաշտպանվել հեռախոսով հնչող կեղծած ձայնից։", "Как семье защититься от поддельного голоса по телефону?"],
+      [["Agree on a code word and call back", "Պայմանավորվել գաղտնի բառի շուրջ և հետ զանգել", "Договориться о кодовом слове и перезванивать"], ["Speak louder", "Ավելի բարձր խոսել", "Говорить громче"], ["Trust only sad voices", "Վստահել միայն տխուր ձայներին", "Доверять только грустным голосам"]], 0,
+      { why: ["The cheat knows neither the word nor how to answer the usual number.", "Խարդախը չգիտի բառը և չի կարող պատասխանել սովորական համարին։", "Мошенник не знает слова и не ответит по обычному номеру."], topic: FAKES }),
+    eq(["You aren't sure that a shocking news item is true. What is best?", "Վստահ չես, որ ցնցող լուրը ճիշտ է։ Ո՞րն է լավագույնը։", "Ты не уверен, что шокирующая новость правдива. Как лучше?"],
+      [["Share it with a question mark", "Տարածել հարցական նշանով", "Переслать со знаком вопроса"], ["Don't share it until you have checked", "Չտարածել, քանի դեռ չես ստուգել", "Не пересылать, пока не проверишь"], ["Share it only with relatives", "Տարածել միայն հարազատներին", "Переслать только родным"]], 1,
+      { why: ["Even with a question mark a fake travels further.", "Հարցական նշանով էլ կեղծիքն ավելի հեռու է գնում։", "Даже со знаком вопроса фейк идёт дальше."], topic: FAKES }),
+    eq(["Two friends open the same app and see different videos. Why?", "Երկու ընկեր բացում են նույն հավելվածը և տարբեր տեսանյութեր տեսնում։ Ինչո՞ւ։", "Два друга открывают одно приложение и видят разные видео. Почему?"],
+      [["One phone is broken", "Հեռախոսներից մեկը փչացած է", "Один телефон сломан"], ["Videos are chosen by weight", "Տեսանյութերն ընտրվում են ըստ չափի", "Видео выбирают по размеру"], ["The teacher chose them", "Ուսուցիչն է ընտրել", "Их выбрал учитель"], ["The algorithm used each one's past behaviour", "Ալգորիթմը հաշվի է առել յուրաքանչյուրի նախորդ վարքը", "Алгоритм учёл прошлое поведение каждого"]], 3,
+      { why: ["It learns from what you watched, liked and skipped.", "Այն սովորում է նրանից, թե ինչ ես դիտել, հավանել և բաց թողել։", "Он учится на том, что ты смотрел, лайкал и пропускал."], topic: FEEDS }),
+    eq(["How do you get out of a filter bubble?", "Ինչպե՞ս դուրս գալ տեղեկատվական պղպջակից։", "Как выбраться из информационного пузыря?"],
+      [["Turn up the brightness", "Մեծացնել էկրանի պայծառությունը", "Увеличить яркость"], ["Like everything you see", "Հավանել այն ամենը, ինչ տեսնում ես", "Лайкать всё подряд"], ["Look yourself for sources with other views", "Ինքնուրույն գտնել այլ տեսակետ ունեցող աղբյուրներ", "Самому искать источники с другими взглядами"]], 2,
+      { why: ["The feed repeats what you know; searching widens it.", "Հոսքը կրկնում է արդեն իմացածդ, որոնումն ընդլայնում է այն։", "Лента повторяет знакомое, а поиск расширяет круг."], topic: FEEDS }),
+    eq(["Why can a chatbot give a false answer with confidence?", "Ինչո՞ւ կարող է չաթբոտը վստահորեն սխալ պատասխան տալ։", "Почему чат-бот может уверенно ответить неверно?"],
+      [["It builds likely text and may not notice that it doesn't know", "Հավանական տեքստ է կազմում և կարող է չնկատել, որ չգիտի", "Он строит вероятный текст и может не заметить, что не знает"], ["It is angry", "Բարկացած է", "Он сердится"], ["It wants to win a prize", "Ուզում է մրցանակ շահել", "Он хочет выиграть приз"]], 0,
+      { why: ["A confident tone says nothing about accuracy.", "Վստահ տոնը ճշգրտության մասին ոչինչ չի ասում։", "Уверенный тон ничего не говорит о точности."], topic: AI }),
+    eq(["What should you never type into a chatbot?", "Ի՞նչ երբեք չպետք է գրել չաթբոտին։", "Чего нельзя вводить в чат-бот?"],
+      [["A question about volcanoes", "Հրաբուխների մասին հարց", "Вопрос о вулканах"], ["A friend's secret and address", "Ընկերոջ գաղտնիքն ու հասցեն", "Тайну и адрес друга"], ["A request for ten examples", "Տասը օրինակի խնդրանք", "Просьбу о десяти примерах"], ["A poem from the textbook to discuss", "Դասագրքի բանաստեղծությունը՝ քննարկելու համար", "Стихотворение из учебника для разбора"]], 1,
+      { why: ["You don't know where the text will be kept, and the secret isn't yours.", "Չգիտես, թե որտեղ կպահվի տեքստը, իսկ գաղտնիքը քոնը չէ։", "Неизвестно, где сохранят текст, а тайна не твоя."], topic: AI }),
+    eq(["Which use of AI for homework is honest?", "Տնային աշխատանքի համար ԱԲ-ի ո՞ր օգտագործումն է ազնիվ։", "Какое использование ИИ для домашней работы честное?"],
+      [["Handing in its essay as yours", "Նրա շարադրությունը հանձնել որպես քոնը", "Сдать его сочинение как своё"], ["Hiding that it did the work", "Թաքցնել, որ աշխատանքը նա է արել", "Скрыть, что работу сделал он"], ["Asking it to quiz you, if the teacher allows AI", "Խնդրել, որ քեզ հարցեր տա, եթե ուսուցիչը թույլ է տալիս ԱԲ", "Попросить погонять тебя по вопросам, если учитель разрешает ИИ"]], 2,
+      { why: ["You do the thinking, and the rule of the class is kept.", "Մտածողը դու ես, և դասարանի կանոնը պահպանված է։", "Думаешь ты сам, и правило класса соблюдено."], topic: AI }),
+    eq(["You found a photo in a search engine with no licence given. May you print it on T-shirts for sale?", "Որոնողական կայքում լուսանկար ես գտել, լիցենզիան նշված չէ։ Կարո՞ղ ես այն տպել վաճառքի շապիկների վրա։", "Ты нашёл в поисковике фото без указания лицензии. Можно ли печатать его на футболках для продажи?"],
+      [["Yes, everything online is free", "Այո, համացանցում ամեն ինչ ազատ է", "Да, в интернете всё свободно"], ["Yes, if you make it smaller", "Այո, եթե փոքրացնես", "Да, если уменьшить"], ["Yes, if you name the search engine", "Այո, եթե նշես որոնողական կայքը", "Да, если указать поисковик"], ["No, you need the author's permission", "Ոչ, պետք է հեղինակի թույլտվությունը", "Нет, нужно разрешение автора"]], 3,
+      { why: ["The search engine only shows the photo; the rights belong to the author.", "Որոնողական կայքը միայն ցույց է տալիս լուսանկարը, իրավունքները հեղինակինն են։", "Поисковик только показывает фото, а права принадлежат автору."], topic: COPYRIGHT }),
+    eq(["What does \"public domain\" mean?", "Ի՞նչ է նշանակում «հանրային սեփականություն»։", "Что значит «общественное достояние»?"],
+      [["The work may be used freely, copyright has ended", "Գործը կարելի է ազատ օգտագործել, հեղինակային իրավունքի ժամկետն անցել է", "Произведением можно свободно пользоваться, срок прав истёк"], ["The work hangs in a museum", "Գործը կախված է թանգարանում", "Произведение висит в музее"], ["The work is posted on an open page", "Գործը հրապարակված է բաց էջում", "Произведение выложено на открытой странице"]], 0,
+      { why: ["In Armenia and Russia this is usually 70 years after the author's death.", "Հայաստանում և Ռուսաստանում դա սովորաբար հեղինակի մահից 70 տարի հետո է։", "В Армении и России это обычно через 70 лет после смерти автора."], topic: COPYRIGHT }),
+    eq(["Which set of actions is best against cyberbullying?", "Գործողությունների ո՞ր շարքն է լավագույնը կիբերբուլինգի դեմ։", "Какой набор действий лучше всего против кибербуллинга?"],
+      [["Answer, insult, delete", "Պատասխանել, վիրավորել, ջնջել", "Ответить, оскорбить, удалить"], ["Save evidence, block, tell an adult", "Պահպանել ապացույցները, արգելափակել, ասել մեծահասակին", "Сохранить доказательства, заблокировать, сказать взрослому"], ["Stay silent and wait", "Լռել և սպասել", "Молчать и ждать"]], 1,
+      { why: ["Evidence and support stop it; revenge feeds it.", "Ապացույցներն ու աջակցությունը կանգնեցնում են, վրեժը՝ սնում։", "Доказательства и поддержка останавливают травлю, а месть её подпитывает."], topic: BULLYING }),
+    eq(["Which statement about threats and insults online is true?", "Համացանցում հնչող սպառնալիքների և վիրավորանքների մասին ո՞ր պնդումն է ճիշտ։", "Какое утверждение об угрозах и оскорблениях в сети верно?"],
+      [["Laws don't work on the internet", "Համացանցում օրենքները չեն գործում", "В интернете законы не действуют"], ["A fake name frees a person from responsibility", "Կեղծ անունն ազատում է պատասխանատվությունից", "Вымышленное имя освобождает от ответственности"], ["They can have legal consequences", "Դրանք կարող են իրավական հետևանքներ ունենալ", "Они могут иметь правовые последствия"], ["Only adults can complain", "Բողոքել կարող են միայն մեծահասակները", "Жаловаться могут только взрослые"]], 2,
+      { why: ["The law looks at the act, not at where it was done.", "Օրենքը նայում է արարքին, ոչ թե վայրին, որտեղ այն կատարվել է։", "Закон смотрит на поступок, а не на место, где его совершили."], topic: BULLYING }),
+  ],
+});
+
+export const cyberExams: ExamSeed[] = [basic, advanced];
+/** exam id → the courses it covers. */
+export const cyberScope: Record<string, string[]> = {
+  "skill-cyber-basic": ["cyber-5"],
+  "skill-cyber": ["cyber-8"],
+};

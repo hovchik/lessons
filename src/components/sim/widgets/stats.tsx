@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { ArtLang } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { Readouts, Slider, Stage, Toggle } from "../kit";
+import { Readouts, Slider, Stage, Toggle, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS } from "../math-kit";
 
@@ -41,6 +41,7 @@ function Center({ lang, body }: { lang: ArtLang; body: string }) {
   const s = [...data].sort((a, b) => a - b);
   const mean = data.reduce((a, b) => a + b, 0) / data.length;
   const median = s[2];
+  useSimReport({ mean, median, top: s[4], eights: data.filter((v) => v === 8).length });
   const counts = new Map<number, number>();
   data.forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1));
   const top = Math.max(...counts.values());

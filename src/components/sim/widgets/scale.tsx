@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { clamp, Note, Slider, Stage } from "../kit";
+import { clamp, Note, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, divide, Sum, times } from "../math-kit";
 
@@ -82,6 +82,7 @@ export default function Scale({ spec, lang }: SimProps) {
   const rx = 170 + 95 * Math.cos(rad), ry = 70 - 95 * Math.sin(-rad) * -1;
   const lhs = `${k > 1 ? k : ""}x${a ? ` + ${a}` : ""}`;
   const ok = diff === 0;
+  useSimReport({ alone: k === 1 && a === 0, balanced: ok });
   const reset = () => { setK(k0); setA(a0); setB(b0); setG(0); };
   const check = `${k0 > 1 ? `${k0} ${times(lang)} ${g}` : g}${a0 ? ` + ${a0}` : ""} = ${b0}`;
   return (
