@@ -61,7 +61,7 @@ export default async function LocaleLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- App Router root layout; next/font cannot download fonts in offline builds */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+Armenian:wght@400;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+Armenian:wdth,wght@75..100,400..800&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -81,8 +81,8 @@ export default async function LocaleLayout({
               {children}
             </main>
             <SiteFooter />
-            {/* Space for the fixed bottom tab bar on phones. */}
-            <div className="pb-safe h-16 md:hidden" aria-hidden="true" />
+            {/* Space for the fixed bottom tab bar on phones and tablets. */}
+            <div className="h-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:hidden" aria-hidden="true" />
             <MobileNav />
             <OfflineSupport userId={user?.id ?? null} />
             <ReminderWatcher account={user?.id ?? null} />

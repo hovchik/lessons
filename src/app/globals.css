@@ -67,6 +67,10 @@ html {
   /* Anchor targets land below the sticky header. */
   scroll-padding-top: 5rem;
 }
+/* ...and a focused field above the bottom tab bar. */
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+}
 
 body {
   background: var(--background);
@@ -101,6 +105,11 @@ button, [role="button"] {
 /* Long Armenian / Russian words should wrap inside narrow cards instead of overflowing. */
 h1, h2, h3, h4, p, li, dt, dd, td, th {
   overflow-wrap: anywhere;
+}
+/* In a tight row a button keeps its icon and its whole words. */
+@layer base {
+  button { overflow-wrap: break-word; }
+  :where(button, a) > svg { flex-shrink: 0; }
 }
 /* Safe-area insets for notched phones (used with viewport-fit=cover). These are plain, unlayered
    rules, so they must only go on elements that carry no Tailwind padding utility for the same side;
@@ -523,7 +532,8 @@ details[open] > :not(summary) { animation: drop-in 320ms var(--ease-out) backwar
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
 }
-.prose-lesson td, .prose-lesson th { white-space: normal; min-width: 6ch; }
+/* Whole words: a table too wide for a phone scrolls inside its own box. */
+.prose-lesson td, .prose-lesson th { white-space: normal; min-width: 6ch; overflow-wrap: break-word; }
 .prose-lesson thead th {
   background: var(--muted);
   font-weight: 800;
@@ -1070,6 +1080,9 @@ button.art-card:active { transform: scale(0.97); }
 }
 @media (hover: hover) and (pointer: fine) {
   .sim-counter button:not(:disabled):hover { background: color-mix(in srgb, var(--art, var(--primary)) 18%, #fff); }
+}
+@media (pointer: coarse) {
+  .sim-counter button { width: 2.75rem; height: 2.75rem; }
 }
 .sim-counter button:not(:disabled):active { transform: scale(0.88); transition-duration: 80ms; }
 .sim-counter b { min-width: 1.6rem; text-align: center; font-size: 1.1rem; font-variant-numeric: tabular-nums; }

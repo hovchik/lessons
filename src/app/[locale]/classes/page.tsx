@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { Link, redirect } from "@/i18n/navigation";
 import { CreateClassForm, JoinClassForm, LeaveClassButton, ParentLinkCard } from "@/components/site/class-actions";
 import { PupilWorkCard } from "@/components/site/class-work";
-import { getParentLink, joinedClasses, ownClasses } from "@/server/classes";
+import { canTeach, getParentLink, joinedClasses, ownClasses } from "@/server/classes";
 import { getCurrentUser } from "@/server/user-auth";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function ClassesPage({ params, searchParams }: { params: Pr
   if (!user) redirect({ href: `/login?next=${encodeURIComponent(`/classes${code ? `?code=${code}` : ""}`)}`, locale });
   const u = user!;
   const isTeacher = u.role === "teacher"; // made on the teacher sign-up page: teaching only
-  const [t, tt, tg, own, joined, link, h] = await Promise.all([getTranslations("classes"), getTranslations("teacher"), getTranslations("grade"), ownClasses(u.id), joinedClasses(u.id), getParentLink(u.id), headers()]);
+  const [t, tt, tg, teaches, own, joined, link, h] = await Promise.all([getTranslations("classes"), getTranslations("teacher"), getTranslations("grade"), canTeach(u), ownClasses(u.id), joinedClasses(u.id), getParentLink(u.id), headers()]);
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 
   return (
@@ -74,32 +74,34 @@ export default async function ClassesPage({ params, searchParams }: { params: Pr
         </>
       )}
 
-      <section aria-labelledby="teach-title" className="clay space-y-4 p-5 sm:p-7">
-        <h2 id="teach-title" className="flex items-center gap-2 text-xl font-extrabold">
-          <School className="size-6 text-primary" aria-hidden="true" />
-          {t("teachTitle")}
-        </h2>
-        <p className="text-muted-foreground">{t("teachIntro")}</p>
-        {own.length > 0 && (
-          <ul className="divide-y divide-border/70 overflow-hidden rounded-[var(--radius)] border border-border/70">
-            {own.map((c) => (
-              <li key={c.id}>
-                <Link href={`/classes/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-muted sm:hover:bg-muted">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{c.name}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {c.grade ? `${tg("title", { grade: c.grade })} · ` : ""}
-                      {t("pupils", { n: Number(c.members) })} · <span className="font-mono tracking-widest">{c.code}</span>
+      {teaches && (
+        <section aria-labelledby="teach-title" className="clay space-y-4 p-5 sm:p-7">
+          <h2 id="teach-title" className="flex items-center gap-2 text-xl font-extrabold">
+            <School className="size-6 text-primary" aria-hidden="true" />
+            {t("teachTitle")}
+          </h2>
+          <p className="text-muted-foreground">{t("teachIntro")}</p>
+          {own.length > 0 && (
+            <ul className="divide-y divide-border/70 overflow-hidden rounded-[var(--radius)] border border-border/70">
+              {own.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/classes/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-muted sm:hover:bg-muted">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{c.name}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {c.grade ? `${tg("title", { grade: c.grade })} · ` : ""}
+                        {t("pupils", { n: Number(c.members) })} · <span className="font-mono tracking-widest">{c.code}</span>
+                      </span>
                     </span>
-                  </span>
-                  <ArrowRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <CreateClassForm />
-      </section>
+                    <ArrowRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <CreateClassForm />
+        </section>
+      )}
     </div>
   );
 }

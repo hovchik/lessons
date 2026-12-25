@@ -11,7 +11,7 @@ import { DAY_ANSWERS, streakOf } from "@/lib/motivation";
 /**
  * Classes and parent links: the two ways a grown-up sees a pupil's work.
  *
- * - Any account can open a class and give its code out; a pupil who joins
+ * - A teacher account opens a class and gives its code out; a pupil who joins
  *   shows their progress to the class owner (and only to them). Either side can
  *   end it: the pupil leaves, or the owner removes them or deletes the class.
  * - A pupil can make one read-only parent link (a long random token); making a
@@ -104,6 +104,11 @@ export async function ownClasses(ownerId: string) {
     .where(eq(schema.classes.ownerId, ownerId))
     .orderBy(asc(schema.classes.createdAt))
     .all();
+}
+
+/** Teacher accounts, and older accounts that opened a class before teachers had their own sign-up. */
+export async function canTeach(user: { id: string; role: string }) {
+  return user.role === "teacher" || (await ownClasses(user.id)).length > 0;
 }
 
 /** Classes the pupil is in, with who sees their work. */

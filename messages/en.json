@@ -875,7 +875,7 @@
   },
   "classes": {
     "title": "Classes and family",
-    "intro": "Join your teacher's class, share your progress with a parent, or open a class of your own if you teach.",
+    "intro": "Join your teacher's class and share your progress with a parent.",
     "joinTitle": "Join a class",
     "codeLabel": "Class code",
     "join": "Join",
@@ -929,7 +929,7 @@
     "parentFooter": "This page is read-only. The pupil can turn the link off at any time.",
     "streakShort": "{n}-day streak",
     "navLink": "Classes and family",
-    "progressCard": "Join your teacher's class, share a link with a parent, or teach a class"
+    "progressCard": "Join your teacher's class or share a link with a parent"
   },
   "report": {
     "streak": "day streak",
