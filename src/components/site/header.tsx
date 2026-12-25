@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/user-auth";
 import { LanguageSwitcher } from "./language-switcher";
+import { PlayNavLink } from "./play-requests";
 import { ReviewNavLink, UserMenu } from "./user-menu";
 
 export async function SiteHeader() {
@@ -27,9 +28,7 @@ export async function SiteHeader() {
           <Link href="/exams" className="h-11 rounded-xl px-3 text-sm font-bold leading-[44px] hover:bg-muted">
             {t("nav.exams")}
           </Link>
-          <Link href="/play" className="h-11 rounded-xl px-3 text-sm font-bold leading-[44px] hover:bg-muted">
-            {t("nav.play")}
-          </Link>
+          <PlayNavLink />
           <ReviewNavLink />
         </nav>
         <div className="flex shrink-0 items-center gap-2">

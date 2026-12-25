@@ -198,10 +198,15 @@ test("matches need a class with duels on, and stay inside it", async () => {
     assert.equal(await m.matches.declineMatch(who, r.id), false);
   }
   assert.deepEqual([await m.matches.myTurns("ani", NOW), await m.matches.myTurns("aram", NOW)], [0, 1]);
+  const { postNews } = await import("../src/server/class-posts");
+  const requests = async (who: string) => (await postNews(who, NOW))!.requests;
+  assert.deepEqual(await requests("aram"), [{ id: r.id, from: "ANI", kind: "match", game: "chess" }], "flagged for the invited pupil only");
+  assert.deepEqual([await requests("ani"), await requests("eva")], [[], []]);
   assert.deepEqual(await act("ani", r.id, { do: "accept" }), { error: "refused" }, "not their own invitation");
   assert.deepEqual(await act("ani", r.id, { do: "move", move: "e2e4" }), { error: "refused" }, "not before it is accepted");
   assert.equal(await m.matches.declineMatch("ani", r.id), false);
   assert.equal(await m.matches.declineMatch("aram", r.id), true);
+  assert.deepEqual(await requests("aram"), [], "answered");
   assert.equal(await m.matches.getMatch("ani", r.id, NOW), null);
   const many = await Promise.all(Array.from({ length: 4 }, () => start("ani", "aram")));
   assert.equal(many.filter((x) => "id" in x).length, 1, "also at the same moment");

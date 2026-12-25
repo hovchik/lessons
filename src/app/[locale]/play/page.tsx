@@ -3,6 +3,7 @@ import { ArrowLeftRight, ArrowRight, Atom, Calculator, CalendarDays, Compass, Co
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PuzzleCard } from "@/components/fun/puzzle-card";
+import { RequestFlag } from "@/components/site/play-requests";
 import { buttonClasses } from "@/components/ui/button";
 import { CARDS } from "@/content/cards";
 import { MISSIONS } from "@/content/missions";
@@ -38,6 +39,7 @@ function Tile({
   title,
   text,
   stat,
+  flag,
   children,
 }: {
   href: string;
@@ -46,6 +48,7 @@ function Tile({
   title: string;
   text: string;
   stat?: string | null;
+  flag?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -62,6 +65,7 @@ function Tile({
             <Link href={href} className="after:absolute after:inset-0 after:rounded-[inherit] hover:text-[var(--s-text)] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:outline-none">
               {title}
             </Link>
+            {flag}
           </h3>
           <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>
           {stat && <p className="mt-2 inline-flex rounded-full bg-muted px-3 py-1 text-xs font-extrabold">{stat}</p>}
@@ -168,8 +172,8 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
       </Section>
 
       <Section id="together" title={t("sections.together")}>
-          {user && <Tile href="/matches" icon={Gamepad2} color="subject-teal" title={tx("title")} text={tx("tile")} stat={turns ? t("yourTurn", { n: turns }) : pass && !pass.open ? t("unlock", { done: pass.done, need: pass.need }) : null} />}
-          {user && <Tile href="/duels" icon={Swords} color="subject-rose" title={td("title")} text={td("tile")} />}
+          {user && <Tile href="/matches" icon={Gamepad2} color="subject-teal" title={tx("title")} text={tx("tile")} stat={turns ? t("yourTurn", { n: turns }) : pass && !pass.open ? t("unlock", { done: pass.done, need: pass.need }) : null} flag={<RequestFlag kind="match" className="ml-2 inline-grid align-middle" />} />}
+          {user && <Tile href="/duels" icon={Swords} color="subject-rose" title={td("title")} text={td("tile")} flag={<RequestFlag kind="duel" className="ml-2 inline-grid align-middle" />} />}
           <Tile href="/live" icon={Radio} color="subject-rose" title={tl("title")} text={t("liveText")}>
             <Link href="/live" className={buttonClasses({ size: "sm" })}>
               <LogIn className="size-4" aria-hidden="true" />

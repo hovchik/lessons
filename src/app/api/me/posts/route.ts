@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/server/user-auth";
 
 export const dynamic = "force-dynamic";
 
-/** The teacher's new messages for the header's bell; asked every few seconds, so it reads nothing else. */
+/** The teacher's new messages and classmates' challenges for the header's flags; asked every few seconds, so it reads nothing else. */
 export async function GET() {
   const user = await getCurrentUser();
   const posts = user ? await postNews(user.id) : null;

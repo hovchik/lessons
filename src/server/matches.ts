@@ -128,6 +128,9 @@ export async function myMatches(userId: string, now = new Date()) {
   return (await rowsOf(userId, now)).map((r) => ({ id: r.match.id, game: r.match.game, other: r.other, invite: r.match.status === "invited" && !r.iStarted, myTurn: waitsForMe(r), result: resultOf(r)?.result ?? null }));
 }
 
+/** The invitations this pupil has not answered. Asked every few seconds, so it replays no games. */
+export const myInvites = async (userId: string, now = new Date()) => (await rowsOf(userId, now)).filter((r) => r.match.status === "invited" && !r.iStarted).map((r) => ({ id: r.match.id, game: r.match.game, from: r.other }));
+
 /** How many matches wait for this pupil. */
 export const myTurns = async (userId: string, now = new Date()) => (await rowsOf(userId, now)).filter(waitsForMe).length;
 

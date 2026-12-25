@@ -4,6 +4,10 @@ import { addDays, isoDay } from "@/lib/exam-plan";
 import { joinedClasses, ownedClass } from "./classes";
 import { MAX_DUE_DAYS, validDay } from "./classwork";
 import { getDb, schema } from "./db/client";
+import type { I18nText } from "./db/schema";
+import { myDuels } from "./duels";
+import { myInvites } from "./matches";
+import type { Game } from "@/lib/matches";
 
 /** Messages and tasks in the teacher's own words. Pupils see them on the site; the class bot (bot.ts) sends them on. */
 
@@ -59,23 +63,34 @@ export async function pupilPosts(userId: string, now = new Date()) {
   return rows.map((r) => ({ ...r, className: names.get(r.classId)! }));
 }
 
-export type PostNews = { unread: number; latest: { id: number; className: string; text: string } | null; /** How many pupils are in the classes with duels on: when it changes, open pages refresh. */ duels: number };
+/** A classmate's challenge this pupil has not answered yet. */
+export type PlayRequest = { id: string; from: string } & ({ kind: "match"; game: Game } | { kind: "duel"; subject: I18nText });
+export type PostNews = { unread: number; latest: { id: number; className: string; text: string } | null; /** How many pupils are in the classes with duels on: when it changes, open pages refresh. */ duels: number; requests: PlayRequest[] };
 
-/** What the header's bell shows: the posts the pupil has not read, and the newest of them. Null for an account in no class. */
+async function playRequests(userId: string, now: Date): Promise<PlayRequest[]> {
+  const [matches, duels] = await Promise.all([myInvites(userId, now), myDuels(userId, now)]);
+  return [
+    ...matches.map((m) => ({ ...m, kind: "match" as const })),
+    ...duels.filter((d) => d.invite).map((d) => ({ id: d.id, from: d.other, kind: "duel" as const, subject: d.subject })),
+  ];
+}
+
+/** What the header flags: the posts the pupil has not read with the newest of them, and classmates' challenges. Null for an account in no class. */
 export async function postNews(userId: string, now = new Date()): Promise<PostNews | null> {
   const joined = await joinedClasses(userId);
   if (!joined.length) return null;
   const db = await getDb();
   const cm = schema.classMembers;
   const dueling = joined.filter((c) => c.duels).map((c) => c.id);
-  const [me, posts, duels] = await Promise.all([
+  const [me, posts, duels, requests] = await Promise.all([
     db.select({ seen: schema.users.seenPostId }).from(schema.users).where(eq(schema.users.id, userId)).get(),
     pupilPosts(userId, now),
     dueling.length ? db.$count(cm, inArray(cm.classId, dueling)) : 0,
+    dueling.length ? playRequests(userId, now) : [],
   ]);
   const fresh = posts.filter((p) => p.id > (me?.seen ?? 0));
   const p = fresh[0];
-  return { unread: fresh.length, latest: p ? { id: p.id, className: p.className, text: p.text } : null, duels };
+  return { unread: fresh.length, latest: p ? { id: p.id, className: p.className, text: p.text } : null, duels, requests };
 }
 
 /** The pupil has read everything up to this post. */

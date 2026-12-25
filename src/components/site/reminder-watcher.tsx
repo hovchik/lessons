@@ -14,7 +14,7 @@ import { useLiveUser } from "./live-user";
  * Shows the pupil's reminders when their time comes, on whatever page of the
  * app is open: a card in the corner, and (if they allowed notifications) a
  * system notification when the tab is in the background. A new message from
- * the pupil's teacher is shown the same way.
+ * the pupil's teacher and a classmate's challenge are shown the same way.
  *
  * The browser decides when a reminder is due, from its own clock, because the
  * times are wall-clock times in the pupil's zone. Nothing can fire while the
@@ -63,7 +63,7 @@ export async function showSystemNotification(title: string, body: string, tag: s
   }
 }
 
-type Toast = { key: string; title: string; body: string; post?: boolean };
+type Toast = { key: string; title: string; body: string; /** Where it leads, if not to the schedule. */ to?: { href: string; label: string } };
 /** What /api/schedule answers: the classes, the reminders and the names of the subjects the classes use. */
 type Schedule = { entries: Entry[]; reminders: Reminder[]; names: Record<string, I18nText> };
 
@@ -71,6 +71,9 @@ type Schedule = { entries: Entry[]; reminders: Reminder[]; names: Record<string,
 export function ReminderWatcher({ account }: { account: string | null }) {
   const t = useTranslations("schedule");
   const tt = useTranslations("teacher");
+  const tn = useTranslations("nav");
+  const tm = useTranslations("matches");
+  const td = useTranslations("duels");
   const locale = useLocale();
   const data = useRef<Schedule | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -165,16 +168,31 @@ export function ReminderWatcher({ account }: { account: string | null }) {
   }, [account, load, check]);
 
   // Only what arrives while the app is open: older unread messages just have the bell's flag.
-  const latest = useLiveUser()?.posts?.latest;
+  const posts = useLiveUser()?.posts;
+  const latest = posts?.latest, requests = posts?.requests;
   const known = useRef<{ account: string | null; id: number }>(undefined);
   useEffect(() => {
     const before = known.current?.account === account ? known.current.id : null;
     known.current = { account, id: Math.max(before ?? 0, latest?.id ?? 0) };
     if (before === null || !latest || latest.id <= before) return;
-    const toast = { key: `post-${latest.id}`, title: latest.className, body: latest.text, post: true };
+    const toast = { key: `post-${latest.id}`, title: latest.className, body: latest.text, to: { href: "/classes", label: tt("allPosts") } };
     setToasts((list) => [...list, toast].slice(-MAX_TOASTS));
     if (document.visibilityState !== "visible") void showSystemNotification(toast.title, toast.body, toast.key, `/${locale}/classes`);
-  }, [account, latest, locale]);
+  }, [account, latest, locale, tt]);
+
+  const asked = useRef<{ account: string | null; ids: Set<string> }>(undefined);
+  useEffect(() => {
+    const before = asked.current?.account === account ? asked.current.ids : null;
+    const fresh = before ? (requests ?? []).filter((r) => !before.has(r.id)) : [];
+    asked.current = { account, ids: new Set([...(before ?? []), ...(requests ?? []).map((r) => r.id)]) };
+    if (!fresh.length) return;
+    const cards = fresh.map((r) => {
+      const [title, body, href] = r.kind === "match" ? [tm("status.invitedTheirs", { name: r.from }), tm(`games.${r.game}`), `/matches/${r.id}`] : [td("invitedBy", { name: r.from }), pick(r.subject, locale), `/duels/${r.id}`];
+      return { key: `request-${r.id}`, title, body, to: { href, label: tn("requestOpen") } };
+    });
+    setToasts((list) => [...list, ...cards].slice(-MAX_TOASTS));
+    if (document.visibilityState !== "visible") for (const x of cards) void showSystemNotification(x.title, x.body, x.key, `/${locale}${x.to.href}`);
+  }, [account, requests, locale, tn, tm, td]);
 
   if (!toasts.length) return null;
   const drop = (key: string) => setToasts((list) => list.filter((x) => x.key !== key));
@@ -188,8 +206,8 @@ export function ReminderWatcher({ account }: { account: string | null }) {
           <div className="min-w-0 flex-1">
             <p className="font-extrabold leading-snug">{x.title}</p>
             <p className="line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{x.body}</p>
-            <Link href={x.post ? "/classes" : "/schedule"} onClick={() => drop(x.key)} className="mt-1 inline-flex min-h-9 items-center text-sm font-bold text-primary hover:underline">
-              {x.post ? tt("allPosts") : t("toastOpen")}
+            <Link href={x.to?.href ?? "/schedule"} onClick={() => drop(x.key)} className="mt-1 inline-flex min-h-9 items-center text-sm font-bold text-primary hover:underline">
+              {x.to?.label ?? t("toastOpen")}
             </Link>
           </div>
           <button type="button" onClick={() => drop(x.key)} aria-label={t("toastDismiss")} className="grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted">

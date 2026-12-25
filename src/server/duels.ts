@@ -136,6 +136,8 @@ export async function myDuels(userId: string, now = new Date()) {
     id: r.duel.id,
     other: r.other,
     iStarted: r.iStarted,
+    /** Challenged, and not begun yet. */
+    invite: !r.iStarted && !r.mine.length,
     subject: r.subject,
     state: !done(r.mine) ? ("play" as const) : done(r.theirs) ? ("done" as const) : ("wait" as const),
     result: resultOf(r),

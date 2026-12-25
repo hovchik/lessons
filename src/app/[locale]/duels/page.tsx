@@ -45,8 +45,8 @@ export default async function DuelsPage({ params }: { params: Promise<{ locale: 
                     <span className="block font-extrabold">{t("against", { name: d.other })}</span>
                     <span className="block text-sm text-muted-foreground">{pick(d.subject, locale)}{d.result ? ` · ${d.result.mine} : ${d.result.theirs}` : ""}</span>
                   </span>
-                  <span className={cn("flex shrink-0 items-center gap-1 text-sm font-bold", d.state === "play" ? "text-primary" : "text-muted-foreground")}>
-                    {d.result ? t(d.result.mine > d.result.theirs ? "won" : d.result.mine < d.result.theirs ? "lost" : "draw") : t(d.state === "play" ? "yourTurn" : "theirTurn")}
+                  <span className={cn("flex shrink-0 items-center gap-1 text-sm font-bold", d.invite ? "rounded-full bg-destructive px-3 py-1 text-white" : d.state === "play" ? "text-primary" : "text-muted-foreground")}>
+                    {d.result ? t(d.result.mine > d.result.theirs ? "won" : d.result.mine < d.result.theirs ? "lost" : "draw") : t(d.invite ? "invited" : d.state === "play" ? "yourTurn" : "theirTurn")}
                     <ChevronRight className="size-5" aria-hidden="true" />
                   </span>
                 </Link>

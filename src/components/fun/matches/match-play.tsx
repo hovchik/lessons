@@ -12,7 +12,7 @@ import { replay } from "@/lib/matches/chess";
 import { LINES, lineBoard } from "@/lib/matches/lines";
 import { shipCells } from "@/lib/matches/sea";
 import type { MatchAction, MatchView } from "@/server/matches";
-import { ChessBoard } from "./chess-board";
+import { ChessGame } from "./chess-game";
 import { LearnFirst } from "./learn-first";
 import { LineBoard, Stone } from "./line-board";
 import { SeaBoards, seaName, SeaPlace } from "./sea-board";
@@ -154,7 +154,7 @@ export function MatchPlay({ initial }: { initial: MatchView }) {
       ) : sea ? (
         <SeaBoards sea={sea} onMove={onMove} />
       ) : game === "chess" ? (
-        <ChessBoard moves={view.moves as string[]} seat={seat} onMove={onMove} />
+        <ChessGame moves={view.moves as string[]} seat={seat} other={other} over={over} onMove={onMove} />
       ) : game !== "sea" ? (
         <LineBoard game={game} moves={view.moves as number[]} seat={seat} other={other} onMove={onMove} />
       ) : null}

@@ -116,9 +116,10 @@ test("a duel: the same five questions for both, one answer each, results only at
   assert.equal((await view("ani")).result, null);
   assert.equal((await view("aram")).otherDone, true);
   assert.ok(!JSON.stringify(await view("aram")).includes("theirs"), "no score before you have played");
-  assert.deepEqual((await m.duels.myDuels("aram", NOW)).map((d) => d.state), ["play"]);
-  assert.deepEqual((await m.duels.myDuels("ani", NOW)).map((d) => d.state), ["wait"]);
+  assert.deepEqual((await m.duels.myDuels("aram", NOW)).map((d) => [d.state, d.invite]), [["play", true]]);
+  assert.deepEqual((await m.duels.myDuels("ani", NOW)).map((d) => [d.state, d.invite]), [["wait", false]]);
   for (let i = 0; i < 5; i++) await say("aram", i, i < 4);
+  assert.equal((await m.duels.myDuels("aram", NOW))[0].invite, false, "answered");
   assert.deepEqual((await view("aram")).result, { mine: 4, theirs: 2 + second });
   assert.deepEqual((await view("ani")).result, { mine: 2 + second, theirs: 4 });
   assert.deepEqual(await m.duels.myDuels("eva", NOW), []);
