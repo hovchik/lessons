@@ -87,6 +87,22 @@ test("a child added or renamed after the pupil joined is linked too, but an unli
   await m.classes.removeMember("aram", classId, "aram");
 });
 
+test("a pupil whose account has only part of the listed name is linked when it can only be them", async () => {
+  await add("Aram Petrosyan");
+  await m.classes.joinClass("aram", code);
+  assert.equal((await row("Aram Petrosyan")).userId, "aram");
+  await m.classes.removeMember("aram", classId, "aram");
+  await add("Sargsyan Aram");
+  await m.classes.joinClass("aram", code);
+  assert.deepEqual([(await row("Aram Petrosyan")).userId, (await row("Sargsyan Aram")).userId], [null, null], "two it could be: the teacher decides");
+  await m.classes.removeMember("aram", classId, "aram");
+  await add("Aram");
+  await m.classes.joinClass("aram", code);
+  assert.equal((await row("Aram")).userId, "aram", "the exact name wins");
+  for (const n of ["Aram", "Aram Petrosyan", "Sargsyan Aram"]) await m.pupils.removePupil("teacher", classId, (await row(n)).id);
+  await m.classes.removeMember("aram", classId, "aram");
+});
+
 const signup = async (body: object) => {
   const res = await m.signup.POST(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ password: "three small cats", displayName: "Ms Teacher", ...body }) }));
   return { status: res.status, body: await res.json() };
