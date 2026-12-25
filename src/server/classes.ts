@@ -53,7 +53,15 @@ export async function joinClass(userId: string, code: string) {
   return { class: { id: c.id, name: c.name } };
 }
 
-/** Links a child on the teacher's list to the account of that name in the class, when there is one free of each; the teacher sorts out the rest. */
+const words = (name: string) => name.toLowerCase().split(/\s+/);
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** "Ani" or "Petrosyan Ani" for "Ani Petrosyan": every word of the shorter name is in the longer one. */
+const partOfName = (a: string, b: string) => {
+  const [short, long] = [words(a), words(b)].sort((x, y) => x.length - y.length);
+  return short.every((w) => long.includes(w));
+};
+
+/** Links a child on the teacher's list to the account of that name in the class (or, if none has it, of part of it), when there is one free of each; the teacher sorts out the rest. */
 export async function linkByName(classId: string, name: string) {
   const db = await getDb();
   const cp = schema.classPupils, cm = schema.classMembers, u = schema.users;
@@ -61,10 +69,13 @@ export async function linkByName(classId: string, name: string) {
     db.select({ id: cp.id, name: cp.name, userId: cp.userId }).from(cp).where(eq(cp.classId, classId)).all(),
     db.select({ id: u.id, name: u.displayName }).from(cm).innerJoin(u, eq(u.id, cm.userId)).where(eq(cm.classId, classId)).all(),
   ]);
-  const same = (x: { name: string }) => x.name.toLowerCase() === name.toLowerCase();
   const linked = new Set(children.map((c) => c.userId));
-  const child = children.filter((c) => !c.userId && same(c)), member = members.filter((m) => !linked.has(m.id) && same(m));
-  if (child.length === 1 && member.length === 1) await db.update(cp).set({ userId: member[0].id }).where(eq(cp.id, child[0].id)).run();
+  for (const match of [sameName, partOfName]) {
+    const child = children.filter((c) => !c.userId && match(c.name, name)), member = members.filter((m) => !linked.has(m.id) && match(m.name, name));
+    if (child.length !== 1 || member.length !== 1) continue;
+    await db.update(cp).set({ userId: member[0].id }).where(eq(cp.id, child[0].id)).run();
+    return;
+  }
 }
 
 /** The pupil leaves, or the owner removes them. */

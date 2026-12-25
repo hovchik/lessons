@@ -71,12 +71,16 @@ export function ClassPupils({ classId, code, pupils, members, invite }: { classI
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const unlinked = members.filter((m) => !pupils.some((p) => p.userId === m.userId));
   const small = buttonClasses({ variant: "ghost", size: "sm", className: "px-3 text-primary" });
   const mailto = (email: string) => `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(invite!.subject)}&body=${encodeURIComponent(invite!.body.replace(/\n/g, "\r\n"))}`;
   return (
     <section aria-labelledby="list-title" className="clay space-y-4 p-5 sm:p-7">
       <h2 id="list-title" className="flex items-center gap-2 text-xl font-extrabold"><Users className="size-6 text-primary" aria-hidden="true" />{t("listTitle")}</h2>
       <p className="text-muted-foreground">{pupils.length ? t("listIntro", { code }) : t("listEmpty")}</p>
+      {pupils.some((p) => !p.userId) && unlinked.length > 0 && (
+        <p className="rounded-[var(--radius)] bg-amber-50 p-4 font-semibold">{t("unlinked", { names: unlinked.map((m) => `${m.displayName} (@${m.username})`).join(", ") })}</p>
+      )}
       {pupils.length > 0 && (
         <>
           <ul className="divide-y divide-border/70">
@@ -92,7 +96,7 @@ export function ClassPupils({ classId, code, pupils, members, invite }: { classI
                         {p.userId ? (
                           <span className="inline-flex items-center gap-1 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden="true" />{t("joined")}</span>
                         ) : (
-                          <span className="text-sm font-semibold text-muted-foreground">{t("notJoined")}</span>
+                          <span className="text-sm font-semibold text-muted-foreground">{t(unlinked.length ? "noAccount" : "notJoined")}</span>
                         )}
                       </p>
                       <p className="break-all text-sm text-muted-foreground">{p.email}</p>

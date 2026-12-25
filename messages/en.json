@@ -1303,6 +1303,7 @@
     "listEmpty": "The list is empty. Add the children and a parent's email for each.",
     "joined": "Joined",
     "notJoined": "Not joined yet",
+    "unlinked": "Joined with the code, but we could not tell which child it is: {names}. Press Edit next to the child and choose the account.",
     "progress": "Progress",
     "invite": "Invite parent",
     "edit": "Edit",
