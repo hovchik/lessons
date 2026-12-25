@@ -106,9 +106,12 @@ export async function ownClasses(ownerId: string) {
     .all();
 }
 
-/** Teacher accounts, and older accounts that opened a class before teachers had their own sign-up. */
+/** Teacher accounts, and older accounts that had a class before only teachers could open one. */
 export async function canTeach(user: { id: string; role: string }) {
-  return user.role === "teacher" || (await ownClasses(user.id)).length > 0;
+  if (user.role === "teacher") return true;
+  const db = await getDb();
+  const u = await db.select({ teaches: schema.users.teaches }).from(schema.users).where(eq(schema.users.id, user.id)).get();
+  return !!u?.teaches;
 }
 
 /** Classes the pupil is in, with who sees their work. */

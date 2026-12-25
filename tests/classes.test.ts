@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createClient } from "@libsql/client";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 import { removeDir } from "./tmp";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lessons-classes-"));
@@ -31,10 +35,33 @@ before(async () => {
 
 after(() => removeDir(dir));
 
-test("pupils can't open classes; teachers and accounts that already have one can", async () => {
+test("pupils can't open classes; teachers can", async () => {
   assert.equal(await m.classes.canTeach({ id: "ani", role: "student" }), false);
   assert.equal(await m.classes.canTeach({ id: "ani", role: "teacher" }), true);
-  await m.classes.createClass("other", "Old class");
+});
+
+test("an account that had a class before the upgrade can still open one after deleting it", async () => {
+  // The migrations up to the one before legacy_teachers, as an existing site has them.
+  const old = path.join(dir, "old-drizzle");
+  fs.cpSync("drizzle", old, { recursive: true });
+  const file = path.join(old, "meta", "_journal.json");
+  const journal = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...journal, entries: journal.entries.filter((e: { idx: number }) => e.idx < 23) }));
+  const client = createClient({ url: `file:${path.join(dir, "old.db")}` });
+  try {
+    const db = drizzle(client);
+    await migrate(db, { migrationsFolder: old });
+    await client.execute("INSERT INTO users (id, username, display_name, password_hash) VALUES ('t', 't', 'T', 'x'), ('p', 'p', 'P', 'x')");
+    await client.execute("INSERT INTO classes (id, owner_id, name, code) VALUES ('c', 't', '3A', 'ABCDEF')");
+    await migrate(db, { migrationsFolder: "drizzle" });
+    await client.execute("DELETE FROM classes");
+    const { rows } = await client.execute("SELECT id, teaches FROM users ORDER BY id");
+    assert.deepEqual(rows.map((r) => [r.id, r.teaches]), [["p", 0], ["t", 1]]);
+  } finally {
+    client.close();
+  }
+  const { schema } = m.client;
+  await (await m.client.getDb()).update(schema.users).set({ teaches: true }).where(eq(schema.users.id, "other")).run();
   assert.equal(await m.classes.canTeach({ id: "other", role: "student" }), true);
 });
 

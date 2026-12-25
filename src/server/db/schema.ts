@@ -151,8 +151,10 @@ export const users = sqliteTable(
     grade: integer("grade"),
     /** Preferred UI language (en | hy | ru). */
     locale: text("locale").notNull().default("en"),
-    /** student, or teacher for accounts made on the teacher sign-up page (their home is /classes). Any account may own a class; admins use the separate admin login. */
+    /** student, or teacher for accounts made on the teacher sign-up page (their home is /classes). Admins use the separate admin login. */
     role: text("role").notNull().default("student"),
+    /** Student accounts that owned a class before only teachers could open one (set by migration 0023): they still can. */
+    teaches: integer("teaches", { mode: "boolean" }).notNull().default(false),
     disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at")
       .notNull()
