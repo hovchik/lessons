@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { parseItemId } from "@/lib/memory";
 import { displayForm, localKey, localShown, partsRight, validResponse, type QuizResponse } from "@/lib/questions";
 import { ruleTutor } from "@/lib/rule-tutor";
@@ -38,7 +38,7 @@ type Loaded = {
   examTitle: I18nText | null;
 };
 
-/** The question behind an item id, with the lesson that teaches it. */
+/** The published question behind an item id, with the lesson that teaches it. */
 async function load(itemId: string): Promise<Loaded | null> {
   const id = parseItemId(itemId);
   if (!id) return null;
@@ -49,7 +49,7 @@ async function load(itemId: string): Promise<Loaded | null> {
       .from(schema.lessons)
       .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
       .innerJoin(schema.subjects, eq(schema.subjects.id, schema.courses.subjectId))
-      .where(eq(schema.lessons.id, lessonId))
+      .where(and(eq(schema.lessons.id, lessonId), eq(schema.lessons.status, "published"), eq(schema.courses.published, true)))
       .get();
 
   if (id.source === "quiz") {
@@ -59,7 +59,7 @@ async function load(itemId: string): Promise<Loaded | null> {
     return { question: q, explanation: q.explanation ?? null, lesson: { title: l.title, content: l.content }, subject: l.subject, grade: l.grade, examTitle: null };
   }
   if (id.source === "exam") {
-    const e = await db.select({ title: schema.exams.title, questions: schema.exams.questions, grade: schema.exams.grade, subject: schema.subjects.name }).from(schema.exams).leftJoin(schema.subjects, eq(schema.subjects.id, schema.exams.subjectId)).where(eq(schema.exams.id, id.refId)).get();
+    const e = await db.select({ title: schema.exams.title, questions: schema.exams.questions, grade: schema.exams.grade, subject: schema.subjects.name }).from(schema.exams).leftJoin(schema.subjects, eq(schema.subjects.id, schema.exams.subjectId)).where(and(eq(schema.exams.id, id.refId), eq(schema.exams.status, "published"))).get();
     const q = e?.questions[id.index];
     if (!e || !q) return null;
     const l = q.ref ? await lessonById(q.ref.lessonId) : null;

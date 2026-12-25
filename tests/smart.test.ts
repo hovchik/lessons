@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { removeDir } from "./tmp";
 import { quizPick } from "./shown";
 import { partsRight, type Key, type QuizResponse, type Shown } from "../src/lib/questions";
@@ -161,6 +162,27 @@ test("when Claude fails or its limit is reached the rules answer; TUTOR=off is o
   process.env.TUTOR = "off";
   assert.equal(m.tutor.tutorEnabled(), false);
   assert.deepEqual(await m.tutor.helpTutor(req), { error: "unavailable" });
+});
+
+test("unpublished lessons, courses and exams give no hints or answers", async () => {
+  const db = await m.client.getDb();
+  const { schema } = m.client;
+  const why = { ...req, mode: "why" as const, response: null };
+  const exam = { kind: "trial" as const, system: "armenia" as const, subjectId: "science", grade: 5, title: tx("Exam"), description: tx(""), format: tx(""), durationMin: 10 };
+  const question = { prompt: tx(gas.prompt), options: gas.options.map(tx), answer: 1, ref: { lessonId: "b", slug: "b", index: 0 } };
+  await db.insert(schema.exams).values([{ ...exam, id: "open", questions: [question] }, { ...exam, id: "hidden", status: "draft", questions: [question] }]).run();
+  await db.update(schema.lessons).set({ status: "draft" }).where(eq(schema.lessons.id, "b")).run();
+  try {
+    assert.deepEqual(await m.tutor.helpTutor({ ...why, itemId: "quiz:b#0" }), { error: "unknown" });
+    assert.deepEqual(await m.tutor.helpTutor({ ...why, itemId: "exam:hidden#0" }), { error: "unknown" });
+    const r = await m.tutor.helpTutor({ ...why, itemId: "exam:open#0" });
+    assert.ok("text" in r && /oxygen/.test(r.text) && !/The lesson says/.test(r.text), "an open exam does not quote a hidden lesson");
+    await db.update(schema.courses).set({ published: false }).run();
+    assert.deepEqual(await m.tutor.helpTutor({ ...why, itemId: "quiz:a#0" }), { error: "unknown" });
+  } finally {
+    await db.update(schema.courses).set({ published: true }).run();
+    await db.update(schema.lessons).set({ status: "published" }).run();
+  }
 });
 
 /* ---------------------------------------------------- what to do next */
