@@ -28,6 +28,9 @@ export const shuffle = <T,>(xs: T[], rng: Rng) => {
   return a;
 };
 
+/** Has a word too long for a small card or button in the usual size. */
+export const hasLongWord = (text: string) => text.split(/[\s–-]+/).some((w) => w.length > 10);
+
 /** A picture and four words: the right one and three from the same theme, never a recent picture. */
 export function nextWordRound(level: WordLevel, recent: string[], rng: Rng = Math.random): WordRound {
   const pool = wordsFor(level);

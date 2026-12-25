@@ -21,7 +21,7 @@ import {
   topicsFor,
 } from "../src/lib/calc";
 import { WORDS } from "../src/content/games/words";
-import { PACK_IDS, PACKS } from "../src/content/games/packs";
+import { PACK_IDS, PACK_SPEECH, PACKS, type PackId } from "../src/content/games/packs";
 import { dealPairs, nextPackRound, validPackGameId } from "../src/lib/packs";
 import { nextWordRound, parseWordsGameId, wordsFor } from "../src/lib/words";
 
@@ -42,26 +42,57 @@ test("answers are read as exact numbers, in any equal form", () => {
   assert.equal(showRational(rat(-8), false), "−8");
 });
 
-test("quick quizzes: 25 or more questions each, four different answers in every language", () => {
+test("quick quizzes: whole packs, and four different answers in every language", () => {
+  const least: Record<PackId, number> = { capitals: 195, elements: 118, opposites: 150, "opposites-hy": 120, "opposites-ru": 120 };
+  const LANGS = ["en", "hy", "ru"] as const;
+  const script = { en: /^[^Ѐ-ӿ\u0530-\u058F]+$/, hy: /^[\u0531-\u0587 ’()–-]+$/, ru: /^[А-яЁё ’()–-]+$/ };
   const rng = seeded(5);
   for (const pack of PACK_IDS) {
-    assert.ok(PACKS[pack].length >= 25, pack);
-    assert.equal(new Set(PACKS[pack].map((x) => x.q.en)).size, PACKS[pack].length, pack);
-    let recent: string[] = [];
-    for (let i = 0; i < 300; i++) {
+    const items = PACKS[pack];
+    assert.ok(items.length >= least[pack], `${pack}: ${items.length}`);
+    assert.equal(new Set(items.map((x) => x.q.en)).size, items.length, `${pack}: every question once`);
+    const speech = PACK_SPEECH[pack]?.slice(0, 2) as (typeof LANGS)[number] | undefined;
+    for (const x of items) {
+      for (const l of LANGS) {
+        const id = `${pack} ${x.q.en} ${l}`;
+        for (const s of [x.q[l], x.a[l]]) if (pack !== "elements" || s !== x.q.en) assert.match(s, script[speech ?? l], id);
+        if (x.note) assert.match(x.note[l].replace(/[.,;:։՝\d]/g, ""), script[l], `${id}: ${x.note[l]}`);
+        // Every word of a group is there once, so no wrong option is another right answer or the question itself.
+        const words = items.filter((y) => y.group === x.group).flatMap((y) => (speech ? [y.q[l], y.a[l]] : [y.a[l]]));
+        assert.ok(words.length >= (speech ? 8 : 4), `${id}: group ${x.group}`);
+        assert.equal(new Set(words).size, words.length, `${id}: group ${x.group} repeats a word`);
+      }
+    }
+    const recent: string[] = [];
+    for (let i = 0; i < items.length; i++) {
       const { item, options } = nextPackRound(pack, recent, rng);
-      assert.ok(!recent.includes(item.q.en));
+      assert.ok(!recent.includes(item.q.en), `${pack}: no repeat inside a round`);
       assert.ok(options.includes(item));
-      for (const l of ["en", "hy", "ru"] as const) assert.equal(new Set(options.map((o) => o.a[l])).size, 4, `${pack} ${item.q.en} ${l}`);
-      recent = [item.q.en, ...recent].slice(0, 12);
+      for (const l of LANGS) assert.equal(new Set(options.map((o) => o.a[l])).size, 4, `${pack} ${item.q.en} ${l}`);
+      recent.unshift(item.q.en);
+    }
+    assert.ok(nextPackRound(pack, recent, rng).item, "a round longer than the pack goes on");
+  }
+  assert.ok(nextPackRound("elements", [], rng).item.easy, "a round starts with well-known elements");
+  assert.ok(validPackGameId("quiz:opposites-hy"));
+  assert.ok(!validPackGameId("quiz:other"));
+});
+
+test("memory cards: both halves of each pair, and no face that fits two pairs", () => {
+  const rng = seeded(8);
+  for (const pack of PACK_IDS) {
+    for (const l of ["en", "hy", "ru"] as const) {
+      for (let i = 0; i < 100; i++) {
+        const cards = dealPairs(PACKS[pack].map((x) => [x.q[l], x.a[l]]), 10, rng);
+        assert.equal(cards.length, 20);
+        for (const c of cards) assert.equal(new Set(cards.filter((d) => d.face === c.face).map((d) => d.pair)).size, 1, c.face);
+      }
     }
   }
-  assert.ok(validPackGameId("quiz:capitals"));
-  assert.ok(!validPackGameId("quiz:other"));
-  const cards = dealPairs(PACKS.elements.map((x) => [x.q.en, x.a.en]), 6, rng);
-  assert.equal(cards.length, 12);
-  assert.equal(new Set(cards.map((c) => c.pair)).size, 6);
-  assert.equal(new Set(cards.map((c) => c.face)).size, 12);
+  // Singapore's capital is Singapore: two equal cards that match each other.
+  assert.deepEqual(dealPairs([["Singapore", "Singapore"]], 1, rng), [{ pair: "Singapore", face: "Singapore" }, { pair: "Singapore", face: "Singapore" }]);
+  // heavy – light and dark – light never lie on one table.
+  assert.equal(dealPairs([["heavy", "light"], ["dark", "light"], ["up", "down"]], 3, rng).length, 4);
 });
 
 test("every grade 1–9 has topics, and every topic is somebody's", () => {

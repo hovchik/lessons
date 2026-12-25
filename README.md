@@ -85,6 +85,11 @@ a schema change; see `src/server/progress.ts`).
 | Armenian | 1–12 | `src/content/subjects/armenian.ts` |
 | Russian | 1–12 | `src/content/subjects/russian.ts` |
 | English | 2–12 | `src/content/subjects/english.ts` |
+| Reading (tales, stories, poems, essays) | 1–12 | `src/content/subjects/reading/` |
+| Road rules, Hiking, First aid, Money, Digital safety | some grades | `src/content/subjects/{road,hiking,first-aid,money,cyber}/` |
+
+The other subjects are in the same folder. The life-skills subjects have their own exams in
+`src/content/exams/skills/`, marked passed or not passed.
 
 Every course has trilingual units, lesson titles and **curriculum notes** that explain how the grade maps
 onto the Armenian and Russian programmes (hours per week, when a subject starts, exam years, naming
@@ -122,9 +127,10 @@ generated from the admin panel stay in draft until you review and publish them. 
 
 ## Hint tutor and quiz explanations
 
-With `ANTHROPIC_API_KEY` set, signed-in pupils can ask for a hint on the second try of a quiz question
-(a nudge, then a bigger step; a hint never names the answer) and, for questions without a written
-explanation, ask why their answer was wrong. Hints are stored in the database, so each wrong answer to a
+Signed-in pupils can ask for a hint on the second try of a quiz question (a nudge, then a bigger step; a
+hint never names the answer) and, for questions without a written explanation, ask why their answer was
+wrong. Without a key the app answers from its own rules and the lesson text (`src/lib/rule-tutor.ts`). With
+`ANTHROPIC_API_KEY` set, Claude answers, and the rules step in when it can't. Claude's hints are stored in the database, so each wrong answer to a
 question is sent to Claude once. `TUTOR=off` switches it off, `TUTOR_MODEL` picks the model and
 `TUTOR_DAILY_LIMIT` (default 3000) caps the calls per day; each pupil can make 40 an hour.
 
@@ -164,6 +170,15 @@ Read the new files over, then `npm run content:check && npm run db:seed`.
   and "Save for offline" on a course page stores all its lessons. Quiz results finished offline are kept in
   the browser and sent when the connection is back. After changing what `sw.js` caches, raise its `VERSION`
   (that empties the saved pages, so leave it alone for changes that do not touch the caches).
+
+## Games
+
+- **Alone** (`/play`): quick maths, words, capitals, elements, opposites in three languages, logic games
+  (`src/lib/brain/`), experiment missions (`src/content/missions/`) and mystery stories (`src/content/mysteries/`).
+- **With a classmate** (`/matches`): chess, sea battle, four and five in a row, one move at a time. They follow
+  the class's duels switch: the teacher turns both on or off, and turning it off deletes the class's matches.
+  Chess is always open; the other three open after 5 answered questions that day (UTC). A match ends 14 days
+  after its last move. Rules are in `src/lib/matches/`, the server side in `src/server/matches.ts`.
 
 ## Class schedule and reminders
 

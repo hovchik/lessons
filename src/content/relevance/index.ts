@@ -14,6 +14,12 @@ import {
   worldHistoryRelevance,
 } from "./humanities";
 import { howtoRelevance } from "./howto";
+import { readingRelevance } from "./reading";
+import { roadRelevance } from "../subjects/road";
+import { hikingRelevance } from "../subjects/hiking";
+import { firstAidRelevance } from "../subjects/first-aid";
+import { moneyRelevance } from "../subjects/money";
+import { cyberRelevance } from "../subjects/cyber";
 
 /** subject id → grade → one line per unit. */
 export const RELEVANCE: Record<string, RelevanceMap> = {
@@ -39,6 +45,12 @@ export const RELEVANCE: Record<string, RelevanceMap> = {
   chess: chessRelevance,
   astronomy: astronomyRelevance,
   howto: howtoRelevance,
+  reading: readingRelevance,
+  road: roadRelevance,
+  hiking: hikingRelevance,
+  "first-aid": firstAidRelevance,
+  money: moneyRelevance,
+  cyber: cyberRelevance,
 };
 
 /** The "why learn this" line for a unit (position is 1-based), if there is one. */

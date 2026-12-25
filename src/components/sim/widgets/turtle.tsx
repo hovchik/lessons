@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Readouts, Slider } from "../kit";
+import { Readouts, Slider, useSimReport } from "../kit";
 import { L, t, UI } from "../labels";
 import { COLORS } from "../math-kit";
 
@@ -68,6 +68,7 @@ export default function Turtle({ spec, lang }: SimProps) {
   const total = n * a;
   const back = Math.hypot(pts[n][0], pts[n][1]) < 0.5;
   const off = pts.some(([x, y]) => Math.abs(x) > 240 || Math.abs(y) > 180);
+  useSimReport({ n, angle: a, closed: back, off });
   const r1 = (v: number) => String(Math.round(v));
   return (
     <ArtFrame kind="experiment" title={L(W.title, lang)} body={spec.body || L(W.hint, lang)}>

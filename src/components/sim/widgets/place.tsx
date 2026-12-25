@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, Repeat } from "lucide-react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { clamp, Note, Readouts, Stage } from "../kit";
+import { clamp, Note, Readouts, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, num, times } from "../math-kit";
 
@@ -59,6 +59,7 @@ function Blocks({ spec, lang }: SimProps) {
   const [tn, setT] = useState(Math.floor((n0 % 100) / 10));
   const [o, setO] = useState(n0 % 10);
   const n = 100 * h + 10 * tn + o;
+  useSimReport({ n, hundreds: h, tens: tn });
   const S = big ? 6 : 11; // one small cube
   const hx = 12, tx = big ? 132 : 24, ox = big ? 270 : 214;
   const rodGap = big ? 6 : 5;

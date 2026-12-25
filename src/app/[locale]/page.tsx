@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { GradePicker } from "@/components/site/grade-picker";
 import { HowtoCard } from "@/components/site/howto-card";
 import { MotivationCard } from "@/components/site/motivation-card";
+import { NextStepsCard } from "@/components/site/next-steps-card";
 import { PuzzleCard } from "@/components/fun/puzzle-card";
 import { RecapTeaser } from "@/components/fun/recap-teaser";
 import { ReviewCard } from "@/components/site/review-card";
@@ -49,6 +50,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         />
       )}
       {user && <PupilWorkCard userId={user.id} />}
+      {user && <NextStepsCard user={user} subjects={subjects} />}
       {motivation?.hasActivity && <MotivationCard m={motivation} />}
       {user && <PuzzleCard card={puzzle} />}
       {recap && recap.answers > 0 && <RecapTeaser recap={recap} />}

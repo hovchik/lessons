@@ -26,7 +26,7 @@ const Body = z.object({
     .optional(),
   durationMin: z.number().int().min(5).max(300).optional(),
   passPercent: z.number().int().min(1).max(99).optional(),
-  scale: z.enum(["am20", "ru5", "mixed"]).optional(),
+  scale: z.enum(["am20", "ru5", "mixed", "pass"]).optional(),
   status: z.enum(["draft", "published"]).optional(),
 });
 

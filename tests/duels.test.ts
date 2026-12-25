@@ -45,13 +45,13 @@ test("what-ifs and mysteries are complete, and every mystery can be solved", () 
   assert.notEqual(whatIfOf("2026-12-24").id, whatIfOf("2026-12-25").id);
   assert.equal(whatIfOf("2026-12-24").id, whatIfOf("2027-01-23").id, "starts over after 30 days");
   assert.ok(whatIfOf("2020-01-01"));
-  assert.equal(MYSTERIES.length, 10);
-  assert.equal(new Set(MYSTERIES.map((x) => x.id)).size, 10);
+  assert.equal(MYSTERIES.length, 26);
+  assert.equal(new Set(MYSTERIES.map((x) => x.id)).size, 26);
   for (const s of MYSTERIES) {
     for (const l of LANGS) assert.ok(s.title[l] && s.intro[l] && s.ending[l] && s.steps.every((p) => p.text[l] && p.hint[l] && p.clue[l] && p.q.prompt[l]), `${s.id} ${l}`);
     for (const [i, p] of s.steps.entries()) {
       const { key } = displayForm(p.q, `${s.id}#${i}`);
-      const answer = key.kind === "number" ? String(key.answer) : key.kind === "gap" ? key.accepted.map((a) => a.en) : key.answer;
+      const answer = key.kind === "number" ? String(key.answer) : key.kind === "gap" ? key.accepted.map((a) => a.en.split("|")[0]) : key.answer;
       assert.ok(isRight(key, answer), `${s.id} ${i}`);
     }
   }

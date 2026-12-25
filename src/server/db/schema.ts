@@ -5,6 +5,7 @@ import { TIP_CATEGORIES, type TipCategory } from "../../lib/tip-categories";
 import type { QuizResponse } from "../../lib/questions";
 import type { DiagState } from "../../lib/diagnostic";
 import type { Look } from "../../content/character";
+import type { Game, State } from "../../lib/matches";
 
 export { TIP_CATEGORIES, type TipCategory };
 
@@ -267,10 +268,11 @@ export type ExamQuestion = ChoiceQuestion & {
   ref?: { lessonId: string; slug: string; index: number };
 };
 
-export type ExamKind = "state" | "trial";
+/** skill: the final test of a life-skills subject (driving theory, hiking…). */
+export type ExamKind = "state" | "trial" | "skill";
 export type ExamSystem = "armenia" | "russia" | "both";
 /** How the raw score is reported: Armenian 20-point scale, Russian 5-point grade, or both plus percent. */
-export type ExamScale = "am20" | "ru5" | "mixed";
+export type ExamScale = "am20" | "ru5" | "mixed" | "pass";
 
 /**
  * State exams (Armenian final/unified exams, Russian ОГЭ/ЕГЭ) and year-end trial tests.
@@ -765,6 +767,37 @@ export const duels = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("duels_from").on(t.fromId, t.createdAt), index("duels_to").on(t.toId, t.createdAt), index("duels_class").on(t.classId)],
+);
+
+/**
+ * Chess, sea battle and other games between two classmates (src/server/matches.ts), in classes with
+ * duels on. Gone 14 days after the last move.
+ */
+export const matches = sqliteTable(
+  "matches",
+  {
+    id: text("id").primaryKey(),
+    classId: text("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    fromId: text("from_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toId: text("to_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    game: text("game").$type<Game>().notNull(),
+    status: text("status").$type<"invited" | "playing" | "done">().notNull(),
+    /** Whether the challenger moves first; drawn by lot. */
+    fromFirst: integer("from_first", { mode: "boolean" }).notNull(),
+    /** Moves and, in sea battle, both fleets: never sent to a browser as it is. */
+    state: text("state", { mode: "json" }).$type<State>().notNull(),
+    /** Goes up with every change, so a change only counts over the state it was read with. */
+    version: integer("version").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [index("matches_from").on(t.fromId, t.updatedAt), index("matches_to").on(t.toId, t.updatedAt), index("matches_class").on(t.classId)],
 );
 
 export type AssignmentKind = "lesson" | "mission";

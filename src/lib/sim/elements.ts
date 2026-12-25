@@ -116,7 +116,7 @@ const RAW = `1|H|Hydrogen|Водород|Ջրածին|1.008|nonmetal|2.20
 95|Am|Americium|Америций|Ամերիցիում|243|actinide|1.3
 96|Cm|Curium|Кюрий|Կյուրիում|247|actinide|1.3
 97|Bk|Berkelium|Берклий|Բերկլիում|247|actinide|1.3
-98|Cf|Californium|Калифорний|Կալիֆորնիում|251|actinide|1.3
+98|Cf|Californium|Калифорний|Կալիֆոռնիում|251|actinide|1.3
 99|Es|Einsteinium|Эйнштейний|Այնշտայնիում|252|actinide|1.3
 100|Fm|Fermium|Фермий|Ֆերմիում|257|actinide|1.3
 101|Md|Mendelevium|Менделевий|Մենդելևիում|258|actinide|1.3
@@ -130,7 +130,7 @@ const RAW = `1|H|Hydrogen|Водород|Ջրածին|1.008|nonmetal|2.20
 109|Mt|Meitnerium|Мейтнерий|Մայտներիում|278|unknown|
 110|Ds|Darmstadtium|Дармштадтий|Դարմշտադտիում|281|unknown|
 111|Rg|Roentgenium|Рентгений|Ռենտգենիում|282|unknown|
-112|Cn|Copernicium|Коперниций|Կոպեռնիկիում|285|transition|
+112|Cn|Copernicium|Коперниций|Կոպեռնիցիում|285|transition|
 113|Nh|Nihonium|Нихоний|Նիհոնիում|286|unknown|
 114|Fl|Flerovium|Флеровий|Ֆլերովիում|289|unknown|
 115|Mc|Moscovium|Московий|Մոսկովիում|290|unknown|

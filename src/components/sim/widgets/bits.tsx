@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { ArtLang } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { Readouts, Slider, Stage } from "../kit";
+import { Readouts, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, num } from "../math-kit";
 
@@ -53,6 +53,7 @@ function Binary({ lang, body }: { lang: ArtLang; body: string }) {
   const [goal, setGoal] = useState<number | null>(null);
   const vals = [128, 64, 32, 16, 8, 4, 2, 1];
   const hit = goal !== null && v === goal;
+  useSimReport({ value: v });
   return (
     <ArtFrame kind="experiment" title={L(W.binary, lang)} body={body || L(W.binaryHint, lang)}>
       <Stage w={320} h={118} label={L(W.binary, lang)}>
@@ -88,6 +89,7 @@ function Binary({ lang, body }: { lang: ArtLang; body: string }) {
 function Rgb({ lang, body }: { lang: ArtLang; body: string }) {
   const [c, setC] = useState<[number, number, number]>([242, 168, 0]);
   const set = (k: number, x: number) => setC(c.map((y, i) => (i === k ? x : y)) as [number, number, number]);
+  useSimReport({ r: c[0], g: c[1], b: c[2] });
   const hex = "#" + c.map((x) => pad(x.toString(16).toUpperCase(), 2)).join("");
   const presets: Array<[typeof W.black, [number, number, number]]> = [
     [W.black, [0, 0, 0]], [W.white, [255, 255, 255]], [W.yellow, [255, 255, 0]], [W.apricot, [242, 168, 0]], [W.purple, [128, 0, 128]],

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Stage } from "../kit";
+import { Choice, clamp, Note, Readouts, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, divide, gcd, lcm, num, Sum, times } from "../math-kit";
 
@@ -123,6 +123,7 @@ function Compare({ spec, lang }: SimProps) {
   const [a, setA] = useState(parse(spec.opts.a, [2, 3]));
   const [b, setB] = useState(parse(spec.opts.b, [3, 5]));
   const va = a[0] / a[1], vb = b[0] / b[1];
+  useSimReport({ n1: a[0], d1: a[1], n2: b[0], d2: b[1] });
   const sign = Math.abs(va - vb) < 1e-9 ? "=" : va > vb ? ">" : "<";
   const c = lcm(a[1], b[1]);
   return (
@@ -173,6 +174,7 @@ function Of({ spec, lang }: SimProps) {
   const nn = Math.min(n, d);
   const even = total % d === 0;
   const per = Math.floor(total / d);
+  useSimReport({ taken: even ? per * nn : -1 });
   const gw = 320 / d;
   return (
     <ArtFrame kind="experiment" title={L(W.of, lang)} body={spec.body || L(W.ofHint, lang)}>
@@ -205,6 +207,7 @@ function Add({ spec, lang }: SimProps) {
   const c = lcm(a[1], b[1]);
   const an = (a[0] * c) / a[1], bn = (b[0] * c) / b[1];
   const rn = sub ? an - bn : an + bn;
+  useSimReport({ n1: a[0], d1: a[1], n2: b[0], d2: b[1] });
   const res = simplest([Math.max(0, rn), c]);
   const wholes = Math.max(1, Math.ceil(Math.max(an, rn) / c));
   const w = 280 / wholes;

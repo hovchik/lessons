@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RotateCw, Shuffle } from "lucide-react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Stage } from "../kit";
+import { Choice, clamp, Note, Readouts, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, divide, num, NumPick, Sum, times } from "../math-kit";
 
@@ -60,6 +60,7 @@ export default function ArrayWidget({ spec, lang }: SimProps) {
 function Grid({ spec, lang }: SimProps) {
   const [r, setR] = useState(clamp(Number(spec.opts.r ?? 3), 1, 10));
   const [c, setC] = useState(clamp(Number(spec.opts.c ?? 4), 1, 10));
+  useSimReport({ rows: r, cols: c });
   const gap = Math.min(30, 300 / Math.max(r, c, 1));
   const w = 340, h = Math.max(r, c) * gap + 24;
   const x0 = (w - c * gap) / 2 + gap / 2, y0 = (h - r * gap) / 2 + gap / 2;
@@ -138,6 +139,7 @@ function Share({ spec, lang }: SimProps) {
   const [rounds, setRounds] = useState(0);
   const q = Math.floor(n / k), r = n % k;
   const done = Math.min(rounds, q);
+  useSimReport({ groups: k, each: done, rest: r, all: done === q });
   const left = n - done * k;
   const icon = FRUITS[(n + k) % FRUITS.length];
   const gw = 320 / k;

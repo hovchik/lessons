@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Slider, Stage, Toggle } from "../kit";
+import { Choice, clamp, Note, Readouts, Slider, Stage, Toggle, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, gcd, num, NumPick, Sum, times } from "../math-kit";
 
@@ -114,6 +114,7 @@ function Jump({ spec, lang }: SimProps) {
   const [b, setB] = useState(clamp(Number(spec.opts.b ?? 3), 0, max - min));
   const c = clamp(sub ? a - b : a + b, min, max);
   const real = sub ? a - b : a + b;
+  useSimReport({ a, b, land: real });
   const [ev, lab] = niceEvery(max - min);
   const X = (v: number) => PAD + ((v - min) / (max - min)) * (340 - 2 * PAD);
   const dir = sub ? -1 : 1;
@@ -289,6 +290,7 @@ function Integers({ spec, lang }: SimProps) {
   const move = sub ? -b : b;
   const c = a + move;
   const out = c < min || c > max;
+  useSimReport({ a, b, land: c });
   const X = (v: number) => PAD + ((v - min) / (max - min)) * (340 - 2 * PAD);
   const s = (v: number) => (v < 0 ? `(−${-v})` : String(v));
   return (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Stage } from "../kit";
+import { Choice, clamp, Note, Readouts, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, Sum } from "../math-kit";
 
@@ -131,6 +131,7 @@ function Add({ spec, lang }: SimProps) {
   const sub = spec.opts.op === "sub";
   const [a, setA] = useState(clamp(Number(spec.opts.a ?? (sub ? 13 : 8)), 0, sub ? 20 : 10));
   const [b, setB] = useState(clamp(Number(spec.opts.b ?? 5), 0, 10));
+  useSimReport({ a, b });
   if (sub) {
     const bb = Math.min(b, a);
     const r = a - bb;
@@ -169,6 +170,7 @@ function Compare({ spec, lang }: SimProps) {
   const [a, setA] = useState(clamp(Number(spec.opts.a ?? 6), 0, 10));
   const [b, setB] = useState(clamp(Number(spec.opts.b ?? 4), 0, 10));
   const [pairs, setPairs] = useState(true);
+  useSimReport({ a, b });
   const X = (i: number) => 22 + i * 30;
   const sign = a > b ? ">" : a < b ? "<" : "=";
   const d = Math.abs(a - b);

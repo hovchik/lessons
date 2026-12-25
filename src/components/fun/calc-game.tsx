@@ -11,7 +11,7 @@ import {
   SPRINT_SECONDS,
   calcGameId,
   isRight,
-  nextProblem,
+  newRound,
   problemKey,
   showRational,
   topicsFor,
@@ -132,15 +132,14 @@ function CalcRound({ settings, signedIn, onBest, onSettings, locale }: { setting
   const t = useTranslations("games");
   const { grade, choice, mode } = settings;
   const gameId = calcGameId(choice, grade);
-  const recent = useRef<string[]>([]);
-  const make = useCallback(() => {
-    const p = nextProblem(choice, grade, recent.current);
-    recent.current = [problemKey(p), ...recent.current].slice(0, 8);
-    return p;
-  }, [choice, grade]);
+  const [game, setGame] = useState(() => newRound(choice, grade));
 
   const [round, setRound] = useState(0);
-  const [problem, setProblem] = useState<Problem>(() => make());
+  const [problem, setProblem] = useState<Problem>(() => game.next());
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, [problem]);
   const [input, setInput] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [score, setScore] = useState(0);
@@ -185,9 +184,9 @@ function CalcRound({ settings, signedIn, onBest, onSettings, locale }: { setting
   const advance = useCallback(() => {
     setFeedback(null);
     setInput("");
-    setProblem(make());
+    setProblem(game.next());
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
-  }, [make]);
+  }, [game]);
 
   const shown = (p: Problem) => (p.words ? wordsText(t, p, locale) : <MathText text={p.text} locale={locale} />);
   const answerText = (p: Problem) => showRational(p.answer, p.decimal).replace(/(\d)\.(\d)/, locale === "en" ? "$1.$2" : "$1,$2");
@@ -195,6 +194,7 @@ function CalcRound({ settings, signedIn, onBest, onSettings, locale }: { setting
   const submit = () => {
     if (over || feedback || !input.trim() || input === "-") return;
     const right = isRight(problem, input);
+    game.answered(right, Date.now() - shownAt.current);
     const nextAsked = asked + 1;
     setAsked(nextAsked);
     if (right) {
@@ -221,8 +221,9 @@ function CalcRound({ settings, signedIn, onBest, onSettings, locale }: { setting
 
   const again = () => {
     setRound((r) => r + 1);
-    recent.current = [];
-    setProblem(make());
+    const fresh = newRound(choice, grade);
+    setGame(fresh);
+    setProblem(fresh.next());
     setInput("");
     setFeedback(null);
     setScore(0);
@@ -270,16 +271,17 @@ function CalcRound({ settings, signedIn, onBest, onSettings, locale }: { setting
     );
   }
 
-  const ask = problem.ask === "x" ? "x =" : "=";
+  const ask = problem.ask === "x" || problem.ask === "?" ? `${problem.ask} =` : "=";
   return (
     <section ref={top} className="clay scroll-mt-20 space-y-5 p-4 sm:p-7" aria-label={t(`calc.topics.${choice}`)}>
       <GameHud mode={mode} left={left} seconds={SPRINT_SECONDS} asked={asked} of={CALM_QUESTIONS} score={score} combo={combo} />
       <div key={problemKey(problem) + asked} className="fx-next space-y-4 py-2 text-center">
-        <p id="calc-q" className={cn("font-black tabular-nums", problem.words ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl")}>
+        <p id="calc-q" className={cn("font-black tabular-nums", problem.words ? "text-2xl sm:text-3xl" : problem.text.length > 13 ? "text-3xl sm:text-5xl" : "text-4xl sm:text-5xl")}>
           {shown(problem)}
         </p>
         <div className="flex items-center justify-center gap-3 text-3xl font-black sm:text-4xl">
           {problem.ask === "x" && problem.text && <span className="sr-only">{t("calc.solveFor")}</span>}
+          {problem.ask === "?" && <span className="sr-only">{t("calc.missing")}</span>}
           <span aria-hidden="true">{ask}</span>
           <input
             ref={inputRef}

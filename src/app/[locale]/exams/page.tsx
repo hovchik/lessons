@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Award, ClipboardCheck, Flag } from "lucide-react";
+import { Award, ClipboardCheck, Flag, ShieldCheck } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ExamCard } from "@/components/site/exam-card";
@@ -20,6 +20,7 @@ export default async function ExamsPage({ params }: { params: Promise<{ locale: 
   const exams = await getExams();
   const state = exams.filter((e) => e.exam.kind === "state");
   const trials = exams.filter((e) => e.exam.kind === "trial");
+  const skills = exams.filter((e) => e.exam.kind === "skill");
   const systems = [
     { key: "armenia", items: state.filter((e) => e.exam.system === "armenia") },
     { key: "russia", items: state.filter((e) => e.exam.system === "russia") },
@@ -63,6 +64,21 @@ export default async function ExamsPage({ params }: { params: Promise<{ locale: 
           </section>
         );
       })}
+
+      {skills.length > 0 && (
+        <section aria-labelledby="skills-title" className="space-y-5">
+          <div>
+            <h2 id="skills-title" className="flex items-center gap-2 text-2xl font-extrabold sm:text-3xl">
+              <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
+              {t("exam.skillsTitle")}
+            </h2>
+            <p className="mt-1 text-muted-foreground">{t("exam.skillsText")}</p>
+          </div>
+          <ul className="grid gap-4 stagger sm:grid-cols-2 lg:grid-cols-3">
+            {skills.map((e) => <li key={e.exam.id}><ExamCard item={e} /></li>)}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="trials-title" className="space-y-5">
         <div>

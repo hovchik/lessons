@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { ArtLang } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { Choice, Controls, Note, Readouts, Slider, Stage } from "../kit";
+import { Choice, Controls, Note, Readouts, Slider, Stage, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { num } from "../math-kit";
 
@@ -75,6 +75,7 @@ function ScaleCalc({ lang }: { lang: ArtLang }) {
   const [scale, setScale] = useState(50000);
   const [cm, setCm] = useState(4);
   const realM = (cm * scale) / 100;
+  useSimReport({ metres: realM, cm });
   const unit = (mtr: number) => (mtr >= 1000 ? `${num(mtr / 1000, lang)} ${L(W.km, lang)}` : `${num(mtr, lang)} ${L(W.m, lang)}`);
   const px = 14;
   return (

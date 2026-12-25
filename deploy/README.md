@@ -93,7 +93,7 @@ What the script sets up:
 After changing `ADMIN_PASSWORD` run `docker compose up -d`; admin sessions are then signed out. The
 admin login allows 10 wrong passwords per 15 minutes from one address.
 
-The AI tutor stays off until `ANTHROPIC_API_KEY` is filled in (it is paid per use; at most
+The hint tutor uses the app's own rules until `ANTHROPIC_API_KEY` is filled in (Claude is paid per use; at most
 `TUTOR_DAILY_LIMIT` questions a day, 3000 by default). Edit `.env.production` and run `docker compose up -d`.
 
 ## 4. Updating to a new version

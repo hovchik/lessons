@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { Tr } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { Choice, clamp, Note, Readouts, Stage, Toggle } from "../kit";
+import { Choice, clamp, Note, Readouts, Stage, Toggle, useSimReport } from "../kit";
 import { L, t } from "../labels";
 import { COLORS, Counter, Sum, times } from "../math-kit";
 
@@ -96,6 +96,7 @@ function Rect({ spec, lang }: SimProps) {
   const [b, setB] = useState(clamp(Number(spec.opts.b ?? 3), 1, 8));
   const [showP, setShowP] = useState(spec.opts.show !== "area");
   const [showA, setShowA] = useState(spec.opts.show !== "perimeter");
+  useSimReport({ a, b });
   const S = Math.min(24, 280 / Math.max(a, 1), 150 / Math.max(b, 1));
   const x0 = (340 - a * S) / 2, y0 = 22;
   const cm = L(W.cm, lang);
@@ -172,6 +173,7 @@ function Box({ spec, lang }: SimProps) {
   const [a, setA] = useState(clamp(Number(spec.opts.a ?? 4), 1, 6));
   const [b, setB] = useState(clamp(Number(spec.opts.b ?? 3), 1, 6));
   const [c, setC] = useState(clamp(Number(spec.opts.c ?? 2), 1, 5));
+  useSimReport({ a, b, c });
   const s = 18;
   const cos = Math.cos(Math.PI / 6) * s, sin = Math.sin(Math.PI / 6) * s;
   const ox = 170 - (a - b) * cos * 0.5, oy = 30 + c * s;

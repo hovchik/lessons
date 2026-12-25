@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArtFrame } from "@/components/art/frame";
 import type { ArtLang, Tr } from "@/lib/art/spec";
 import type { SimProps } from "../sim-block";
-import { type Board, type Kind, file, inCheck, isLight, legalMoves, parseFen, play, rank, sq, sqName, epAfter, START } from "../chess-core";
+import { type Board, type Kind, file, inCheck, isLight, isMate, legalMoves, parseFen, play, rank, sq, sqName, epAfter, START } from "../chess-core";
 import { CHESS_SETS, chessFrames, type ChessFrame } from "../data/chess-sets";
-import { Arrow, Choice, Note, Readouts, StepPlayer } from "../kit";
+import { Arrow, Choice, Note, Readouts, StepPlayer, useSimReport } from "../kit";
 import { L, t, UI } from "../labels";
 
 /**
@@ -196,12 +196,15 @@ function Moves({ spec, lang }: SimProps) {
   const [sel, setSel] = useState<number | null>(pick >= 0 ? pick : null);
   const [ep, setEp] = useState(-1);
   const [last, setLast] = useState<[number, number] | undefined>();
+  const [moves, setMoves] = useState(0);
   const targets = sel != null ? legalMoves(board, sel, ep) : [];
+  useSimReport({ moves, black: board.filter((x) => x?.c === "b").length, mate: isMate(board, "b") });
   const tap = (i: number) => {
     if (sel != null && targets.includes(i)) {
       setEp(epAfter(board, sel, i));
       setBoard(play(board, sel, i));
       setLast([sel, i]);
+      setMoves(moves + 1);
       setSel(i);
       return;
     }
@@ -212,6 +215,7 @@ function Moves({ spec, lang }: SimProps) {
     setSel(pick >= 0 ? pick : null);
     setEp(-1);
     setLast(undefined);
+    setMoves(0);
   };
   const p = sel != null ? board[sel] : null;
   return (

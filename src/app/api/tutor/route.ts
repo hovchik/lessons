@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { QuizResponseSchema } from "@/server/api-schemas";
-import { askTutor } from "@/server/tutor";
+import { helpTutor } from "@/server/tutor";
 import { getCurrentUser } from "@/server/user-auth";
 
 /**
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const result = await askTutor({ userId: user.id, ...parsed.data });
+  const result = await helpTutor({ userId: user.id, ...parsed.data });
   if ("text" in result) return NextResponse.json(result);
   const status = { unavailable: 404, unknown: 400, busy: 429, failed: 502 }[result.error];
   return NextResponse.json(result, { status, headers: result.retryAfterMs ? { "retry-after": String(Math.ceil(result.retryAfterMs / 1000)) } : undefined });
