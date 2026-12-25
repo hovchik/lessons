@@ -16,7 +16,7 @@ export function ReviewNavLink() {
   const review = useLiveUser()?.review;
   if (!review || review.cards === 0) return null;
   return (
-    <Link href="/review" className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold hover:bg-muted lg:px-4">
+    <Link href="/review" className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold hover:bg-muted">
       {t("nav.review")}
       {review.ready > 0 && (
         <span className="grid min-w-6 place-items-center rounded-full bg-primary px-1.5 text-xs font-black leading-6 text-primary-foreground tabular-nums" aria-label={t("review.ready", { n: review.ready })}>
@@ -62,7 +62,7 @@ export function UserMenu({ user, className }: Props) {
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <PostsBell />
-      <Link href={user.role === "teacher" ? "/classes" : "/progress"} className="clay-sm clay-press inline-flex h-11 max-w-[32vw] items-center gap-2 px-3 text-sm font-bold sm:max-w-48" title={user.role === "teacher" ? undefined : t("progress")}>
+      <Link href={user.role === "teacher" ? "/classes" : "/progress"} className="clay-sm clay-press inline-flex h-11 max-w-[26vw] items-center gap-2 px-3 text-sm font-bold sm:max-w-48 lg:max-w-28 xl:max-w-40" title={user.role === "teacher" ? undefined : t("progress")}>
         {streak && streak.days > 0 ? (
           <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-black tabular-nums", streak.todayDone ? "text-orange-600" : "text-muted-foreground")} title={tm("streak", { n: streak.days })}>
             <Flame className="size-4" aria-hidden="true" />

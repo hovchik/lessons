@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useLiveUser } from "./live-user";
 
 /**
- * Bottom tab bar shown on phones only (hidden from `md` up, where the header
+ * Bottom tab bar shown on phones and upright tablets (hidden from `lg` up, where the header
  * nav takes over). Thumb-reachable, 56px tall plus the device safe area.
  */
 export function MobileNav() {
@@ -30,7 +30,7 @@ export function MobileNav() {
       href: "/progress",
       label: t("progress"),
       icon: Trophy,
-      active: pathname.startsWith("/progress") || pathname.startsWith("/schedule") || pathname.startsWith("/review") || pathname.startsWith("/login") || pathname.startsWith("/signup"),
+      active: ["/progress", "/schedule", "/review", "/classes", "/account", "/character", "/login", "/signup"].some((p) => pathname.startsWith(p)),
       badge: reviewReady,
     },
   ] as const;
@@ -38,7 +38,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label={t("menu")}
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 backdrop-blur-md md:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-6">
         {items.map(({ href, label, icon: Icon, active, ...rest }) => {
@@ -49,7 +49,7 @@ export function MobileNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[10px] font-bold min-[400px]:text-[11px] leading-tight transition-[color,transform] duration-200 active:scale-95",
+                "flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-bold min-[400px]:text-[11px] sm:text-xs leading-tight transition-[color,transform] duration-200 active:scale-95",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >
@@ -68,7 +68,8 @@ export function MobileNav() {
                   </span>
                 )}
               </span>
-              <span className="max-w-full truncate">{label}</span>
+              {/* Narrow letters: the Armenian names are longer than a sixth of a phone. */}
+              <span className="max-w-full truncate max-sm:[font-stretch:75%]">{label}</span>
               {badge > 0 && <span className="sr-only">{tr("ready", { n: badge })}</span>}
             </Link>
           </li>

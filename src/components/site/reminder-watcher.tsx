@@ -179,7 +179,7 @@ export function ReminderWatcher({ account }: { account: string | null }) {
   if (!toasts.length) return null;
   const drop = (key: string) => setToasts((list) => list.filter((x) => x.key !== key));
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6" role="region" aria-label={t("remindersTitle")}>
+    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 md:left-auto lg:bottom-6 lg:right-6" role="region" aria-label={t("remindersTitle")}>
       {toasts.map((x) => (
         <div key={x.key} role="alert" className="fx-in clay pointer-events-auto flex w-full max-w-sm items-start gap-3 border-2 border-primary/30 p-3 sm:p-4">
           <span className="fx-pop grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-clay-sm">

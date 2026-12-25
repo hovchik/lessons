@@ -46,7 +46,7 @@ export function CreateClassForm() {
         <label htmlFor="class-name" className="block text-sm font-bold">{t("nameLabel")}</label>
         <input id="class-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("namePlaceholder")} className={inputClass} />
       </div>
-      <div>
+      <div className="sm:w-44">
         <label htmlFor="class-grade" className="block text-sm font-bold">{tt("grade")}</label>
         <select id="class-grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass}>
           <option value="">{tt("gradeNone")}</option>

@@ -31,6 +31,13 @@ before(async () => {
 
 after(() => removeDir(dir));
 
+test("pupils can't open classes; teachers and accounts that already have one can", async () => {
+  assert.equal(await m.classes.canTeach({ id: "ani", role: "student" }), false);
+  assert.equal(await m.classes.canTeach({ id: "ani", role: "teacher" }), true);
+  await m.classes.createClass("other", "Old class");
+  assert.equal(await m.classes.canTeach({ id: "other", role: "student" }), true);
+});
+
 test("a class is joined by its code, typed any old way, and only once", async () => {
   const res = await m.classes.createClass("teacher", "  3A   Monday ");
   const c = "class" in res ? res.class : undefined;
