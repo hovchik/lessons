@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useLiveUser } from "./live-user";
+import { RequestFlag } from "./play-requests";
 
 /**
  * Bottom tab bar shown on phones and upright tablets (hidden from `lg` up, where the header
@@ -62,6 +63,7 @@ export function MobileNav() {
                 )}
               >
                 <Icon className={cn("relative size-5", active && "fx-tab")} aria-hidden="true" />
+                {href === "/play" && <RequestFlag className="absolute -right-0.5 -top-1" />}
                 {badge > 0 && (
                   <span className="fx-pop absolute -right-0.5 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-black leading-5 text-primary-foreground tabular-nums">
                     {badge > 99 ? "99+" : badge}

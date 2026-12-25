@@ -4,11 +4,10 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { file, inCheck, isLight, kingOf, parseMove, rank, sqName, type Color, type Kind } from "@/components/sim/chess-core";
 import { moveName, promotes, replay, targets } from "@/lib/matches/chess";
+import { GLYPH } from "@/lib/matches/chess-review";
 import type { Seat } from "@/lib/matches";
 import { cn } from "@/lib/utils";
 import { CellGrid } from "./cell-grid";
-
-const GLYPH: Record<Kind, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
 /** The same look as the chessboards in the lessons. */
 function Piece({ t, c }: { t: Kind; c: Color }) {
@@ -16,7 +15,7 @@ function Piece({ t, c }: { t: Kind; c: Color }) {
   return (
     <svg viewBox="0 0 30 30" className="size-full" aria-hidden="true">
       <text x={15} y={16} textAnchor="middle" dominantBaseline="central" fill={white ? "#fff" : "#111827"} stroke={white ? "#1f2937" : "#111827"} strokeWidth={white ? 1.6 : 0.6} paintOrder="stroke" style={{ fontSize: 26 }}>
-        {GLYPH[t]}{"︎"}
+        {GLYPH[t]}
       </text>
     </svg>
   );

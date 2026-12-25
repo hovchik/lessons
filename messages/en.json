@@ -22,7 +22,9 @@
     "play": "Play",
     "schedule": "My schedule",
     "messages": "Messages from your teacher",
-    "messagesNew": "Messages from your teacher, new: {n}"
+    "messagesNew": "Messages from your teacher, new: {n}",
+    "requests": "Invitations to play: {n}",
+    "requestOpen": "Open"
   },
   "home": {
     "heroTitle": "Learn every subject, from grade 1 to 12",
@@ -1178,7 +1180,9 @@
       "questions": "There are not enough questions in this subject for your grades. Choose another one.",
       "other": "Something went wrong. Check your connection and try again."
     },
-    "noMates": "Duels are on in your class! As soon as a classmate joins the class, you can challenge them here."
+    "noMates": "Duels are on in your class! As soon as a classmate joins the class, you can challenge them here.",
+    "invitedBy": "{name} challenges you to a duel",
+    "invited": "New challenge"
   },
   "whatif": {
     "title": "What if?",
@@ -1484,7 +1488,34 @@
       "other": "Something went wrong. Check your connection and try again."
     },
     "playWhite": "You play White",
-    "playBlack": "You play Black"
+    "playBlack": "You play Black",
+    "history": {
+      "title": "Moves",
+      "empty": "No moves yet.",
+      "move": "Move {n}: {piece} {move}",
+      "earlier": "You are looking at an earlier position.",
+      "back": "Back to the last move"
+    },
+    "review": {
+      "title": "What to learn from this game",
+      "looking": "Looking through your moves…",
+      "none": "No big mistakes found. Well played!",
+      "intro": "Your most costly moves. Tap one to see it on the board. The computer looks only a few moves ahead, so it doesn’t notice everything.",
+      "move": "Move {n}: {piece} {move}",
+      "better": "Better: {piece} {move}",
+      "why": {
+        "missedMate": "You could have given checkmate at once.",
+        "missedPlan": "There was a move that wins pieces.",
+        "missedPiece": "You could have won a piece: {piece} on {cell}.",
+        "draw": "You were better, but this move ended the game in a draw.",
+        "allowsMate": "Now {name} can give checkmate: {reply}.",
+        "attack": "Now {name} can attack: {reply}. You can’t save everything at once, so you lose pieces.",
+        "losesFree": "Now {name} can take a piece: {piece} on {cell} ({reply}). Nothing protects it.",
+        "losesGuarded": "Now {name} can take a piece: {piece} on {cell} ({reply}). You could take back, but you would still lose more than you win.",
+        "missedMateSoon": "You could have forced checkmate in a few moves.",
+        "allowsMateSoon": "Now {name} can force checkmate in a few moves, starting with {reply}."
+      }
+    }
   },
   "brain": {
     "back": "All games",

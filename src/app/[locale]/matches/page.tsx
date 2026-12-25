@@ -39,7 +39,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ locale
               <li key={m.id}>
                 <Link href={`/matches/${m.id}`} className="clay-sm clay-press flex min-h-16 items-center justify-between gap-3 p-4">
                   <span className="min-w-0 font-extrabold">{t("against", { game: t(`games.${m.game}`), name: m.other })}</span>
-                  <span className={cn("flex shrink-0 items-center gap-1 text-sm font-bold", m.myTurn ? "text-primary" : "text-muted-foreground")}>
+                  <span className={cn("flex shrink-0 items-center gap-1 text-sm font-bold", m.invite ? "rounded-full bg-destructive px-3 py-1 text-white" : m.myTurn ? "text-primary" : "text-muted-foreground")}>
                     {t(m.result ?? (m.invite ? "invited" : m.myTurn ? "yourTurn" : "theirTurn"))}
                     <ChevronRight className="size-5" aria-hidden="true" />
                   </span>
